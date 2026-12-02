@@ -50,6 +50,24 @@ flutter build ios --release      # nécessite un Mac + Xcode + un compte de dév
 
 ---
 
+## Versions
+
+La version suit le format `MAJEUR.RÉGULIER.MINEUR` et vit dans `pubspec.yaml`.
+
+| Type | Exemple | Quand |
+|---|---|---|
+| Majeure | `1.4.2` → `2.0.0` | grosse refonte, changement qui casse l'existant |
+| Régulière | `1.4.2` → `1.5.0` | nouvelles fonctionnalités |
+| Mineure | `1.4.2` → `1.4.3` | correctifs, petits ajustements |
+
+```bash
+./tool/version.sh mineure     # ou reguliere, majeure ; sans argument : affiche la version
+# décrire les changements dans CHANGELOG.md, puis
+git commit -am "v0.1.1" && git push
+```
+
+À chaque push sur `main`, GitHub Actions construit l'APK. Une release `vX.Y.Z` (avec `osound-vX.Y.Z.apk` et les notes du CHANGELOG) n'est publiée que si cette version n'a pas encore de release : sans changement de version, l'APK reste disponible comme artefact du build, sans créer de nouvelle release. Le numéro de build Android (`versionCode`) est le numéro du run GitHub Actions, donc toujours croissant.
+
 ## Architecture
 
 ```
