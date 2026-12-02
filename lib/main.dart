@@ -12,6 +12,7 @@
 //  6. ProviderScope with the injected singletons.
 // =============================================================================
 
+import 'dart:io' show HttpException;
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:audio_service/audio_service.dart';
@@ -41,6 +42,12 @@ Future<void> main() async {
     FlutterError.presentError(details);
   };
   PlatformDispatcher.instance.onError = (error, stack) {
+    // just_audio's local proxy reports a short response when our download
+    // was aborted on purpose (already logged): not worth a log line.
+    if (error is HttpException && error.message.contains('contentLength')) {
+      debugPrint('[Diagnostic] proxy closed early: $error');
+      return true;
+    }
     diag.error('Erreur non gérée : $error');
     diag.log('   ${stack.toString().split('\n').take(6).join(' | ')}', error: true);
     return true; // handled: don't kill the app over a stray async error

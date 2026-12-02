@@ -8,6 +8,11 @@ Format: `MAJOR.MINOR.PATCH`
 To bump the version: `./tool/version.sh major|minor|patch`.
 Each version merged into `main` produces a `vX.Y.Z` release with the APK.
 
+## [0.1.4] - 2026-12-02
+
+- Playback: streams that YouTube cuts after the first megabyte (it now asks for a "PoToken" from these clients) are detected before playback, by also checking the end of the file. That strategy is skipped and the next one is tried, instead of playing 30 seconds and then failing with HTTP 403.
+- Diagnostics: the "Content size below specified contentLength" error from just_audio's local proxy, raised when a download stops early, is no longer logged as an unhandled error (the real cause is already in the log).
+
 ## [0.1.3] - 2026-12-02
 
 - Playback: fixed the app closing (or "app not responding") as soon as playback started. The release build stripped the notification icon, which is only referenced by name from Dart, so Android rejected the playback notification and killed the app. `res/raw/keep.xml` now keeps it.

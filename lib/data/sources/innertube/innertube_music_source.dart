@@ -191,12 +191,14 @@ class InnerTubeMusicSource implements MusicSource {
     final bare = await _client.probe(stream.url);
     diag.log('Test de l\'URL : HTTP ${bare.status ?? 'aucune réponse'}');
     if (ok(bare.status)) {
+      final length = stream.contentLength ?? bare.totalLength;
+      if (!await _endReachable(stream.url, length)) return null;
       return ResolvedStream(
         url: stream.url,
         mimeType: stream.mimeType,
         bitrate: stream.bitrate,
         expiresAt: stream.expiresAt,
-        contentLength: stream.contentLength ?? bare.totalLength,
+        contentLength: length,
       );
     }
     if (bare.status == null) {
@@ -208,10 +210,32 @@ class InnerTubeMusicSource implements MusicSource {
       final withHeaders = await _client.probe(stream.url, headers: stream.headers);
       diag.log('Test avec User-Agent du client : HTTP ${withHeaders.status ?? 'aucune réponse'}');
       if (ok(withHeaders.status)) {
-        return stream.copyWith(contentLength: stream.contentLength ?? withHeaders.totalLength);
+        final length = stream.contentLength ?? withHeaders.totalLength;
+        if (!await _endReachable(stream.url, length, headers: stream.headers)) {
+          return null;
+        }
+        return stream.copyWith(contentLength: length);
       }
     }
     return null;
+  }
+
+  /// Some streams only serve their first ~1 MB, then answer 403 (YouTube
+  /// requires a "PoToken" for the rest). Probing the last bytes of the file
+  /// detects this before playback starts, so the next strategy is tried
+  /// right away instead of failing a few seconds into the track.
+  Future<bool> _endReachable(Uri url, int? length,
+      {Map<String, String> headers = const {}}) async {
+    const limit = 1024 * 1024;
+    if (length == null || length <= limit + 2) return true;
+    final end = await _client.probe(url,
+        headers: headers, range: 'bytes=${length - 2}-${length - 1}');
+    diag.log('Test de la fin du fichier : HTTP ${end.status ?? 'aucune réponse'}');
+    if (end.status == 403) {
+      diag.error('Flux limité au premier Mo par YouTube (jeton « PoToken » exigé)');
+      return false;
+    }
+    return true;
   }
 
   Future<ResolvedStream> _resolveDirect(String trackId, InnerTubeClientProfile profile) async {
