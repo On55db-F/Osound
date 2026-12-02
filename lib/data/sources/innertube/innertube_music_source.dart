@@ -20,6 +20,7 @@ import 'package:youtube_explode_dart/youtube_explode_dart.dart' as yte;
 
 import '../../../core/diagnostics.dart';
 import '../../../core/errors.dart';
+import '../../../core/in_flight.dart';
 import '../../models/track.dart';
 import '../music_source.dart';
 import 'innertube_client.dart';
@@ -46,7 +47,7 @@ class InnerTubeMusicSource implements MusicSource {
 
   /// Resolutions in flight: if the UI and the prefetch ask for the same
   /// track at the same time, only one request goes out.
-  final _inFlight = <String, Future<ResolvedStream>>{};
+  final _inFlight = InFlight<String, ResolvedStream>();
 
   @override
   String get name => 'YouTube Music (InnerTube)';
@@ -108,11 +109,12 @@ class InnerTubeMusicSource implements MusicSource {
         ..[trackId] = cached;
       return SynchronousFuture(cached);
     }
-    return _inFlight[trackId] ??= _resolveUncached(trackId)
-        .timeout(resolveTimeout,
-            onTimeout: () => throw const StreamUnavailableException(
-                'délai dépassé pour trouver un flux'))
-        .whenComplete(() => _inFlight.remove(trackId));
+    return _inFlight.run(
+      trackId,
+      () => _resolveUncached(trackId).timeout(resolveTimeout,
+          onTimeout: () => throw const StreamUnavailableException(
+              'délai dépassé pour trouver un flux')),
+    );
   }
 
   /// Strategies that, for a given track, produced a stream the player could

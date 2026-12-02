@@ -132,6 +132,12 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     ));
     _subscriptions.add(_player.playingStream.listen((_) => _broadcastState()));
 
+    // Each player state change goes to the diagnostics log, so a log shows
+    // exactly which step playback stopped at (loading, buffering, ready…).
+    _subscriptions.add(_player.processingStateStream
+        .distinct()
+        .listen((s) => diag.log('État du lecteur : ${_stateLabel(s)}')));
+
     // End of track -> move on.
     _subscriptions.add(_player.processingStateStream
         .where((s) => s == ProcessingState.completed)
@@ -416,7 +422,10 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     ));
 
     try {
-      final source = await _buildSource(item, token: token, attempt: attempt);
+      final source = await _buildSource(item, token: token, attempt: attempt)
+          .timeout(_buildSourceTimeout,
+              onTimeout: () => throw StreamUnavailableException(
+                  'aucun flux prêt après ${_buildSourceTimeout.inSeconds} s'));
       if (token != _loadToken) return; // a newer load won
 
       diag.log('Ouverture du flux par le lecteur…');
@@ -426,7 +435,10 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
       diag.log('Lecteur prêt en ${watch.elapsedMilliseconds} ms '
           '(durée ${_player.duration?.inSeconds ?? '?'} s)');
 
-      if (autoplay) unawaited(_player.play());
+      if (autoplay) {
+        diag.log('Lecture demandée');
+        unawaited(_player.play());
+      }
       _startStallWatchdog(token, item, autoplay: autoplay, attempt: attempt);
 
       // NB: _consecutiveErrors is only reset once sound actually comes out
@@ -443,6 +455,10 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
       if (token == _loadToken) _loading = false;
     }
   }
+
+  /// Safety net around stream resolution: whatever happens inside the
+  /// source, loading never waits longer than this.
+  static const _buildSourceTimeout = Duration(seconds: 40);
 
   /// Max delay for the player to open the stream. Without this safeguard, a
   /// server that doesn't answer leaves the UI loading forever.
@@ -523,6 +539,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
 
     final stream = await _source.resolveStream(item.id);
     _currentStream = stream;
+    diag.log('Flux reçu par le lecteur (${stream.strategy.isEmpty ? 'cache' : stream.strategy})');
 
     // Last attempt: direct playback by the native player.
     if (attempt >= _maxAttemptsPerTrack) {
@@ -596,6 +613,14 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     _currentIndex = next.$2;
     await _loadCurrent(autoplay: autoplay);
   }
+
+  static String _stateLabel(ProcessingState state) => switch (state) {
+        ProcessingState.idle => 'inactif',
+        ProcessingState.loading => 'ouverture',
+        ProcessingState.buffering => 'mise en mémoire tampon',
+        ProcessingState.ready => 'prêt',
+        ProcessingState.completed => 'terminé',
+      };
 
   static String _describe(Object error) {
     final text = error is SourceException ? error.message : error.toString();

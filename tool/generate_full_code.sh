@@ -23,6 +23,7 @@ files=(
   lib/core/constants.dart
   lib/core/diagnostics.dart
   lib/core/errors.dart
+  lib/core/in_flight.dart
   lib/core/theme.dart
   lib/data/models/track.dart
   lib/data/sources/music_source.dart
@@ -52,6 +53,7 @@ files=(
   lib/ui/widgets/async_view.dart
   test/innertube_parser_test.dart
   test/chunked_audio_source_test.dart
+  test/in_flight_test.dart
 )
 
 lang_for() {

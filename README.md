@@ -145,7 +145,7 @@ lib/
 ## What has been verified
 
 - `flutter analyze`: no issues.
-- `flutter test`: 9 tests pass (InnerTube parsers and model on synthetic JSON responses mimicking the real structure, and the chunked download against a local HTTP server).
+- `flutter test`: 12 tests pass (InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download against a local HTTP server, and request sharing).
 - The release APK builds on GitHub Actions.
 
 Not verified yet: real InnerTube calls and playback on a device, iOS build. Top priority: test on a real phone and share the 🐞 diagnostics log if playback fails.
