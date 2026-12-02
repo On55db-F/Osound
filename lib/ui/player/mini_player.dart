@@ -1,11 +1,11 @@
 // =============================================================================
-// Mini-lecteur persistant, ancré au-dessus de la barre de navigation.
+// Persistent mini-player, docked above the navigation bar.
 //
-//  - tap ou glissement vers le haut : ouvre le lecteur plein écran ;
-//  - glissement horizontal : piste suivante / précédente ;
-//  - fine barre de progression en bas (seul sous-widget qui suit la
+//  - tap or swipe up: opens the full-screen player;
+//  - horizontal swipe: next / previous track;
+//  - thin progress bar at the bottom (the only sub-widget that follows the
 //    position).
-// Invisible (taille zéro) tant qu'aucune piste n'est chargée.
+// Invisible (zero size) as long as no track is loaded.
 // =============================================================================
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -80,7 +80,7 @@ class _MiniPlayerCard extends ConsumerWidget {
       duration: const Duration(milliseconds: 400),
       height: MiniPlayer.height,
       decoration: BoxDecoration(
-        // Couleur assombrie pour garder un bon contraste avec le texte.
+        // Darkened color to keep good contrast with the text.
         color: Color.lerp(color, Colors.black, 0.45),
         borderRadius: BorderRadius.circular(8),
       ),

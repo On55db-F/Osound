@@ -1,17 +1,18 @@
 // =============================================================================
-// AudioCache : cache disque des pistes déjà écoutées.
+// AudioCache: on-disk cache of tracks already played.
 //
-// Principe : pendant la première écoute, just_audio (LockCachingAudioSource)
-// écrit le flux dans `<cache>/audio/<id>.m4a.part`, renommé en `<id>.m4a` une
-// fois complet. À la réécoute, on lit directement le fichier local :
-// zéro réseau = zéro radio allumée = grosse économie de batterie et de data.
+// How it works: a track is written to `<cache>/audio/<id>.m4a.part`, renamed
+// to `<id>.m4a` once complete. On replay, the local file is read directly:
+// no network = no radio switched on = big battery and data savings.
+// Writing new tracks is currently turned off (see lib/core/constants.dart);
+// tracks already in the cache are still played.
 //
-// Éviction LRU : quand le cache dépasse [maxBytes], on supprime les fichiers
-// les moins récemment joués (on "touche" la date de modification à chaque
-// lecture).
+// LRU eviction: when the cache exceeds [maxBytes], the least recently
+// played files are deleted (the modification date is "touched" on each
+// play).
 //
-// Les miniatures/pochettes, elles, sont gérées par flutter_cache_manager via
-// cached_network_image (cache séparé, voir lib/ui/widgets/artwork.dart).
+// Thumbnails/artwork are handled by flutter_cache_manager through
+// cached_network_image (separate cache, see lib/ui/widgets/artwork.dart).
 // =============================================================================
 
 import 'dart:io';
@@ -24,36 +25,36 @@ class AudioCache {
 
   final Directory _dir;
 
-  /// Taille max du cache audio. 512 Mo ≈ 500 titres en AAC 128 kb/s.
-  /// HYPOTHÈSE : valeur par défaut raisonnable, à exposer dans les réglages.
+  /// Max size of the audio cache. 512 MB ≈ 500 tracks in 128 kb/s AAC.
+  /// ASSUMPTION: reasonable default, to be exposed in settings.
   final int maxBytes;
 
   static Future<AudioCache> create({int maxBytes = 512 * 1024 * 1024}) async {
-    // Dossier "cache" : l'OS peut le purger si l'espace manque, c'est voulu.
+    // "cache" folder: the OS may purge it when space runs low, by design.
     final base = await getApplicationCacheDirectory();
     final dir = Directory('${base.path}/audio');
     if (!dir.existsSync()) dir.createSync(recursive: true);
     final cache = AudioCache._(dir, maxBytes);
-    // Nettoyage des téléchargements interrompus, sans bloquer le démarrage.
+    // Clean up interrupted downloads without blocking startup.
     cache._cleanupPartials();
     return cache;
   }
 
-  /// Extension déduite du type MIME : iOS (AVPlayer) a besoin de la bonne
-  /// extension pour lire un fichier local.
+  /// Extension derived from the MIME type: iOS (AVPlayer) needs the right
+  /// extension to play a local file.
   static String extensionFor(String? mimeType) =>
       (mimeType ?? '').contains('webm') ? 'webm' : 'm4a';
 
-  /// Fichier cible pour une piste (complet ou à créer).
+  /// Target file for a track (complete or to be created).
   File fileFor(String trackId, {String? mimeType}) =>
       File('${_dir.path}/${_safe(trackId)}.${extensionFor(mimeType)}');
 
-  /// Renvoie le fichier complet si la piste est en cache, sinon null.
+  /// Returns the complete file if the track is cached, otherwise null.
   File? cachedFile(String trackId) {
     for (final ext in const ['m4a', 'webm']) {
       final f = File('${_dir.path}/${_safe(trackId)}.$ext');
       if (f.existsSync()) {
-        // "Touch" pour l'éviction LRU (best effort).
+        // "Touch" for LRU eviction (best effort).
         try {
           f.setLastModifiedSync(DateTime.now());
         } catch (_) {}
@@ -63,7 +64,7 @@ class AudioCache {
     return null;
   }
 
-  /// Supprime un fichier corrompu/illisible.
+  /// Deletes a corrupted/unreadable file.
   Future<void> evict(String trackId) async {
     for (final ext in const ['m4a', 'webm']) {
       for (final suffix in const ['', '.part', '.mime']) {
@@ -73,9 +74,9 @@ class AudioCache {
     }
   }
 
-  /// Applique la limite de taille. Appelé après chaque nouvelle piste.
-  /// Le travail disque est fait dans un isolate (compute) pour ne pas
-  /// bloquer l'UI.
+  /// Enforces the size limit. Called after each new track.
+  /// Disk work runs in an isolate (compute) so the UI never
+  /// blocks.
   Future<void> trim() => compute(_trimDirectory, (_dir.path, maxBytes));
 
   Future<int> sizeInBytes() => compute(_directorySize, _dir.path);
@@ -89,7 +90,7 @@ class AudioCache {
 
   void _cleanupPartials() {
     _dir.list().listen((entity) {
-      // Un .part qui date de plus d'une heure = téléchargement abandonné.
+      // A .part older than one hour = abandoned download.
       if (entity is File && entity.path.endsWith('.part')) {
         final age = DateTime.now().difference(entity.statSync().modified);
         if (age > const Duration(hours: 1)) entity.delete().ignore();
@@ -100,7 +101,7 @@ class AudioCache {
   static String _safe(String id) => id.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
 }
 
-// Fonctions top-level exécutées via compute().
+// Top-level functions run through compute().
 
 int _directorySize(String path) {
   final dir = Directory(path);
@@ -123,7 +124,7 @@ void _trimDirectory((String, int) args) {
   var total = files.fold<int>(0, (sum, f) => sum + f.lengthSync());
   if (total <= maxBytes) return;
 
-  // Les plus anciens (moins récemment lus) en premier.
+  // Oldest (least recently played) first.
   files.sort((a, b) => a.lastModifiedSync().compareTo(b.lastModifiedSync()));
   for (final f in files) {
     if (total <= maxBytes) break;

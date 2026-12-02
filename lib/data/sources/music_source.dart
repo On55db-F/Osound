@@ -1,18 +1,18 @@
 // =============================================================================
-// Interface MusicSource : LE point de découplage avec le fournisseur audio.
+// MusicSource interface: THE decoupling point from the audio provider.
 //
-// Pourquoi ? L'extraction YouTube/InnerTube casse régulièrement (changements
-// de clients, signatures, PoToken…) et va à l'encontre des conditions
-// d'utilisation de YouTube. Toute l'app (handler audio, providers, UI) ne
-// dépend QUE de cette interface : on peut brancher demain une autre source
-// (Jamendo, Funkwhale, Navidrome/Subsonic, fichiers locaux…) en écrivant une
-// nouvelle implémentation et en changeant une seule ligne dans
+// Why? YouTube/InnerTube extraction breaks regularly (client changes,
+// signatures, PoToken…) and goes against YouTube's terms of service. The
+// whole app (audio handler, providers, UI) depends ONLY on this interface:
+// another source can be plugged in later (Jamendo, Funkwhale,
+// Navidrome/Subsonic, local files…) by writing a new implementation and
+// changing a single line in
 // `lib/providers/core_providers.dart`.
 // =============================================================================
 
 import '../models/track.dart';
 
-/// Flux audio résolu, prêt à être passé à just_audio.
+/// Resolved audio stream, ready to be handed to just_audio.
 class ResolvedStream {
   const ResolvedStream({
     required this.url,
@@ -20,42 +20,66 @@ class ResolvedStream {
     this.mimeType,
     this.bitrate,
     this.expiresAt,
+    this.contentLength,
+    this.strategy = '',
   });
 
   final Uri url;
 
-  /// En-têtes HTTP à envoyer avec la requête audio (User-Agent, etc.).
+  /// HTTP headers to send with the audio request (User-Agent, etc.).
   final Map<String, String> headers;
 
   final String? mimeType;
   final int? bitrate;
 
-  /// Les URLs signées expirent (≈ 6 h pour YouTube). null = pas d'expiration.
+  /// Signed URLs expire (≈ 6 h for YouTube). null = no expiry.
   final DateTime? expiresAt;
 
-  /// On considère l'URL périmée 5 min avant l'expiration réelle (marge).
+  /// Total size of the audio file in bytes, if known (needed for chunked
+  /// playback, see ChunkedAudioSource).
+  final int? contentLength;
+
+  /// Name of the strategy that found this stream (diagnostics, and to skip
+  /// it if the player ends up unable to play it).
+  final String strategy;
+
+  ResolvedStream copyWith(
+          {Map<String, String>? headers, int? contentLength, String? strategy}) =>
+      ResolvedStream(
+        url: url,
+        headers: headers ?? this.headers,
+        mimeType: mimeType,
+        bitrate: bitrate,
+        expiresAt: expiresAt,
+        contentLength: contentLength ?? this.contentLength,
+        strategy: strategy ?? this.strategy,
+      );
+
+  /// The URL is treated as stale 5 min before the real expiry (margin).
   bool get isExpired =>
       expiresAt != null &&
       DateTime.now().isAfter(expiresAt!.subtract(const Duration(minutes: 5)));
 }
 
 abstract interface class MusicSource {
-  /// Nom affichable de la source (paramètres, à propos…).
+  /// Display name of the source (settings, about…).
   String get name;
 
-  /// Recherche de pistes par texte.
+  /// Text search for tracks.
   Future<List<Track>> search(String query);
 
-  /// Récupère l'URL directe du flux audio pour un identifiant de piste.
+  /// Fetches the direct audio stream URL for a track identifier.
   Future<ResolvedStream> resolveStream(String trackId);
 
-  /// Recommandations "radio" à partir d'une piste de départ.
+  /// "Radio" recommendations from a seed track.
   Future<List<Track>> related(String trackId);
 
-  /// Oublie une URL mise en cache (ex. le lecteur a reçu un 403 : l'URL a
-  /// expiré ou a été refusée ; la prochaine résolution refera une requête).
-  void invalidate(String trackId);
+  /// Forgets a cached URL (e.g. the player got a 403: the URL expired or
+  /// was refused; the next resolution will make a new request).
+  /// With [failedStrategy], the next resolution of this track tries the
+  /// OTHER strategies first (this one produced an unplayable stream).
+  void invalidate(String trackId, {String? failedStrategy});
 
-  /// Libère les ressources (clients HTTP…).
+  /// Releases resources (HTTP clients…).
   void dispose();
 }

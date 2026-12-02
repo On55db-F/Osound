@@ -1,14 +1,14 @@
 // =============================================================================
-// Coquille de l'app : 3 onglets (Accueil, Recherche, Bibliothèque), chacun
-// avec son propre Navigator imbriqué, + mini-lecteur persistant + barre de
-// navigation.
+// App shell: 3 tabs (Home, Search, Library), each with its own nested
+// Navigator, + persistent mini-player + navigation
+// bar.
 //
-// Les Navigators imbriqués permettent d'ouvrir une playlist SANS masquer le
-// mini-lecteur (comme Spotify). Le lecteur plein écran, lui, s'ouvre sur le
-// Navigator racine et recouvre tout.
+// Nested Navigators let a playlist open WITHOUT hiding the mini-player
+// (like Spotify). The full-screen player, on the other hand, opens on the
+// root Navigator and covers everything.
 //
-// IndexedStack garde l'état de chaque onglet (position de défilement,
-// recherche en cours) ; seuls les onglets déjà visités sont construits.
+// IndexedStack keeps each tab's state (scroll position, ongoing search);
+// only tabs already visited are built.
 // =============================================================================
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../providers/player_providers.dart';
 import '../home/home_screen.dart';
 import '../library/library_screen.dart';
+import '../player/diagnostics_sheet.dart';
 import '../player/mini_player.dart';
 import '../search/search_screen.dart';
 
@@ -30,7 +31,7 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> {
   int _index = 0;
 
-  /// Onglets déjà ouverts au moins une fois (construction paresseuse).
+  /// Tabs opened at least once (lazy building).
   final _visited = <int>{0};
 
   final _navigatorKeys = List.generate(3, (_) => GlobalKey<NavigatorState>());
@@ -39,7 +40,7 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   void _select(int i) {
     if (i == _index) {
-      // Re-tap sur l'onglet actif : retour à la racine de l'onglet.
+      // Re-tap on the active tab: back to the tab's root.
       _navigatorKeys[i].currentState?.popUntil((r) => r.isFirst);
       return;
     }
@@ -51,16 +52,23 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    // Erreurs de lecture -> SnackBar (listen : aucune reconstruction).
+    // Playback errors -> SnackBar (listen: no rebuild).
     ref.listen(playerErrorProvider, (_, next) {
       final message = next.value;
       if (message == null) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+        ..showSnackBar(SnackBar(
+          content: Text(message),
+          duration: const Duration(seconds: 6),
+          action: SnackBarAction(
+            label: 'Détails',
+            onPressed: () => showDiagnosticsSheet(context),
+          ),
+        ));
     });
 
-    // Le bouton retour Android dépile d'abord le Navigator de l'onglet.
+    // The Android back button pops the tab's Navigator first.
     return NavigatorPopHandler(
       onPopWithResult: (_) => _navigatorKeys[_index].currentState?.maybePop(),
       child: Scaffold(

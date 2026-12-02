@@ -1,9 +1,9 @@
 // =============================================================================
-// Suivi du premier plan / arrière-plan de l'app.
+// Tracks whether the app is in the foreground or background.
 //
-// Sert à couper les flux "décoratifs" (position de lecture pour la barre de
-// progression) quand l'UI n'est pas visible : la musique continue, mais plus
-// aucun timer Dart ne réveille le CPU pour rien.
+// Used to cut "decorative" streams (playback position for the progress
+// bar) when the UI isn't visible: music keeps playing, but no Dart timer
+// wakes the CPU up for nothing.
 // =============================================================================
 
 import 'package:flutter/widgets.dart';

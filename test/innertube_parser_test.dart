@@ -1,9 +1,9 @@
-// Tests des parseurs InnerTube sur des réponses JSON minimales reproduisant
-// la structure réelle (simplifiée). Lancer : flutter test
+// Tests of the InnerTube parsers on minimal JSON responses mimicking the
+// real (simplified) structure. Run: flutter test
 //
-// Pour tester sur de vraies réponses : enregistrer une réponse de
-// /youtubei/v1/search dans test/fixtures/ et l'ajouter ici. Utile pour
-// détecter rapidement un changement de format côté YouTube.
+// To test on real responses: save a /youtubei/v1/search response in
+// test/fixtures/ and add it here. Useful to quickly detect a format
+// change on YouTube's side.
 
 import 'dart:convert';
 
@@ -57,7 +57,7 @@ Map<String, dynamic> _songItem({
 
 void main() {
   group('parseSearchResponse', () {
-    test('extrait titre, artiste, album, durée et pochette', () {
+    test('extracts title, artist, album, duration and artwork', () {
       final body = jsonEncode({
         'contents': {
           'tabbedSearchResultsRenderer': {
@@ -80,7 +80,7 @@ void main() {
                                 title: 'Titre 2',
                                 secondColumn: ['Titre', 'Artiste 2', 'Album 2', '3:05'],
                               ),
-                              // Doublon : doit être ignoré.
+                              // Duplicate: must be ignored.
                               _songItem(id: 'abc123', title: 'Get Lucky', secondColumn: ['Daft Punk']),
                             ],
                           },
@@ -107,12 +107,12 @@ void main() {
       expect(first.thumbnailUrl, contains('big'));
       expect(first.artworkUrl(size: 544), endsWith('=w544-h544-l90-rj'));
 
-      // Le préfixe de type ("Titre") est retiré.
+      // The type prefix ("Titre") is removed.
       expect(tracks[1].artist, 'Artiste 2');
       expect(tracks[1].album, 'Album 2');
     });
 
-    test('JSON invalide -> ParseException', () {
+    test('invalid JSON -> ParseException', () {
       expect(() => parseSearchResponse('pas du json'), throwsA(isA<ParseException>()));
     });
   });
@@ -124,7 +124,7 @@ void main() {
           'streamingData': {'adaptiveFormats': formats},
         });
 
-    test('préfère AAC/MP4 et ignore les formats chiffrés et vidéo', () {
+    test('prefers AAC/MP4 and skips ciphered and video formats', () {
       final result = parsePlayerResponse(player([
         {'mimeType': 'video/mp4; codecs="avc1"', 'url': 'https://v', 'bitrate': 900000},
         {'mimeType': 'audio/webm; codecs="opus"', 'url': 'https://opus?expire=2000000000', 'bitrate': 160000},
@@ -136,7 +136,7 @@ void main() {
       expect(result.visitorData, 'VD');
     });
 
-    test('statut non OK -> raison renvoyée', () {
+    test('non-OK status -> reason returned', () {
       final result = parsePlayerResponse(player(const [], status: 'LOGIN_REQUIRED'));
       expect(result.format, isNull);
       expect(result.failureReason, 'raison');

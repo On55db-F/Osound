@@ -1,15 +1,15 @@
 // =============================================================================
-// Lecteur plein écran ("Now Playing").
+// Full-screen player ("Now Playing").
 //
-//  - fond en dégradé animé à partir de la couleur dominante de la pochette ;
-//  - pochette en Hero depuis le mini-lecteur, qui "respire" (se réduit
-//    légèrement) en pause ;
-//  - barre de progression interactive, contrôles, favori, file d'attente ;
-//  - glisser vers le bas pour fermer.
+//  - animated gradient background from the artwork's dominant color;
+//  - artwork in a Hero from the mini-player, which "breathes" (shrinks
+//    slightly) when paused;
+//  - interactive progress bar, controls, favorite, queue;
+//  - swipe down to close.
 //
-// Choix batterie/GPU : pas de BackdropFilter (flou plein écran coûteux à
-// chaque image) ; un simple dégradé animé donne un rendu proche pour une
-// fraction du coût.
+// Battery/GPU choice: no BackdropFilter (full-screen blur is expensive on
+// every frame); a simple animated gradient looks close for a
+// fraction of the cost.
 // =============================================================================
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,6 +22,7 @@ import '../../providers/core_providers.dart';
 import '../../providers/library_providers.dart';
 import '../../providers/player_providers.dart';
 import '../widgets/artwork.dart';
+import 'diagnostics_sheet.dart';
 import 'player_controls.dart';
 import 'queue_sheet.dart';
 
@@ -30,7 +31,7 @@ class NowPlayingScreen extends ConsumerWidget {
 
   static const artworkHeroTag = 'now-playing-artwork';
 
-  /// Transition "glisse depuis le bas", comme les lecteurs de streaming.
+  /// "Slide up from the bottom" transition, like streaming players.
   static Route<void> route() => PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 320),
         reverseTransitionDuration: const Duration(milliseconds: 260),
@@ -52,7 +53,7 @@ class NowPlayingScreen extends ConsumerWidget {
     final track = ref.watch(currentTrackProvider);
 
     if (track == null) {
-      // La file a été vidée pendant que l'écran était ouvert.
+      // The queue was emptied while the screen was open.
       return const Scaffold(body: Center(child: Text('Aucune lecture en cours')));
     }
 
@@ -78,7 +79,7 @@ class NowPlayingScreen extends ConsumerWidget {
                       _AnimatedArtwork(track: track, size: artSize),
                       const Spacer(),
                       _TitleRow(track: track),
-                      const SizedBox(height: 8),
+                      const PlaybackStatusLine(),
                       const SeekBar(),
                       const SizedBox(height: 4),
                       const Padding(
@@ -109,7 +110,7 @@ class _DynamicBackground extends ConsumerWidget {
         ? OsoundTheme.surface
         : ref.watch(artworkColorProvider(artUrl!)).value ?? OsoundTheme.surface;
 
-    // Transition douce entre deux couleurs de pochette.
+    // Smooth transition between two artwork colors.
     return TweenAnimationBuilder<Color?>(
       tween: ColorTween(end: target),
       duration: const Duration(milliseconds: 600),
@@ -135,6 +136,8 @@ class _Header extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Row(
       children: [
+        // Same width as the 2 buttons on the right: title properly centered.
+        const SizedBox(width: 48),
         IconButton(
           tooltip: 'Fermer',
           icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 32),
@@ -146,6 +149,11 @@ class _Header extends ConsumerWidget {
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, letterSpacing: 1.5, fontWeight: FontWeight.w700),
           ),
+        ),
+        IconButton(
+          tooltip: 'Diagnostic de lecture',
+          icon: const Icon(Icons.bug_report_outlined),
+          onPressed: () => showDiagnosticsSheet(context),
         ),
         IconButton(
           tooltip: 'File d\'attente',
@@ -179,7 +187,7 @@ class _AnimatedArtwork extends ConsumerWidget {
               BoxShadow(color: Colors.black54, blurRadius: 24, offset: Offset(0, 12)),
             ],
           ),
-          // AnimatedSwitcher : fondu entre deux pochettes au changement de piste.
+          // AnimatedSwitcher: cross-fade between two artworks on track change.
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 300),
             child: Artwork(

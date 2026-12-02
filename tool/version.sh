@@ -1,23 +1,25 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Versionnage d'Osound (MAJEUR.RÉGULIER.MINEUR, style « semver »).
+# Osound versioning (MAJOR.MINOR.PATCH, semver style).
 #
-#   ./tool/version.sh               affiche la version actuelle
-#   ./tool/version.sh majeure       1.4.2 -> 2.0.0  (grosse refonte, rupture)
-#   ./tool/version.sh reguliere     1.4.2 -> 1.5.0  (nouvelles fonctionnalités)
-#   ./tool/version.sh mineure       1.4.2 -> 1.4.3  (correctifs, petits ajustements)
+#   ./tool/version.sh            prints the current version
+#   ./tool/version.sh major      1.4.2 -> 2.0.0  (big overhaul, breaking change)
+#   ./tool/version.sh minor      1.4.2 -> 1.5.0  (new features)
+#   ./tool/version.sh patch      1.4.2 -> 1.4.3  (fixes, small tweaks)
 #
-# La version vit dans pubspec.yaml (ligne `version:`). Le script la met à jour
-# et ajoute une section vide en tête de CHANGELOG.md, à remplir avant de pousser.
-# À chaque push sur main, GitHub Actions construit l'APK ; une release vX.Y.Z
-# n'est publiée que si cette version n'a pas encore de release.
+# French aliases also work: majeure, reguliere, mineure.
+#
+# The version lives in pubspec.yaml (the `version:` line). The script updates
+# it and adds an empty section at the top of CHANGELOG.md, to fill in before
+# pushing. On each push to main, GitHub Actions builds the APK; a vX.Y.Z
+# release is only published if that version has no release yet.
 # =============================================================================
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 current=$(sed -n 's/^version:[[:space:]]*\([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' pubspec.yaml)
 if [[ -z "$current" ]]; then
-  echo "Impossible de lire la version dans pubspec.yaml" >&2
+  echo "Could not read the version from pubspec.yaml" >&2
   exit 1
 fi
 
@@ -28,17 +30,17 @@ fi
 
 IFS=. read -r major minor patch <<<"$current"
 case "$1" in
-  majeure|major)               major=$((major + 1)); minor=0; patch=0 ;;
-  reguliere|régulière|minor)   minor=$((minor + 1)); patch=0 ;;
-  mineure|mineur|patch)        patch=$((patch + 1)) ;;
+  major|majeure)                major=$((major + 1)); minor=0; patch=0 ;;
+  minor|reguliere|régulière)    minor=$((minor + 1)); patch=0 ;;
+  patch|mineure|mineur)         patch=$((patch + 1)) ;;
   *)
-    echo "Usage : $0 [majeure|reguliere|mineure]" >&2
+    echo "Usage: $0 [major|minor|patch]" >&2
     exit 1
     ;;
 esac
 next="$major.$minor.$patch"
 
-# Le numéro après « + » (build) est fourni par GitHub Actions au moment du build.
+# The build number (after "+") is supplied by GitHub Actions at build time.
 sed -i.bak "s/^version:.*/version: $next+1/" pubspec.yaml && rm -f pubspec.yaml.bak
 
 today=$(date +%Y-%m-%d)
@@ -51,4 +53,4 @@ if [[ -f CHANGELOG.md ]]; then
 fi
 
 echo "$current -> $next"
-echo "Pense à décrire les changements dans CHANGELOG.md, puis : git commit -am \"v$next\" && git push"
+echo "Describe the changes in CHANGELOG.md, then commit and push (on dev, then open a PR to main)."

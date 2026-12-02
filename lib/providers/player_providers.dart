@@ -1,13 +1,13 @@
 // =============================================================================
-// Providers de l'état du lecteur.
+// Player state providers.
 //
-// Règle de performance : chaque widget ne regarde QUE ce dont il a besoin.
-//  - le bouton play/pause regarde [isPlayingProvider] (bool) ;
-//  - la barre de progression regarde [positionProvider] (seul widget
-//    reconstruit plusieurs fois par seconde) ;
-//  - le titre/la pochette regardent [currentTrackProvider].
-// Les providers dérivés utilisent `select` : un changement de position ne
-// reconstruit jamais le bouton play, etc.
+// Performance rule: each widget watches ONLY what it needs.
+//  - the play/pause button watches [isPlayingProvider] (bool);
+//  - the progress bar watches [positionProvider] (the only widget
+//    rebuilt several times per second);
+//  - the title/artwork watch [currentTrackProvider].
+// Derived providers use `select`: a position change never rebuilds the
+// play button, etc.
 // =============================================================================
 
 import 'package:audio_service/audio_service.dart';
@@ -18,7 +18,7 @@ import 'app_lifecycle_provider.dart';
 import 'core_providers.dart';
 
 // -----------------------------------------------------------------------------
-// Flux bruts issus du handler
+// Raw streams from the handler
 // -----------------------------------------------------------------------------
 
 final playbackStateProvider = StreamProvider<PlaybackState>((ref) {
@@ -33,11 +33,11 @@ final queueProvider = StreamProvider<List<MediaItem>>((ref) {
   return ref.watch(audioHandlerProvider).queue;
 });
 
-/// Position : autoDispose => le timer interne de just_audio s'arrête dès
-/// qu'aucun widget n'affiche la progression (mini-lecteur masqué, app en
-/// arrière-plan…). C'est la principale source de réveils CPU évitée.
-/// De plus, quand l'app passe en arrière-plan, on coupe le flux (la
-/// musique continue, seule la mise à jour de l'UI s'arrête).
+/// Position: autoDispose => just_audio's internal timer stops as soon as
+/// no widget shows progress (mini-player hidden, app in the
+/// background…). This is the main source of CPU wake-ups avoided.
+/// Also, when the app goes to the background, the stream is cut (the
+/// music keeps playing, only UI updates stop).
 final positionProvider = StreamProvider.autoDispose<Duration>((ref) {
   if (!ref.watch(appInForegroundProvider)) return const Stream.empty();
   return ref.watch(audioHandlerProvider).positionStream;
@@ -48,20 +48,20 @@ final bufferedPositionProvider = StreamProvider.autoDispose<Duration>((ref) {
   return ref.watch(audioHandlerProvider).bufferedPositionStream;
 });
 
-/// Messages d'erreur ponctuels (SnackBar).
+/// One-off error messages (SnackBar).
 final playerErrorProvider = StreamProvider<String>((ref) {
   return ref.watch(audioHandlerProvider).errorMessages;
 });
 
 // -----------------------------------------------------------------------------
-// Valeurs dérivées (fines, pour limiter les reconstructions)
+// Derived values (fine-grained, to limit rebuilds)
 // -----------------------------------------------------------------------------
 
 final isPlayingProvider = Provider<bool>((ref) {
   return ref.watch(playbackStateProvider.select((s) => s.value?.playing ?? false));
 });
 
-/// Vrai pendant la résolution d'URL ou la mise en mémoire tampon.
+/// True while resolving the URL or buffering.
 final isLoadingProvider = Provider<bool>((ref) {
   return ref.watch(playbackStateProvider.select((s) {
     final state = s.value?.processingState;
@@ -96,7 +96,7 @@ final currentQueueIndexProvider = Provider<int?>((ref) {
 });
 
 // -----------------------------------------------------------------------------
-// Actions (pour que l'UI n'appelle jamais directement le handler)
+// Actions (so the UI never calls the handler directly)
 // -----------------------------------------------------------------------------
 
 final playerControllerProvider = Provider<PlayerController>(
@@ -144,7 +144,7 @@ class PlayerController {
         );
   }
 
-  /// none -> all -> one -> none (comme Spotify).
+  /// none -> all -> one -> none (like Spotify).
   Future<void> cycleRepeat() {
     final next = switch (_ref.read(repeatModeProvider)) {
       AudioServiceRepeatMode.none => AudioServiceRepeatMode.all,

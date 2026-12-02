@@ -1,5 +1,5 @@
 // =============================================================================
-// Bibliothèque : favoris et playlists locales (100 % sur l'appareil).
+// Library: favorites and local playlists (100% on the device).
 // =============================================================================
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -103,7 +103,7 @@ class _CoverIcon extends StatelessWidget {
   }
 }
 
-/// Liste de pistes générique avec bouton "Tout lire" et "Aléatoire".
+/// Generic track list with "Play all" and "Shuffle" buttons.
 class _TrackListScaffold extends ConsumerWidget {
   const _TrackListScaffold({required this.title, required this.tracks, this.playlistId});
 

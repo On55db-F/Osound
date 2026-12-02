@@ -1,16 +1,16 @@
 # =============================================================================
-# Osound — lecteur de musique en streaming, open source, gratuit, sans pub,
-# sans collecte de données, économe en batterie.
+# Osound — open source music streaming player, free, ad-free, no data
+# collection, battery efficient.
 #
-# Versions ÉPINGLÉES (sans ^) : builds reproductibles, aucune mise à jour
-# silencieuse d'une dépendance. Résolues et vérifiées avec Flutter 3.50.1
-# (Dart 3.14.0) le 2 décembre 2026. Pour mettre à jour : `flutter pub outdated`.
+# PINNED versions (no ^): reproducible builds, no silent dependency
+# updates. Resolved and verified with Flutter 3.50.1 (Dart 3.14.0) on
+# December 2, 2026. To update: `flutter pub outdated`.
 # =============================================================================
 
 name: osound
-description: "Osound : streaming musical open source, gratuit, sans publicité et sans pistage."
+description: "Osound: open source music streaming, free, ad-free and tracking-free."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.1.1+1
 
 environment:
   sdk: ^3.14.0
@@ -20,33 +20,33 @@ dependencies:
   flutter:
     sdk: flutter
 
-  # Widgets Material (sortis du SDK Flutter depuis la 3.47).
+  # Material widgets (moved out of the Flutter SDK since 3.47).
   material_ui: 1.12.0
 
   # --- Audio -----------------------------------------------------------------
-  # Lecteur (ExoPlayer sur Android, AVPlayer sur iOS).
+  # Player (ExoPlayer on Android, AVPlayer on iOS).
   just_audio: 0.10.6
-  # Lecture en arrière-plan + MediaSession (écran de verrouillage,
-  # centre de contrôle iOS, Bluetooth, Android Auto/Wear).
+  # Background playback + MediaSession (lock screen,
+  # iOS Control Center, Bluetooth, Android Auto/Wear).
   audio_service: 0.18.19
-  # Focus audio, appels entrants, casque débranché.
+  # Audio focus, incoming calls, headphones unplugged.
   audio_session: 0.2.4
 
-  # --- État ------------------------------------------------------------------
+  # --- State -----------------------------------------------------------------
   flutter_riverpod: 3.5.0
 
-  # --- Réseau / source -------------------------------------------------------
+  # --- Network / source ------------------------------------------------------
   dio: 5.11.1
-  # Repli pour la résolution des flux YouTube quand l'appel InnerTube direct
-  # échoue (bibliothèque maintenue, mise à jour quand YouTube change).
+  # Fallback for resolving YouTube streams when the direct InnerTube call
+  # fails (maintained library, updated when YouTube changes).
   youtube_explode_dart: 3.1.0
 
-  # --- Stockage & cache ------------------------------------------------------
-  # Fork maintenu de Hive (Isar n'est plus maintenu).
+  # --- Storage & cache -------------------------------------------------------
+  # Maintained fork of Hive (Isar is no longer maintained).
   hive_ce: 2.24.0
   hive_ce_flutter: 2.6.0
   path_provider: 2.1.6
-  # Cache disque des pochettes (s'appuie sur flutter_cache_manager).
+  # Artwork disk cache (relies on flutter_cache_manager).
   cached_network_image: 4.1.1
   flutter_cache_manager: 3.5.0
 

@@ -1,15 +1,15 @@
 // =============================================================================
-// Point d'entrée d'Osound.
+// Osound entry point.
 //
-// Ordre d'initialisation :
-//  1. Hive (stockage local) + ouverture des boxes ;
-//  2. session audio (catégorie "musique" : gère appels entrants, autres
-//     apps, Siri/Assistant…) ;
-//  3. cache audio disque ;
-//  4. source musicale (derrière l'interface MusicSource) ;
-//  5. AudioService.init : crée LE handler unique, relié à la MediaSession
-//     Android / au centre de contrôle iOS ;
-//  6. ProviderScope avec les singletons injectés.
+// Initialization order:
+//  1. Hive (local storage) + opening the boxes;
+//  2. audio session ("music" category: handles incoming calls, other
+//     apps, Siri/Assistant…);
+//  3. on-disk audio cache;
+//  4. music source (behind the MusicSource interface);
+//  5. AudioService.init: creates THE single handler, wired to the Android
+//     MediaSession / iOS Control Center;
+//  6. ProviderScope with the injected singletons.
 // =============================================================================
 
 import 'package:audio_service/audio_service.dart';
@@ -30,24 +30,24 @@ import 'providers/core_providers.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Portrait uniquement (mise en page du lecteur pensée pour le portrait).
+  // Portrait only (the player layout is designed for portrait).
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
-  // 1. Stockage local.
+  // 1. Local storage.
   await Hive.initFlutter('osound');
   final library = await LibraryRepository.open();
 
-  // 2. Session audio.
+  // 2. Audio session.
   final session = await AudioSession.instance;
   await session.configure(const AudioSessionConfiguration.music());
 
-  // 3. Cache audio.
+  // 3. Audio cache.
   final cache = await AudioCache.create();
 
-  // 4. Source musicale. ← Remplacer ici pour changer de fournisseur.
+  // 4. Music source. ← Replace here to switch provider.
   final MusicSource source = InnerTubeMusicSource();
 
-  // 5. Handler audio (service de premier plan Android / audio iOS).
+  // 5. Audio handler (Android foreground service / iOS audio).
   final handler = await AudioService.init<OsoundAudioHandler>(
     builder: () => OsoundAudioHandler(source: source, cache: cache, library: library),
     config: const AudioServiceConfig(
@@ -55,12 +55,12 @@ Future<void> main() async {
       androidNotificationChannelName: 'Lecture audio',
       androidNotificationChannelDescription: 'Contrôles de lecture Osound',
       androidNotificationIcon: 'drawable/ic_stat_osound',
-      // Notification non balayable pendant la lecture…
+      // Notification can't be swiped away during playback…
       androidNotificationOngoing: true,
-      // …mais en PAUSE, le service quitte le premier plan : Android peut
-      // alors mettre l'app en veille => pas de consommation inutile.
+      // …but when PAUSED, the service leaves the foreground: Android can
+      // then put the app to sleep => no wasted power.
       androidStopForegroundOnPause: true,
-      // Pas de bitmap de pochette géant en mémoire pour la notification.
+      // No giant artwork bitmap in memory for the notification.
       artDownscaleWidth: 256,
       artDownscaleHeight: 256,
       preloadArtwork: false,
@@ -75,9 +75,9 @@ Future<void> main() async {
         libraryRepositoryProvider.overrideWithValue(library),
         audioCacheProvider.overrideWithValue(cache),
       ],
-      // Riverpod 3 réessaie automatiquement les providers en erreur. On le
-      // désactive : hors ligne, cela ferait des requêtes en boucle (radio
-      // allumée pour rien). L'utilisateur réessaie via le bouton dédié.
+      // Riverpod 3 automatically retries providers in error. Disabled here:
+      // offline, that would loop requests (radio switched on for nothing).
+      // The user retries with the dedicated button.
       retry: (_, _) => null,
       child: const OsoundApp(),
     ),

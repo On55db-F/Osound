@@ -1,28 +1,28 @@
 <!--
-  Osound — configuration Android.
+  Osound — Android configuration.
 
-  Permissions demandées : le strict minimum pour une app de streaming.
-  AUCUNE permission de localisation, contacts, publicité (AD_ID), etc.
+  Requested permissions: the bare minimum for a streaming app.
+  NO location, contacts, advertising (AD_ID) permission, etc.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Réseau : streaming et recherche. -->
+    <!-- Network: streaming and search. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-    <!-- Lecture en arrière-plan via un service de premier plan (audio_service).
-         WAKE_LOCK : utilisé par le lecteur UNIQUEMENT pendant la lecture ;
-         il est relâché en pause (androidStopForegroundOnPause). -->
+    <!-- Background playback through a foreground service (audio_service).
+         WAKE_LOCK: used by the player ONLY during playback;
+         it is released on pause (androidStopForegroundOnPause). -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
-    <!-- Android 13+ : afficher la notification de lecture. -->
+    <!-- Android 13+: show the playback notification. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Garantie "zéro pistage" : on retire explicitement l'identifiant
-         publicitaire au cas où une dépendance tenterait de l'ajouter. -->
+    <!-- "Zero tracking" guarantee: the advertising ID is explicitly removed
+         in case a dependency tries to add it. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID"
         tools:node="remove" />
 
@@ -34,8 +34,8 @@
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true">
 
-        <!-- AudioServiceActivity (voir MainActivity.kt) : nécessaire pour
-             qu'audio_service relie l'activité au service de lecture. -->
+        <!-- AudioServiceActivity (see MainActivity.kt): needed for
+             audio_service to link the activity to the playback service. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -55,13 +55,13 @@
             </intent-filter>
         </activity>
 
-        <!-- Rendu Impeller (Vulkan, repli OpenGL) : activé par défaut dans
-             Flutter récent, déclaré ici explicitement. -->
+        <!-- Impeller rendering (Vulkan, OpenGL fallback): on by default in
+             recent Flutter, declared explicitly here. -->
         <meta-data
             android:name="io.flutter.embedding.android.EnableImpeller"
             android:value="true" />
 
-        <!-- Service de lecture en arrière-plan (audio_service). -->
+        <!-- Background playback service (audio_service). -->
         <service
             android:name="com.ryanheise.audioservice.AudioService"
             android:foregroundServiceType="mediaPlayback"
@@ -72,7 +72,7 @@
             </intent-filter>
         </service>
 
-        <!-- Boutons média (casque filaire, Bluetooth, montre). -->
+        <!-- Media buttons (wired headset, Bluetooth, watch). -->
         <receiver
             android:name="com.ryanheise.audioservice.MediaButtonReceiver"
             android:exported="true"

@@ -1,8 +1,8 @@
 // =============================================================================
-// Ligne de piste réutilisable (recherche, favoris, playlists, accueil).
+// Reusable track row (search, favorites, playlists, home).
 //
-// Perf : seul le petit widget `_NowPlayingIndicator` regarde la piste en
-// cours ; la ligne entière n'est pas reconstruite quand la lecture change.
+// Perf: only the small `_NowPlayingIndicator` widget watches the current
+// track; the whole row isn't rebuilt when playback changes.
 // =============================================================================
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,7 +26,7 @@ class TrackTile extends ConsumerWidget {
   final Track track;
   final VoidCallback onTap;
 
-  /// Si fourni, le menu propose "Retirer de la playlist".
+  /// If provided, the menu offers "Remove from playlist".
   final String? playlistId;
 
   @override
@@ -76,7 +76,7 @@ class _NowPlayingTitle extends ConsumerWidget {
   }
 }
 
-/// Menu d'actions d'une piste (bottom sheet).
+/// Track action menu (bottom sheet).
 Future<void> showTrackMenu(
   BuildContext context,
   WidgetRef ref,
@@ -93,7 +93,7 @@ Future<void> showTrackMenu(
 
   return showModalBottomSheet<void>(
     context: context,
-    // Au-dessus du mini-lecteur et de la barre de navigation.
+    // Above the mini-player and the navigation bar.
     useRootNavigator: true,
     showDragHandle: true,
     builder: (sheetContext) => SafeArea(
@@ -169,7 +169,7 @@ Future<void> _pickPlaylist(
 
   final chosenId = await showModalBottomSheet<String>(
     context: context,
-    // Au-dessus du mini-lecteur et de la barre de navigation.
+    // Above the mini-player and the navigation bar.
     useRootNavigator: true,
     showDragHandle: true,
     builder: (sheetContext) => SafeArea(
@@ -203,12 +203,12 @@ Future<void> _pickPlaylist(
   toast('Ajouté à la playlist');
 }
 
-/// Petite boîte de dialogue pour nommer une playlist.
+/// Small dialog to name a playlist.
 Future<String?> promptPlaylistName(BuildContext context) =>
     showDialog<String>(context: context, builder: (_) => const _PlaylistNameDialog());
 
-/// StatefulWidget pour que le TextEditingController soit libéré au bon
-/// moment (après l'animation de fermeture, pas avant).
+/// StatefulWidget so the TextEditingController is disposed at the right
+/// time (after the closing animation, not before).
 class _PlaylistNameDialog extends StatefulWidget {
   const _PlaylistNameDialog();
 

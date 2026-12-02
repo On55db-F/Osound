@@ -12,7 +12,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Cloner le dépôt (compatible SHA-256)
+      - name: Clone the repository (SHA-256 compatible)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -32,13 +32,13 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Compléter la structure Android si manquante
+      - name: Complete the Android structure if missing
         run: flutter create --platforms=android .
 
-      - name: Dependances
+      - name: Dependencies
         run: flutter pub get
 
-      - name: Lire la version (pubspec.yaml)
+      - name: Read the version (pubspec.yaml)
         id: version
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -46,19 +46,19 @@ jobs:
           VERSION=$(sed -n 's/^version:[[:space:]]*\([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' pubspec.yaml)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "publier=false" >> "$GITHUB_OUTPUT"
-            echo "La release v$VERSION existe déjà : APK construit, pas de nouvelle release. Lance ./tool/version.sh pour changer de version." >> "$GITHUB_STEP_SUMMARY"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "Release v$VERSION already exists: APK built, no new release. Run ./tool/version.sh to bump the version." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "publier=true" >> "$GITHUB_OUTPUT"
+            echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
-          # Notes de la release : la section de cette version dans CHANGELOG.md
+          # Release notes: this version's section of CHANGELOG.md
           awk -v v="$VERSION" '
             $0 ~ "^## \\[" v "\\]" { on = 1; next }
             on && /^## \[/ { exit }
             on { print }
           ' CHANGELOG.md > release-notes.md 2>/dev/null || true
 
-      - name: Construire l'APK
+      - name: Build the APK
         run: |
           flutter build apk --release \
             --build-name=${{ steps.version.outputs.version }} \
@@ -66,14 +66,14 @@ jobs:
           mv build/app/outputs/flutter-apk/app-release.apk \
              build/app/outputs/flutter-apk/osound-v${{ steps.version.outputs.version }}.apk
 
-      - name: Garder l'APK comme artefact
+      - name: Keep the APK as an artifact
         uses: actions/upload-artifact@v4
         with:
           name: osound-v${{ steps.version.outputs.version }}-build${{ github.run_number }}
           path: build/app/outputs/flutter-apk/osound-v${{ steps.version.outputs.version }}.apk
 
-      - name: Publier la release vX.Y.Z
-        if: steps.version.outputs.publier == 'true'
+      - name: Publish release vX.Y.Z
+        if: steps.version.outputs.publish == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.version }}

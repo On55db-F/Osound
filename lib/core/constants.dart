@@ -1,28 +1,26 @@
 // =============================================================================
-// Constantes globales et interrupteurs de fonctionnalités.
+// Global constants and feature switches.
 // =============================================================================
 
-/// Nom affiché de l'application.
+/// Display name of the app.
 const kAppName = 'Osound';
 
-/// Met en cache sur disque les pistes écoutées (relecture sans réseau).
-///
-/// DÉSACTIVÉ pour l'instant : le cache passe par LockCachingAudioSource, qui
-/// télécharge le fichier entier d'un coup via un proxy local. Les serveurs de
-/// YouTube refusent ou brident souvent ce type de requête, ce qui laissait la
-/// lecture bloquée en chargement. Les pistes déjà en cache restent lues.
-/// À réactiver avec un téléchargement par morceaux (Range) en arrière-plan.
-const kEnableAudioDiskCache = false;
+// On-disk track cache: removed for now (it relied on
+// LockCachingAudioSource, which downloads the whole file at once and was
+// blocked by YouTube). Tracks already in the cache are still played. To be
+// rebuilt on top of ChunkedAudioSource (lib/audio/chunked_audio_source.dart).
 
-/// Décodage audio déchargé sur le DSP (Android). Gros gain de batterie écran
-/// éteint, mais certains appareils annoncent à tort le supporter (coupures,
-/// position figée). Mettre à false si des utilisateurs signalent ces bugs.
-const kEnableAndroidAudioOffload = true;
+/// Audio decoding offloaded to the DSP (Android). Big battery win with the
+/// screen off, but some devices wrongly claim to support it (dropouts, frozen
+/// position, player that never starts).
+/// DISABLED until playback is validated on a device: this rules out one
+/// possible cause of the endless loading. Re-enable afterwards.
+const kEnableAndroidAudioOffload = false;
 
-/// Délai de "debounce" de la recherche : on n'interroge le réseau que quand
-/// l'utilisateur a fini de taper (moins de requêtes = moins de radio).
+/// Search debounce delay: the network is only queried once the user has
+/// stopped typing (fewer requests = less radio usage).
 const kSearchDebounce = Duration(milliseconds: 450);
 
-/// Requête de repli pour la section "Recommandations" quand l'historique est
-/// vide (HYPOTHÈSE : choix éditorial à adapter).
+/// Fallback query for the "Recommendations" section when history is empty
+/// (ASSUMPTION: editorial choice, adjust as needed).
 const kDefaultDiscoveryQuery = 'top hits';

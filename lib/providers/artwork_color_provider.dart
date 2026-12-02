@@ -1,9 +1,9 @@
 // =============================================================================
-// Couleur dominante d'une pochette, pour le fond dynamique du lecteur.
+// Dominant color of an artwork, for the player's dynamic background.
 //
-// Perf : l'image est décodée en 64×64 seulement (ResizeImage) avant
-// l'extraction des couleurs, et on part de la miniature déjà en cache disque.
-// Coût : quelques millisecondes, une fois par piste.
+// Perf: the image is decoded at 64×64 only (ResizeImage) before extracting
+// colors, starting from the thumbnail already in the disk cache.
+// Cost: a few milliseconds, once per track.
 // =============================================================================
 
 import 'package:cached_network_image/cached_network_image.dart';

@@ -1,9 +1,9 @@
 // =============================================================================
-// Pochette d'album avec cache disque (flutter_cache_manager via
-// cached_network_image) et décodage à la taille d'affichage.
+// Album artwork with disk cache (flutter_cache_manager through
+// cached_network_image) and decoding at display size.
 //
-// `memCacheWidth` : l'image est décodée à la taille réellement affichée et
-// non à sa taille d'origine => moins de RAM, moins de travail GPU/CPU.
+// `memCacheWidth`: the image is decoded at the size actually displayed,
+// not its original size => less RAM, less GPU/CPU work.
 // =============================================================================
 
 import 'package:cached_network_image/cached_network_image.dart';

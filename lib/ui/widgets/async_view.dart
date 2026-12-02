@@ -1,6 +1,6 @@
 // =============================================================================
-// Affichage générique d'un AsyncValue : chargement, erreur (avec bouton
-// "Réessayer"), données.
+// Generic AsyncValue display: loading, error (with a "Retry"
+// button), data.
 // =============================================================================
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,7 +25,7 @@ class AsyncView<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return value.when(
-      // On garde l'ancienne donnée pendant un rafraîchissement.
+      // Keep the previous data during a refresh.
       skipLoadingOnRefresh: true,
       data: data,
       loading: () => SizedBox(

@@ -1,6 +1,6 @@
 // =============================================================================
-// Thème sombre (fond quasi noir : sur écrans OLED, les pixels noirs sont
-// éteints => économie de batterie réelle, en plus du confort visuel).
+// Dark theme (near-black background: on OLED screens black pixels are
+// switched off => real battery savings, on top of visual comfort).
 // =============================================================================
 
 import 'package:material_ui/material_ui.dart';

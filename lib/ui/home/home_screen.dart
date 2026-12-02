@@ -1,7 +1,7 @@
 // =============================================================================
-// Écran d'accueil : salutation, "Écoutés récemment" (carrousel horizontal),
-// "Recommandations" (radio basée sur la dernière écoute), "Vos favoris".
-// Tirer vers le bas pour rafraîchir les recommandations.
+// Home screen: greeting, "Recently played" (horizontal carousel),
+// "Recommendations" (radio based on the last play), "Your favorites".
+// Pull down to refresh the recommendations.
 // =============================================================================
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -61,7 +61,7 @@ class _SectionTitle extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// Récents : carrousel horizontal de pochettes
+// Recents: horizontal carousel of artworks
 // -----------------------------------------------------------------------------
 
 class _RecentsSection extends ConsumerWidget {
@@ -144,7 +144,7 @@ class _TrackCard extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// Recommandations : liste de pistes
+// Recommendations: track list
 // -----------------------------------------------------------------------------
 
 class _RecommendationsList extends ConsumerWidget {

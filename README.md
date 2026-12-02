@@ -1,43 +1,45 @@
 # Osound
 
-Application de streaming musical **open source, gratuite, sans publicité et sans collecte de données**, pensée pour économiser la batterie. Flutter (Android + iOS).
+**Open source, free, ad-free music streaming app that collects no data**, designed to save battery. Flutter (Android + iOS).
 
-> État : MVP. Le code passe `flutter analyze` sans aucun avertissement et les tests unitaires passent (Flutter 3.50.1 / Dart 3.14). La compilation Android/iOS et la lecture réelle n'ont **pas encore été testées sur appareil** : voir « Ce qui a été vérifié ».
+> Status: MVP. The code passes `flutter analyze` with no warnings and the unit tests pass (Flutter 3.50.1 / Dart 3.14). The Android APK is built by GitHub Actions. Real playback on a device is **still being validated**: see "What has been verified".
 
----
-
-## ⚠️ À lire avant tout : la source audio
-
-La source actuelle passe par **InnerTube**, l'API interne de YouTube / YouTube Music.
-
-- **Ça casse régulièrement.** YouTube change ses clients, impose des jetons (PoToken) ou des signatures. Le lecteur essaie 5 stratégies (InnerTube direct et youtube_explode, plusieurs clients) et vérifie chaque URL avant de la lire ; en cas d'échec, le message d'erreur affiché indique ce qui a échoué. Les versions de clients se trouvent dans `lib/data/sources/innertube/innertube_client.dart` : c'est le premier endroit à mettre à jour si la lecture échoue. Le repli `youtube_explode_dart` (bibliothèque maintenue) prend le relais, et sa mise à jour suffit souvent.
-- **C'est contraire aux conditions d'utilisation de YouTube.** Pas de souci pour un projet personnel, mais les stores (Google Play, App Store) refusent ce type d'app. La distribution se fait généralement via GitHub Releases ou F-Droid (dépôt tiers).
-
-C'est pourquoi **toute l'app ne dépend que de l'interface `MusicSource`** (`lib/data/sources/music_source.dart`). Pour brancher une autre source (Jamendo, Funkwhale, Navidrome/Subsonic, fichiers locaux…), il suffit d'écrire une classe qui implémente `search`, `resolveStream`, `related`, puis de changer **une ligne** dans `lib/main.dart`.
+The app's user interface is in French; the code, comments and repository documentation are in English.
 
 ---
 
-## Démarrage
+## ⚠️ Read first: the audio source
+
+The current source goes through **InnerTube**, the internal API of YouTube / YouTube Music.
+
+- **It breaks regularly.** YouTube changes its clients and requires tokens (PoToken) or signatures. The player tries 5 strategies (direct InnerTube and youtube_explode, several clients) and checks each URL before playing it. Osound then downloads the audio itself in small chunks (`lib/audio/chunked_audio_source.dart`), and every step is recorded in an on-screen diagnostics log (🐞 button on the "Now Playing" screen). Client versions live in `lib/data/sources/innertube/innertube_client.dart`: that's the first place to update if playback fails. The `youtube_explode_dart` fallback (a maintained library) takes over, and updating it is often enough.
+- **It goes against YouTube's terms of service.** Fine for a personal project, but the stores (Google Play, App Store) reject this kind of app. Distribution usually goes through GitHub Releases or F-Droid (third-party repository).
+
+That's why **the whole app only depends on the `MusicSource` interface** (`lib/data/sources/music_source.dart`). To plug in another source (Jamendo, Funkwhale, Navidrome/Subsonic, local files…), write a class that implements `search`, `resolveStream`, `related`, then change **one line** in `lib/main.dart`.
+
+---
+
+## Getting started
 
 ```bash
 flutter pub get
-flutter run                      # appareil branché ou émulateur
-flutter test                     # tests unitaires des parseurs
+flutter run                      # connected device or emulator
+flutter test                     # unit tests
 flutter analyze
 ```
 
-### APK Android
+### Android APK
 
 ```bash
-# APK installable directement (signé avec la clé de debug)
+# Directly installable APK (signed with the debug key)
 flutter build apk --release
 # -> build/app/outputs/flutter-apk/app-release.apk
 
-# APK réellement NON SIGNÉ (à signer soi-même avec apksigner, ou pour F-Droid)
+# Truly UNSIGNED APK (to sign yourself with apksigner, or for F-Droid)
 cd android && ./gradlew assembleRelease -Punsigned=true
 # -> build/app/outputs/apk/release/app-release-unsigned.apk
 
-# APK plus légers, un par architecture
+# Lighter APKs, one per architecture
 flutter build apk --release --split-per-abi
 ```
 
@@ -45,106 +47,117 @@ flutter build apk --release --split-per-abi
 
 ```bash
 cd ios && pod install && cd ..
-flutter build ios --release      # nécessite un Mac + Xcode + un compte de développement pour installer
+flutter build ios --release      # needs a Mac + Xcode + a developer account to install
 ```
 
 ---
 
-## Versions
+## Branches and releases
 
-La version suit le format `MAJEUR.RÉGULIER.MINEUR` et vit dans `pubspec.yaml`.
+- Work happens on the `dev` branch. Changes reach `main` through a pull request from `dev`, reviewed and merged by the maintainer.
+- On each push to `main`, GitHub Actions builds the APK (`.github/workflows/build-apk.yml`).
 
-| Type | Exemple | Quand |
+## Versioning
+
+The version follows `MAJOR.MINOR.PATCH` and lives in `pubspec.yaml`.
+
+| Type | Example | When |
 |---|---|---|
-| Majeure | `1.4.2` → `2.0.0` | grosse refonte, changement qui casse l'existant |
-| Régulière | `1.4.2` → `1.5.0` | nouvelles fonctionnalités |
-| Mineure | `1.4.2` → `1.4.3` | correctifs, petits ajustements |
+| Major | `1.4.2` → `2.0.0` | big overhaul, breaking change |
+| Minor | `1.4.2` → `1.5.0` | new features |
+| Patch | `1.4.2` → `1.4.3` | fixes, small tweaks |
 
 ```bash
-./tool/version.sh mineure     # ou reguliere, majeure ; sans argument : affiche la version
-# décrire les changements dans CHANGELOG.md, puis
-git commit -am "v0.1.1" && git push
+./tool/version.sh patch       # or minor, major; with no argument: prints the version
+# describe the changes in CHANGELOG.md, then commit on dev and open a PR to main
 ```
 
-À chaque push sur `main`, GitHub Actions construit l'APK. Une release `vX.Y.Z` (avec `osound-vX.Y.Z.apk` et les notes du CHANGELOG) n'est publiée que si cette version n'a pas encore de release : sans changement de version, l'APK reste disponible comme artefact du build, sans créer de nouvelle release. Le numéro de build Android (`versionCode`) est le numéro du run GitHub Actions, donc toujours croissant.
+A `vX.Y.Z` release (with `osound-vX.Y.Z.apk` and the CHANGELOG notes) is only published if that version has no release yet: without a version bump, the APK is still available as a build artifact, but no new release is created. The Android build number (`versionCode`) is the GitHub Actions run number, so it always increases.
 
 ## Architecture
 
 ```
 lib/
-├── main.dart                         Initialisation (Hive, session audio, cache, source, AudioService)
-├── app.dart                          MaterialApp + thème
+├── main.dart                         Initialization (Hive, audio session, cache, source, AudioService)
+├── app.dart                          MaterialApp + theme
 ├── core/
-│   ├── constants.dart                Interrupteurs (cache disque, offload audio, debounce…)
-│   ├── errors.dart                   Erreurs typées + messages utilisateur en français
-│   └── theme.dart                    Thème sombre (OLED)
+│   ├── constants.dart                Switches (audio offload, debounce…)
+│   ├── diagnostics.dart              In-memory playback diagnostics log
+│   ├── errors.dart                   Typed errors + user-facing messages (French)
+│   └── theme.dart                    Dark theme (OLED)
 ├── data/
-│   ├── models/track.dart             Modèle Track (+ conversion MediaItem / Map Hive)
+│   ├── models/track.dart             Track model (+ MediaItem / Hive Map conversion)
 │   ├── sources/
-│   │   ├── music_source.dart         ★ Interface de la source audio (point de découplage)
+│   │   ├── music_source.dart         ★ Audio source interface (decoupling point)
 │   │   └── innertube/
-│   │       ├── innertube_client.dart     HTTP (Dio) : timeouts, retries, parsing en isolate
-│   │       ├── innertube_parser.dart     Parseurs JSON robustes (recherche récursive)
-│   │       └── innertube_music_source.dart  Recherche, radio, résolution du flux + replis
-│   ├── repositories/library_repository.dart  Favoris, récents, playlists (Hive CE)
-│   └── cache/audio_cache.dart        Cache disque des pistes écoutées (LRU 512 Mo)
-├── audio/osound_audio_handler.dart   ★ BaseAudioHandler : file, shuffle/repeat, OS, erreurs
-├── providers/                        Riverpod (état lecteur, bibliothèque, cycle de vie)
+│   │       ├── innertube_client.dart     HTTP (Dio): timeouts, retries, parsing in an isolate
+│   │       ├── innertube_parser.dart     Robust JSON parsers (recursive search)
+│   │       └── innertube_music_source.dart  Search, radio, stream resolution + fallbacks
+│   ├── repositories/library_repository.dart  Favorites, recents, playlists (Hive CE)
+│   └── cache/audio_cache.dart        On-disk cache of played tracks (512 MB LRU)
+├── audio/
+│   ├── osound_audio_handler.dart     ★ BaseAudioHandler: queue, shuffle/repeat, OS, errors, retries
+│   └── chunked_audio_source.dart     Chunked audio download fed to the player
+├── providers/                        Riverpod (player state, library, lifecycle)
 └── ui/
-    ├── shell/app_shell.dart          Onglets + Navigators imbriqués + mini-lecteur persistant
-    ├── home/home_screen.dart         Accueil : récents, recommandations
-    ├── search/search_screen.dart     Recherche (debounce)
-    ├── library/library_screen.dart   Favoris, playlists
-    ├── player/                       Now Playing, mini-lecteur, contrôles, file d'attente
-    └── widgets/                      Pochette (cache), ligne de piste, états async
+    ├── shell/app_shell.dart          Tabs + nested Navigators + persistent mini-player
+    ├── home/home_screen.dart         Home: recents, recommendations
+    ├── search/search_screen.dart     Search (debounce)
+    ├── library/library_screen.dart   Favorites, playlists
+    ├── player/                       Now Playing, mini-player, controls, queue, diagnostics
+    └── widgets/                      Artwork (cache), track row, async states
 ```
 
-**Flux de lecture** : l'UI appelle `PlayerController` (provider) → `OsoundAudioHandler` → (fichier en cache disque ? sinon `MusicSource.resolveStream`) → `just_audio`. L'état remonte vers l'OS (écran de verrouillage, Bluetooth) et vers l'UI via les streams `playbackState` / `mediaItem` / `queue` d'audio_service, exposés par des providers Riverpod.
+**Playback flow**: the UI calls `PlayerController` (provider) → `OsoundAudioHandler` → (file in the disk cache? otherwise `MusicSource.resolveStream`) → `ChunkedAudioSource` → `just_audio`. If a stream stalls, the handler retries with another strategy (up to 3 attempts, the last one with direct playback by the native player). State flows back to the OS (lock screen, Bluetooth) and to the UI through audio_service's `playbackState` / `mediaItem` / `queue` streams, exposed by Riverpod providers.
 
 ---
 
-## Choix batterie et performance
+## Battery and performance choices
 
-| Choix | Effet |
+| Choice | Effect |
 |---|---|
-| Cache disque des pistes écoutées (désactivé pour l'instant, voir `kEnableAudioDiskCache`) | Réécoute sans réseau : la radio reste éteinte |
-| Résolution d'URL à la demande + préchargement de la seule piste suivante | Pas de rafale de requêtes au lancement d'une playlist |
-| Tampon ExoPlayer 60 à 180 s | Le réseau travaille par rafales puis se rendort |
-| Audio offload Android (DSP) | Décodage hors CPU écran éteint (désactivable dans `constants.dart`) |
-| AAC/MP4 préféré | Décodage matériel quasi universel, compatible iOS |
-| `androidStopForegroundOnPause` | En pause, plus de service de premier plan ni de wake-lock |
-| Position de lecture en `autoDispose` + coupée en arrière-plan | Aucun timer Dart quand l'UI n'est pas visible |
-| `select` Riverpod + petits `ConsumerWidget` | Seule la barre de progression se reconstruit pendant la lecture |
-| Parsing JSON dans un isolate | Pas d'à-coups dans l'UI pendant la recherche |
-| Images décodées à la taille d'affichage (`memCacheWidth`) | Moins de RAM et de GPU |
-| Pas de flou plein écran (`BackdropFilter`) | Dégradé animé à la place, bien moins coûteux |
-| Thème sombre quasi noir | Pixels éteints sur écran OLED |
-| Retry automatique Riverpod désactivé | Pas de requêtes en boucle hors ligne |
+| On-demand URL resolution + prefetch of the next track only | No burst of requests when starting a playlist |
+| Chunked download (512 KB Range requests) | Bounded requests that YouTube doesn't throttle, few wake-ups |
+| ExoPlayer buffer of 60 to 180 s | The network works in bursts then goes back to sleep |
+| Android audio offload (DSP), currently disabled | Decoding off the CPU with the screen off (`kEnableAndroidAudioOffload` in `constants.dart`) |
+| AAC/MP4 preferred | Near-universal hardware decoding, iOS compatible |
+| `androidStopForegroundOnPause` | When paused, no more foreground service or wake lock |
+| Playback position as `autoDispose` + cut in the background | No Dart timer when the UI isn't visible |
+| Riverpod `select` + small `ConsumerWidget`s | Only the progress bar rebuilds during playback |
+| JSON parsing in an isolate | No UI jank while searching |
+| Images decoded at display size (`memCacheWidth`) | Less RAM and GPU |
+| No full-screen blur (`BackdropFilter`) | Animated gradient instead, much cheaper |
+| Near-black dark theme | Pixels switched off on OLED screens |
+| Riverpod automatic retry disabled | No request loops when offline |
 
 ---
 
-## Vie privée
+## Privacy
 
-- Aucun SDK d'analytics, de crash reporting ou de publicité.
-- Permission `AD_ID` explicitement retirée du manifeste.
-- Favoris, historique et playlists restent sur l'appareil (Hive), `allowBackup=false`.
-- Seules requêtes réseau : la source musicale et les pochettes.
+- No analytics, crash reporting or advertising SDK.
+- `AD_ID` permission explicitly removed from the manifest.
+- Favorites, history and playlists stay on the device (Hive), `allowBackup=false`.
+- The playback diagnostics log stays in memory only and is never sent.
+- The only network requests: the music source and artwork.
 
 ---
 
-## Ce qui a été vérifié
+## What has been verified
 
-- `flutter analyze` : aucun problème.
-- `flutter test` : 6 tests des parseurs InnerTube et du modèle passent (sur des réponses JSON synthétiques reproduisant la structure réelle).
-- Versions des dépendances résolues avec `flutter pub get`.
+- `flutter analyze`: no issues.
+- `flutter test`: 9 tests pass (InnerTube parsers and model on synthetic JSON responses mimicking the real structure, and the chunked download against a local HTTP server).
+- The release APK builds on GitHub Actions.
 
-Pas encore vérifié : build APK/iOS, appels InnerTube réels, lecture sur appareil. À faire en priorité avec `flutter run` sur un vrai téléphone.
+Not verified yet: real InnerTube calls and playback on a device, iOS build. Top priority: test on a real phone and share the 🐞 diagnostics log if playback fails.
 
-## Pistes pour la suite
+## Ideas for later
 
-- Paroles synchronisées via [LRCLIB](https://lrclib.net) (API libre et gratuite, format LRC).
-- Réactiver le cache audio avec un téléchargement par morceaux (Range) en arrière-plan.
-- Écran de réglages : taille du cache, offload audio, qualité.
-- Téléchargement hors ligne explicite (playlist entière).
-- Une 2e implémentation de `MusicSource` pour ne plus dépendre de YouTube.
-- Licence : à choisir (GPL-3.0 conseillée pour une app de ce type).
+- Synced lyrics through [LRCLIB](https://lrclib.net) (free and open API, LRC format).
+- Bring the audio disk cache back on top of the chunked download.
+- Settings screen: cache size, audio offload, quality.
+- Explicit offline download (whole playlist).
+- A 2nd `MusicSource` implementation to stop depending on YouTube.
+
+## License
+
+[GNU AGPL-3.0](LICENSE).
