@@ -80,3 +80,50 @@ jobs:
           name: Osound v${{ steps.version.outputs.version }}
           body_path: release-notes.md
           files: build/app/outputs/flutter-apk/osound-v${{ steps.version.outputs.version }}.apk
+
+      - name: Notify Discord on release
+        if: success() && steps.version.outputs.publish == 'true'
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.OSOUND_DISCORD }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK_URL" ]; then
+            echo "OSOUND_DISCORD non configuré, notification ignorée."
+            exit 0
+          fi
+
+          NOTES=$(head -c 1500 release-notes.md 2>/dev/null | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+          [ -z "$NOTES" ] && NOTES="Aucune note de version dans CHANGELOG.md."
+
+          RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/tag/v${VERSION}"
+          PAYLOAD=$(jq -n \
+            --arg title "Osound v${VERSION}" \
+            --arg desc "${NOTES}" \
+            --arg url "${RELEASE_URL}" \
+            '{
+              content: ("Nouvelle release **Osound v" + $title + "** publiée !"),
+              embeds: [{
+                title: $title,
+                url: $url,
+                description: $desc,
+                color: 5814783
+              }]
+            }' 2>/dev/null || python3 -c '
+import json, os
+title = "Osound v" + os.environ["VERSION"]
+desc = os.environ.get("NOTES", "")
+url = "https://github.com/" + os.environ["GITHUB_REPOSITORY"] + "/releases/tag/v" + os.environ["VERSION"]
+print(json.dumps({
+    "content": f"Nouvelle release **{title}** publiée !",
+    "embeds": [{
+        "title": title,
+        "url": url,
+        "description": desc,
+        "color": 5814783
+    }]
+}))
+')
+
+          curl -fsS -H "Content-Type: application/json" \
+            -d "$PAYLOAD" \
+            "$DISCORD_WEBHOOK_URL" > /dev/null
