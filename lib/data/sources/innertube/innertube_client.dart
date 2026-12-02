@@ -241,12 +241,12 @@ class InnerTubeClient {
   /// Returns the HTTP status (null if the network failed) and the total
   /// file size read from Content-Range (null if missing).
   Future<({int? status, int? totalLength})> probe(Uri url,
-      {Map<String, String> headers = const {}}) async {
+      {Map<String, String> headers = const {}, String range = 'bytes=0-1'}) async {
     try {
       final response = await _dio.getUri<ResponseBody>(
         url,
         options: Options(
-          headers: {...headers, 'Range': 'bytes=0-1'},
+          headers: {...headers, 'Range': range},
           responseType: ResponseType.stream,
           receiveTimeout: const Duration(seconds: 6),
           followRedirects: true,
@@ -257,8 +257,10 @@ class InnerTubeClient {
       // Only the headers are needed: close the stream right away.
       await response.data?.stream.listen((_) {}).cancel();
       // "Content-Range: bytes 0-1/3456789" -> 3456789
-      final range = response.headers.value('content-range');
-      final total = range == null ? null : int.tryParse(range.split('/').last.trim());
+      final contentRange = response.headers.value('content-range');
+      final total = contentRange == null
+          ? null
+          : int.tryParse(contentRange.split('/').last.trim());
       return (status: response.statusCode, totalLength: total);
     } on DioException catch (e) {
       debugPrint('[InnerTube] probe failed: ${e.type} ${e.message}');
