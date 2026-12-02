@@ -1,9 +1,9 @@
 // =============================================================================
-// Contrôles de lecture et barre de progression.
+// Playback controls and progress bar.
 //
-// Chaque bouton est un petit ConsumerWidget qui ne regarde QUE sa propre
-// donnée (select) : appuyer sur "aléatoire" ne reconstruit pas le bouton
-// play, et la position (10 fois/s max) ne reconstruit que la SeekBar.
+// Each button is a small ConsumerWidget that watches ONLY its own data
+// (select): tapping "shuffle" doesn't rebuild the play button, and the
+// position (10 times/s max) only rebuilds the SeekBar.
 // =============================================================================
 
 import 'package:audio_service/audio_service.dart';
@@ -14,7 +14,7 @@ import '../../core/theme.dart';
 import '../../providers/player_providers.dart';
 
 // -----------------------------------------------------------------------------
-// Barre de progression interactive
+// Interactive progress bar
 // -----------------------------------------------------------------------------
 
 class SeekBar extends ConsumerStatefulWidget {
@@ -25,8 +25,8 @@ class SeekBar extends ConsumerStatefulWidget {
 }
 
 class _SeekBarState extends ConsumerState<SeekBar> {
-  /// Valeur pendant le glissement : on n'envoie le seek qu'au relâchement
-  /// (un seul seek réseau au lieu de dizaines).
+  /// Value while dragging: the seek is only sent on release
+  /// (a single network seek instead of dozens).
   double? _dragValue;
 
   @override
@@ -54,7 +54,7 @@ class _SeekBarState extends ConsumerState<SeekBar> {
         Stack(
           alignment: Alignment.center,
           children: [
-            // Tampon (pré-chargé) en arrière-plan de la piste.
+            // Buffer (preloaded) behind the track.
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: ClipRRect(
@@ -97,7 +97,7 @@ class _SeekBarState extends ConsumerState<SeekBar> {
 }
 
 // -----------------------------------------------------------------------------
-// Boutons
+// Buttons
 // -----------------------------------------------------------------------------
 
 class PlayPauseButton extends ConsumerWidget {
@@ -189,13 +189,13 @@ class RepeatButton extends ConsumerWidget {
   }
 }
 
-/// Ligne complète : aléatoire, précédent, play/pause, suivant, répéter.
+/// Full row: shuffle, previous, play/pause, next, repeat.
 class PlayerControlsRow extends ConsumerWidget {
   const PlayerControlsRow({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // read (pas watch) : ce widget n'a besoin d'aucune donnée réactive.
+    // read (not watch): this widget needs no reactive data.
     final controller = ref.read(playerControllerProvider);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,

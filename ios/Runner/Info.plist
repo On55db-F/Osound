@@ -2,16 +2,16 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <!--
-  Osound — configuration iOS.
-  Ajouts par rapport au modèle Flutter :
-   - UIBackgroundModes/audio : lecture continue écran verrouillé / app en
-     arrière-plan, contrôles dans le centre de contrôle et sur l'écran de
-     verrouillage (audio_service + just_audio).
-   - NSAppTransportSecurity/NSAllowsLocalNetworking : autorise UNIQUEMENT le
-     proxy HTTP local de just_audio (127.0.0.1) utilisé pour les en-têtes et
-     le cache audio. Tout le trafic Internet reste en HTTPS (ATS actif).
-   - FLTEnableImpeller : moteur de rendu Impeller (Metal), déjà le défaut.
-   - Aucune clé de suivi (NSUserTrackingUsageDescription) : pas de pistage.
+  Osound — iOS configuration.
+  Additions to the Flutter template:
+   - UIBackgroundModes/audio: playback continues with the screen locked / app
+     in the background, controls in the Control Center and on the lock
+     screen (audio_service + just_audio).
+   - NSAppTransportSecurity/NSAllowsLocalNetworking: allows ONLY just_audio's
+     local HTTP proxy (127.0.0.1) used for headers and chunked audio
+     downloads. All Internet traffic stays HTTPS (ATS on).
+   - FLTEnableImpeller: Impeller rendering engine (Metal), already the default.
+   - No tracking key (NSUserTrackingUsageDescription): no tracking.
 -->
 <dict>
 	<key>UIBackgroundModes</key>

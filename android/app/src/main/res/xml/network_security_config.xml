@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Tout le trafic Internet reste en HTTPS obligatoire.
-  Seule exception : le petit proxy HTTP LOCAL de just_audio (127.0.0.1),
-  utilisé pour ajouter des en-têtes aux requêtes audio et pour le cache
-  disque (LockCachingAudioSource). Ce trafic ne quitte jamais l'appareil.
+  All Internet traffic stays HTTPS-only.
+  Only exception: just_audio's small LOCAL HTTP proxy (127.0.0.1), used to
+  add headers to audio requests and to stream chunked downloads
+  (StreamAudioSource). This traffic never leaves the device.
 -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />

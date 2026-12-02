@@ -1,14 +1,14 @@
 // =============================================================================
-// Journal de diagnostic de la lecture.
+// Playback diagnostics log.
 //
-// Chaque étape du chargement d'un titre (stratégie essayée, code HTTP,
-// octets reçus, état du lecteur, délais dépassés…) y est notée. L'écran
-// "En lecture" affiche la dernière étape pendant un chargement qui traîne,
-// et le bouton "Diagnostic" montre tout le journal, copiable pour un
-// rapport de bug.
+// Each step of loading a track (strategy tried, HTTP status, bytes
+// received, player state, timeouts…) is recorded here. The "Now Playing"
+// screen shows the latest step while loading drags on, and the
+// "Diagnostic" button shows the whole log, copyable for a bug
+// report.
 //
-// Vie privée : le journal reste en MÉMOIRE (jamais écrit sur disque, jamais
-// envoyé). Les URLs sont réduites à leur hôte : pas de jeton ni d'IP dedans.
+// Privacy: the log stays in MEMORY (never written to disk, never sent).
+// URLs are reduced to their host: no token or IP in there.
 // =============================================================================
 
 import 'package:flutter/foundation.dart';
@@ -37,7 +37,7 @@ class PlaybackDiagnostics {
 
   static const _maxEntries = 200;
 
-  /// Les entrées, de la plus ancienne à la plus récente.
+  /// Entries, from oldest to newest.
   final entries = ValueNotifier<List<DiagnosticEntry>>(const []);
 
   void log(String message, {bool error = false}) {
@@ -49,17 +49,17 @@ class PlaybackDiagnostics {
 
   void error(String message) => log(message, error: true);
 
-  /// Marque le début du chargement d'un nouveau titre (séparateur lisible).
+  /// Marks the start of loading a new track (readable separator).
   void startTrack(String id, String title) => log('━━ $title ($id)');
 
   void clear() => entries.value = const [];
 
-  /// Texte complet, à coller dans un rapport de bug.
+  /// Full text, to paste into a bug report.
   String export() => entries.value.map((e) => e.toString()).join('\n');
 }
 
-/// Raccourci global.
+/// Global shortcut.
 final diag = PlaybackDiagnostics.instance;
 
-/// Hôte seul d'une URL (les URLs de flux contiennent des jetons et l'IP).
+/// Host only of a URL (stream URLs contain tokens and the IP).
 String hostOf(Uri url) => url.host.isEmpty ? url.toString() : url.host;

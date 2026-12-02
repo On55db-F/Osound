@@ -1,6 +1,6 @@
 // =============================================================================
-// Providers de la bibliothèque locale (favoris, récents, playlists) et des
-// contenus distants (recherche, recommandations).
+// Providers for the local library (favorites, recents, playlists) and
+// remote content (search, recommendations).
 // =============================================================================
 
 import 'dart:async';
@@ -13,7 +13,7 @@ import '../data/repositories/library_repository.dart';
 import 'core_providers.dart';
 
 // -----------------------------------------------------------------------------
-// Local (Hive) : streams réactifs, aucun polling
+// Local (Hive): reactive streams, no polling
 // -----------------------------------------------------------------------------
 
 final recentsProvider = StreamProvider<List<Track>>((ref) {
@@ -28,7 +28,7 @@ final favoriteIdsProvider = StreamProvider<Set<String>>((ref) {
   return ref.watch(libraryRepositoryProvider).watchFavoriteIds();
 });
 
-/// Un widget "cœur" ne se reconstruit que si SA piste change de statut.
+/// A "heart" widget only rebuilds when ITS track changes status.
 final isFavoriteProvider = Provider.family<bool, String>((ref, trackId) {
   return ref.watch(
       favoriteIdsProvider.select((ids) => ids.value?.contains(trackId) ?? false));
@@ -47,16 +47,16 @@ final playlistProvider = Provider.family<Playlist?, String>((ref, id) {
 });
 
 // -----------------------------------------------------------------------------
-// Distant (MusicSource)
+// Remote (MusicSource)
 // -----------------------------------------------------------------------------
 
-/// Résultats de recherche pour une requête. autoDispose : libérés quand on
-/// quitte l'écran ; keepAlive court pour revenir en arrière sans recharger.
+/// Search results for a query. autoDispose: released when leaving the
+/// screen; short keepAlive so going back doesn't reload.
 final searchResultsProvider =
     FutureProvider.autoDispose.family<List<Track>, String>((ref, query) async {
   if (query.trim().isEmpty) return const [];
-  // Garde le résultat 2 minutes après le départ du dernier abonné, puis
-  // libère la mémoire.
+  // Keep the result 2 minutes after the last listener leaves, then free
+  // the memory.
   final link = ref.keepAlive();
   Timer? timer;
   ref.onCancel(() => timer = Timer(const Duration(minutes: 2), link.close));
@@ -65,11 +65,11 @@ final searchResultsProvider =
   return ref.watch(musicSourceProvider).search(query);
 });
 
-/// Recommandations de l'accueil : radio basée sur la dernière piste écoutée.
+/// Home recommendations: radio based on the last played track.
 ///
-/// Choix batterie : on lit l'historique avec `read` (pas `watch`), donc la
-/// requête n'est PAS relancée à chaque nouvelle piste jouée ; elle l'est au
-/// démarrage et quand l'utilisateur tire pour rafraîchir (ref.invalidate).
+/// Battery choice: history is read with `read` (not `watch`), so the
+/// request is NOT re-run for each new track played; it runs at startup
+/// and when the user pulls to refresh (ref.invalidate).
 final recommendationsProvider = FutureProvider<List<Track>>((ref) async {
   final source = ref.watch(musicSourceProvider);
   final recents = ref.read(libraryRepositoryProvider).recents;

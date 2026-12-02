@@ -1,6 +1,6 @@
 // =============================================================================
-// Erreurs métier typées. L'UI affiche un message lisible selon le type, sans
-// jamais dépendre d'une exception réseau brute (Dio, Socket, etc.).
+// Typed domain errors. The UI shows a readable message based on the type,
+// never depending on a raw network exception (Dio, Socket, etc.).
 // =============================================================================
 
 sealed class SourceException implements Exception {
@@ -9,14 +9,14 @@ sealed class SourceException implements Exception {
   final String message;
   final Object? cause;
 
-  /// Message destiné à l'utilisateur (en français).
+  /// Message meant for the user (in French).
   String get userMessage;
 
   @override
   String toString() => '$runtimeType: $message${cause != null ? ' ($cause)' : ''}';
 }
 
-/// Pas de réseau, timeout, DNS… : l'utilisateur peut réessayer.
+/// No network, timeout, DNS…: the user can retry.
 class NetworkException extends SourceException {
   const NetworkException(super.message, [super.cause]);
 
@@ -24,7 +24,7 @@ class NetworkException extends SourceException {
   String get userMessage => 'Connexion impossible. Vérifie ton réseau et réessaie.';
 }
 
-/// La source a répondu mais avec une erreur (4xx/5xx, quota, blocage).
+/// The source answered, but with an error (4xx/5xx, quota, blocking).
 class ServerException extends SourceException {
   const ServerException(String message, {this.statusCode, Object? cause})
       : super(message, cause);
@@ -36,7 +36,7 @@ class ServerException extends SourceException {
       '${statusCode != null ? '($statusCode) ' : ''}. Réessaie plus tard.';
 }
 
-/// La réponse n'a pas pu être lue : le format InnerTube a probablement changé.
+/// The response could not be read: the InnerTube format probably changed.
 class ParseException extends SourceException {
   const ParseException(super.message, [super.cause]);
 
@@ -45,19 +45,19 @@ class ParseException extends SourceException {
       'Réponse inattendue du service. Une mise à jour de l\'app est peut-être nécessaire.';
 }
 
-/// Aucun flux audio jouable n'a été trouvé (vidéo privée, région, etc.).
+/// No playable audio stream was found (private video, region, etc.).
 class StreamUnavailableException extends SourceException {
   const StreamUnavailableException(super.message, [super.cause]);
 
   @override
   String get userMessage {
-    // On ajoute un court détail technique : utile pour diagnostiquer quand la
-    // source casse (à copier dans un rapport de bug).
+    // Add a short technical detail: useful for diagnosing when the source
+    // breaks (to copy into a bug report).
     final detail = message.length > 140 ? '${message.substring(0, 140)}…' : message;
     return 'Ce titre n\'est pas disponible à la lecture ($detail).';
   }
 }
 
-/// Convertit n'importe quelle erreur en message utilisateur.
+/// Converts any error into a user-facing message.
 String userMessageFor(Object error) =>
     error is SourceException ? error.userMessage : 'Une erreur inattendue est survenue.';

@@ -1,10 +1,10 @@
 // =============================================================================
-// Diagnostic de lecture : où en est le chargement, et où il a échoué.
+// Playback diagnostics: where loading is at, and where it failed.
 //
-//  - [PlaybackStatusLine] : une ligne sous le titre, visible seulement
-//    pendant un chargement ou après une erreur ; elle affiche l'étape en cours.
-//  - [showDiagnosticsSheet] : le journal complet, avec un bouton "Copier"
-//    pour le coller dans un rapport de bug.
+//  - [PlaybackStatusLine]: a line under the title, only visible while
+//    loading or after an error; it shows the current step.
+//  - [showDiagnosticsSheet]: the full log, with a "Copy" button to paste
+//    it into a bug report.
 // =============================================================================
 
 import 'package:audio_service/audio_service.dart';
@@ -79,7 +79,7 @@ class _DiagnosticsList extends StatelessWidget {
               if (entries.isEmpty) {
                 return const Center(child: Text('Rien pour l\'instant. Lance un titre.'));
               }
-              // Le plus récent en haut.
+              // Newest at the top.
               return ListView.builder(
                 controller: scrollController,
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
@@ -105,8 +105,8 @@ class _DiagnosticsList extends StatelessWidget {
   }
 }
 
-/// Étape en cours, affichée seulement quand le titre ne joue pas encore
-/// (chargement) ou a échoué. Tap = journal complet.
+/// Current step, shown only when the track isn't playing yet (loading)
+/// or has failed. Tap = full log.
 class PlaybackStatusLine extends ConsumerWidget {
   const PlaybackStatusLine({super.key});
 

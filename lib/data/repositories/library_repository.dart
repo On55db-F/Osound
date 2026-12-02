@@ -1,16 +1,16 @@
 // =============================================================================
-// LibraryRepository : stockage local (Hive CE) des métadonnées utilisateur.
+// LibraryRepository: local storage (Hive CE) of user metadata.
 //
-//  - favoris    : box "favorites"  -> clé = trackId, valeur = Track.toMap()
-//  - récents    : box "recents"    -> clé = trackId, valeur = map + playedAt
-//  - playlists  : box "playlists"  -> clé = playlistId, valeur = {name, tracks}
+//  - favorites  : box "favorites"  -> key = trackId, value = Track.toMap()
+//  - recents    : box "recents"    -> key = trackId, value = map + playedAt
+//  - playlists  : box "playlists"  -> key = playlistId, value = {name, tracks}
 //
-// Pourquoi Hive CE plutôt qu'Isar ? Isar n'est plus maintenu (dernière
-// version 3.1.0 en 2023, problèmes de build avec les AGP récents). hive_ce est
-// le fork maintenu de Hive, en Dart pur, très léger, et on stocke des Map
-// simples : aucun build_runner, aucun adapter généré.
+// Why Hive CE rather than Isar? Isar is no longer maintained (last
+// release 3.1.0 in 2023, build issues with recent AGP versions). hive_ce is
+// the maintained fork of Hive, pure Dart, very light, and we store plain
+// Maps: no build_runner, no generated adapters.
 //
-// Tout reste sur l'appareil. Rien n'est jamais envoyé nulle part.
+// Everything stays on the device. Nothing is ever sent anywhere.
 // =============================================================================
 
 import 'dart:async';
@@ -51,7 +51,7 @@ class LibraryRepository {
 
   static const maxRecents = 50;
 
-  /// À appeler une fois au démarrage (après Hive.initFlutter()).
+  /// Call once at startup (after Hive.initFlutter()).
   static Future<LibraryRepository> open() async {
     final boxes = await Future.wait([
       Hive.openBox<Map>('favorites'),
@@ -61,8 +61,8 @@ class LibraryRepository {
     return LibraryRepository._(boxes[0], boxes[1], boxes[2]);
   }
 
-  /// Émet la valeur courante puis chaque modification de la box.
-  /// Hive notifie en mémoire (pas de polling) : coût batterie nul au repos.
+  /// Emits the current value, then every change to the box.
+  /// Hive notifies in memory (no polling): zero battery cost at rest.
   Stream<T> _watch<T>(Box<Map> box, T Function() read) async* {
     yield read();
     await for (final _ in box.watch()) {
@@ -71,7 +71,7 @@ class LibraryRepository {
   }
 
   // ---------------------------------------------------------------------------
-  // Favoris
+  // Favorites
   // ---------------------------------------------------------------------------
 
   bool isFavorite(String trackId) => _favorites.containsKey(trackId);
@@ -89,7 +89,7 @@ class LibraryRepository {
       : _favorites.put(track.id, track.toMap());
 
   // ---------------------------------------------------------------------------
-  // Récemment écoutés
+  // Recently played
   // ---------------------------------------------------------------------------
 
   List<Track> get recents {
@@ -106,7 +106,7 @@ class LibraryRepository {
       ...track.toMap(),
       'playedAt': DateTime.now().millisecondsSinceEpoch,
     });
-    // Purge des plus anciens au-delà de la limite.
+    // Purge the oldest ones beyond the limit.
     if (_recents.length > maxRecents) {
       final sorted = _recents.toMap().entries.toList()
         ..sort((a, b) => ((a.value['playedAt'] as int?) ?? 0)

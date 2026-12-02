@@ -1,22 +1,22 @@
 // =============================================================================
-// OsoundAudioHandler : le cœur de la lecture.
+// OsoundAudioHandler: the heart of playback.
 //
-// - Hérite de BaseAudioHandler (audio_service) : c'est l'objet que l'OS
-//   pilote via la MediaSession Android / MPNowPlayingInfoCenter iOS
-//   (écran de verrouillage, centre de contrôle, notifications, casques et
-//   écouteurs Bluetooth, Android Auto/Wear…).
-// - Utilise un unique AudioPlayer (just_audio) pour tout le cycle de vie.
-// - Gère lui-même la file d'attente : les URLs YouTube expirent et coûtent
-//   une requête, donc on NE résout PAS toute la playlist d'avance. On résout
-//   la piste courante, et on précharge seulement l'URL de la suivante.
+// - Extends BaseAudioHandler (audio_service): this is the object the OS
+//   drives through the Android MediaSession / iOS MPNowPlayingInfoCenter
+//   (lock screen, control center, notifications, Bluetooth headsets and
+//   earbuds, Android Auto/Wear…).
+// - Uses a single AudioPlayer (just_audio) for the whole lifecycle.
+// - Manages the queue itself: YouTube URLs expire and cost a request, so
+//   the whole playlist is NOT resolved upfront. Only the current track is
+//   resolved, and only the next track's URL is prefetched.
 //
-// Économie de batterie :
-//  - une piste déjà écoutée est relue depuis le disque (AudioCache) ;
-//  - "audio offload" Android activé : le décodage passe sur le DSP, le CPU
-//    peut dormir écran éteint ;
-//  - en pause, le service sort du premier plan (androidStopForegroundOnPause
-//    dans main.dart) : Android peut alors suspendre l'app ;
-//  - application retirée des récents en pause => tout est libéré.
+// Battery savings:
+//  - a track already played is replayed from disk (AudioCache);
+//  - Android "audio offload" (kEnableAndroidAudioOffload): decoding runs on
+//    the DSP, the CPU can sleep with the screen off;
+//  - when paused, the service leaves the foreground
+//    (androidStopForegroundOnPause in main.dart): Android can then suspend the app;
+//  - app removed from recents while paused => everything is released.
 // =============================================================================
 
 import 'dart:async';
@@ -50,19 +50,19 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   final LibraryRepository _library;
 
   final AudioPlayer _player = AudioPlayer(
-    // En-têtes HTTP envoyés NATIVEMENT (ExoPlayer / AVURLAsset) au lieu de
-    // passer par le proxy HTTP local de just_audio : un intermédiaire de
-    // moins entre le lecteur et les serveurs vidéo, donc moins de blocages.
+    // HTTP headers sent NATIVELY (ExoPlayer / AVURLAsset) instead of going
+    // through just_audio's local HTTP proxy: one less middleman between the
+    // player and the video servers, hence less blocking.
     useProxyForRequestHeaders: false,
-    // Décodage déchargé sur le DSP audio quand l'appareil le supporte.
+    // Decoding offloaded to the audio DSP when the device supports it.
     androidAudioOffloadPreferences: const AndroidAudioOffloadPreferences(
       audioOffloadMode: kEnableAndroidAudioOffload
           ? AndroidAudioOffloadMode.enabled
           : AndroidAudioOffloadMode.disabled,
     ),
     audioLoadConfiguration: const AudioLoadConfiguration(
-      // Tampon plus long que par défaut (50 s) : la radio cellulaire/Wi-Fi
-      // travaille par rafales puis se rendort, au lieu de rester active.
+      // Longer buffer than the default (50 s): the cellular/Wi-Fi radio
+      // works in bursts then goes back to sleep, instead of staying active.
       androidLoadControl: AndroidLoadControl(
         minBufferDuration: Duration(seconds: 60),
         maxBufferDuration: Duration(seconds: 180),
@@ -71,29 +71,29 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   );
 
   // ---------------------------------------------------------------------------
-  // État de la file d'attente
+  // Queue state
   // ---------------------------------------------------------------------------
 
-  /// Index (dans queue.value) de la piste courante.
+  /// Index (in queue.value) of the current track.
   int? _currentIndex;
 
-  /// Ordre de lecture (permutation des index, mélangée si shuffle).
+  /// Play order (permutation of indexes, shuffled if shuffle is on).
   List<int> _order = const [];
 
-  /// Position courante dans [_order].
+  /// Current position in [_order].
   int _orderPos = 0;
 
   AudioServiceShuffleMode _shuffleMode = AudioServiceShuffleMode.none;
   AudioServiceRepeatMode _repeatMode = AudioServiceRepeatMode.none;
 
-  /// Jeton anti-concurrence : chaque chargement incrémente le jeton ; un
-  /// chargement plus ancien qui se termine après un plus récent est ignoré
-  /// (cas des appuis rapides sur "suivant").
+  /// Concurrency token: each load increments the token; an older load
+  /// that finishes after a newer one is ignored (rapid taps on
+  /// "next").
   int _loadToken = 0;
 
-  /// Vrai pendant un chargement : les erreurs sont alors gérées par
-  /// _loadCurrent (et non par _onPlaybackError, pour éviter un double
-  /// traitement de la même erreur).
+  /// True during a load: errors are then handled by _loadCurrent (and not
+  /// by _onPlaybackError, to avoid handling the same error
+  /// twice).
   bool _loading = false;
 
   int _consecutiveErrors = 0;
@@ -102,12 +102,12 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   final _subscriptions = <StreamSubscription<dynamic>>[];
   final _errorController = StreamController<String>.broadcast();
 
-  /// Messages d'erreur à afficher (SnackBar) par l'UI.
+  /// Error messages for the UI to show (SnackBar).
   Stream<String> get errorMessages => _errorController.stream;
 
-  /// Position de lecture, à cadence adaptée : just_audio calcule l'intervalle
-  /// selon la durée de la piste, borné ici entre 200 ms et 1 s. Le stream ne
-  /// tourne QUE s'il est écouté (provider autoDispose côté UI).
+  /// Playback position at an adapted rate: just_audio computes the interval
+  /// from the track duration, bounded here between 200 ms and 1 s. The
+  /// stream ONLY runs while listened to (autoDispose provider on the UI side).
   Stream<Duration> get positionStream => _player.createPositionStream(
         steps: 800,
         minPeriod: const Duration(milliseconds: 200),
@@ -119,40 +119,40 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   int? get currentIndex => _currentIndex;
 
   // ---------------------------------------------------------------------------
-  // Initialisation
+  // Initialization
   // ---------------------------------------------------------------------------
 
   void _init() {
     queue.add(const []);
 
-    // Événements du lecteur -> PlaybackState diffusé à l'OS et à l'UI.
+    // Player events -> PlaybackState broadcast to the OS and the UI.
     _subscriptions.add(_player.playbackEventStream.listen(
       (_) => _broadcastState(),
       onError: _onPlaybackError,
     ));
     _subscriptions.add(_player.playingStream.listen((_) => _broadcastState()));
 
-    // Fin de piste -> enchaînement.
+    // End of track -> move on.
     _subscriptions.add(_player.processingStateStream
         .where((s) => s == ProcessingState.completed)
         .listen((_) => _onTrackCompleted()));
 
-    // Durée réelle connue -> mise à jour du MediaItem (barre de progression
-    // de l'écran de verrouillage).
+    // Real duration known -> update the MediaItem (lock screen progress
+    // bar).
     _subscriptions.add(_player.durationStream.listen(_onDurationChanged));
 
-    // Casque débranché / Bluetooth déconnecté -> pause (comportement attendu
-    // de toute app musicale).
+    // Headphones unplugged / Bluetooth disconnected -> pause (expected
+    // behavior of any music app).
     AudioSession.instance.then((session) {
       _subscriptions.add(session.becomingNoisyEventStream.listen((_) => pause()));
     });
   }
 
   // ---------------------------------------------------------------------------
-  // API publique utilisée par l'app
+  // Public API used by the app
   // ---------------------------------------------------------------------------
 
-  /// Remplace la file par [tracks] et lance la lecture à [startIndex].
+  /// Replaces the queue with [tracks] and starts playback at [startIndex].
   Future<void> playTracks(List<Track> tracks, {int startIndex = 0}) async {
     if (tracks.isEmpty) return;
     final items = tracks.map((t) => t.toMediaItem()).toList(growable: false);
@@ -162,7 +162,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     await _loadCurrent(autoplay: true);
   }
 
-  /// Insère une piste juste après la piste courante ("Lire ensuite").
+  /// Inserts a track right after the current one ("Play next").
   Future<void> playNext(Track track) async {
     final items = [...queue.value];
     if (items.isEmpty || _currentIndex == null) {
@@ -171,25 +171,25 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     final insertAt = _currentIndex! + 1;
     items.insert(insertAt, track.toMediaItem());
     queue.add(items);
-    // Les index >= insertAt sont décalés de 1 ; la nouvelle piste vient
-    // juste après la courante dans l'ordre de lecture.
+    // Indexes >= insertAt shift by 1; the new track comes right after the
+    // current one in the play order.
     _order = [
       for (final i in _order) i >= insertAt ? i + 1 : i,
     ]..insert(_orderPos + 1, insertAt);
   }
 
   // ---------------------------------------------------------------------------
-  // Contrôles de base (appelés par l'UI ET par l'OS)
+  // Basic controls (called by the UI AND the OS)
   // ---------------------------------------------------------------------------
 
   @override
   Future<void> play() async {
     if (_player.processingState == ProcessingState.idle &&
         _currentIndex != null) {
-      // Après une erreur ou un stop : on recharge la piste courante.
+      // After an error or a stop: reload the current track.
       return _loadCurrent(autoplay: true);
     }
-    // Ne pas attendre : le Future de play() ne se termine qu'à la pause.
+    // Don't await: play()'s Future only completes on pause.
     unawaited(_player.play());
   }
 
@@ -204,7 +204,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     _loadToken++;
     _stallWatchdog?.cancel();
     await _player.stop();
-    await super.stop(); // diffuse "idle" : audio_service quitte le 1er plan
+    await super.stop(); // broadcasts "idle": audio_service leaves the foreground
   }
 
   @override
@@ -218,14 +218,14 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> skipToPrevious() async {
-    // Comme Spotify : au-delà de 3 s, "précédent" revient au début du titre.
+    // Like Spotify: past 3 s, "previous" goes back to the start of the track.
     if (_player.position > const Duration(seconds: 3) || _order.isEmpty) {
       return seek(Duration.zero);
     }
     if (_orderPos > 0) {
       _orderPos--;
     } else if (_repeatMode == AudioServiceRepeatMode.all && _order.length > 1) {
-      _orderPos = _order.length - 1; // rebouclage vers la dernière piste
+      _orderPos = _order.length - 1; // wrap around to the last track
     } else {
       return seek(Duration.zero);
     }
@@ -246,7 +246,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
       playTracks([Track.fromMediaItem(mediaItem)]);
 
   // ---------------------------------------------------------------------------
-  // Édition de la file
+  // Queue editing
   // ---------------------------------------------------------------------------
 
   @override
@@ -283,7 +283,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
       return stop();
     }
 
-    // Recalcule l'ordre en retirant l'index et en décalant les suivants.
+    // Recompute the order by removing the index and shifting the next ones.
     final removedOrderPos = _order.indexOf(index);
     _order = [
       for (final i in _order)
@@ -305,7 +305,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
       playTracks(queue.map(Track.fromMediaItem).toList());
 
   // ---------------------------------------------------------------------------
-  // Aléatoire / répétition
+  // Shuffle / repeat
   // ---------------------------------------------------------------------------
 
   @override
@@ -319,15 +319,15 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> setRepeatMode(AudioServiceRepeatMode repeatMode) async {
-    // "group" n'a pas de sens ici : traité comme "all".
+    // "group" makes no sense here: treated as "all".
     _repeatMode = repeatMode == AudioServiceRepeatMode.group
         ? AudioServiceRepeatMode.all
         : repeatMode;
     _broadcastState();
   }
 
-  /// Construit [_order] : identité, ou mélange avec la piste courante en tête
-  /// (pour que le mélange ne coupe pas le titre en cours).
+  /// Builds [_order]: identity, or shuffled with the current track first
+  /// (so shuffling doesn't cut the track being played).
   void _rebuildOrder() {
     final n = queue.value.length;
     final current = _currentIndex ?? 0;
@@ -346,14 +346,14 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     }
   }
 
-  /// (positionDansOrdre, indexDansQueue) de la piste suivante, ou null.
+  /// (positionInOrder, indexInQueue) of the next track, or null.
   (int, int)? _peekNext({bool userInitiated = false}) {
     if (_order.isEmpty) return null;
     if (_orderPos + 1 < _order.length) {
       return (_orderPos + 1, _order[_orderPos + 1]);
     }
-    // Fin de file : on reboucle si "répéter tout", ou si l'utilisateur
-    // appuie explicitement sur "suivant" (comportement Spotify).
+    // End of queue: wrap around if "repeat all", or if the user explicitly
+    // presses "next" (Spotify behavior).
     if (_repeatMode == AudioServiceRepeatMode.all || userInitiated) {
       return (0, _order[0]);
     }
@@ -361,25 +361,25 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   // ---------------------------------------------------------------------------
-  // Chargement d'une piste
+  // Loading a track
   // ---------------------------------------------------------------------------
   //
-  // Jusqu'à 3 essais par titre, chacun avec une stratégie différente :
-  //  1. flux trouvé par la 1re stratégie, téléchargé par Osound (morceaux) ;
-  //  2. idem avec une autre stratégie (la précédente passe en dernier) ;
-  //  3. une autre stratégie encore, mais lue directement par le lecteur natif
-  //     (au cas où le téléchargement par morceaux serait en cause).
-  // Chaque étape est notée dans le diagnostic (écran "En lecture").
+  // Up to 3 attempts per track, each with a different strategy:
+  //  1. stream found by the 1st strategy, downloaded by Osound (chunks);
+  //  2. same with another strategy (the previous one goes last);
+  //  3. yet another strategy, but played directly by the native player
+  //     (in case the chunked download is to blame).
+  // Each step is recorded in the diagnostics ("Now Playing" screen).
 
   static const _maxAttemptsPerTrack = 3;
 
-  /// Jeton du chargement dont l'échec a déjà été traité (évite qu'une même
-  /// erreur, remontée à la fois par le lecteur et par le téléchargement, ne
-  /// déclenche deux nouveaux essais).
+  /// Token of the load whose failure was already handled (prevents the same
+  /// error, reported by both the player and the download, from triggering
+  /// two new attempts).
   int _handledFailureToken = -1;
 
-  /// Flux en cours de lecture (pour savoir quelle stratégie écarter s'il
-  /// échoue).
+  /// Stream currently playing (to know which strategy to skip if it
+  /// fails).
   ResolvedStream? _currentStream;
   ChunkedAudioSource? _currentChunked;
 
@@ -408,7 +408,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
       diag.log('Nouvel essai $attempt/$_maxAttemptsPerTrack');
     }
 
-    // Affiche immédiatement "chargement" (spinner UI + OS).
+    // Show "loading" right away (UI spinner + OS).
     playbackState.add(playbackState.value.copyWith(
       processingState: AudioProcessingState.loading,
       queueIndex: index,
@@ -417,7 +417,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
 
     try {
       final source = await _buildSource(item, token: token, attempt: attempt);
-      if (token != _loadToken) return; // un chargement plus récent a gagné
+      if (token != _loadToken) return; // a newer load won
 
       diag.log('Ouverture du flux par le lecteur…');
       final watch = Stopwatch()..start();
@@ -429,23 +429,23 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
       if (autoplay) unawaited(_player.play());
       _startStallWatchdog(token, item, autoplay: autoplay, attempt: attempt);
 
-      // NB : _consecutiveErrors n'est remis à zéro que quand le son sort
-      // vraiment (voir _startStallWatchdog), pas dès que le lecteur est "prêt".
+      // NB: _consecutiveErrors is only reset once sound actually comes out
+      // (see _startStallWatchdog), not as soon as the player is "ready".
       unawaited(_library.addRecent(Track.fromMediaItem(item)));
       _prefetchNext();
     } on PlayerInterruptedException {
-      // Chargement interrompu par un autre setAudioSource : normal.
+      // Load interrupted by another setAudioSource: expected.
     } catch (e, st) {
       if (token != _loadToken) return;
-      debugPrint('[AudioHandler] échec de chargement ${item.id}: $e\n$st');
+      debugPrint('[AudioHandler] load failed ${item.id}: $e\n$st');
       await _handleLoadError(item, e, token: token, autoplay: autoplay, attempt: attempt);
     } finally {
       if (token == _loadToken) _loading = false;
     }
   }
 
-  /// Délai max pour que le lecteur ouvre le flux. Sans ce garde-fou, un
-  /// serveur qui ne répond pas laisse l'UI en chargement indéfiniment.
+  /// Max delay for the player to open the stream. Without this safeguard, a
+  /// server that doesn't answer leaves the UI loading forever.
   static const _playerLoadTimeout = Duration(seconds: 20);
 
   Future<void> _setSourceWithTimeout(AudioSource source, {Duration? initialPosition}) async {
@@ -454,16 +454,16 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
           .setAudioSource(source, initialPosition: initialPosition)
           .timeout(_playerLoadTimeout);
     } on TimeoutException {
-      // On libère le chargement bloqué côté natif avant de signaler l'erreur.
+      // Release the stuck native load before reporting the error.
       await _player.stop();
       throw StreamUnavailableException(
           'le lecteur n\'a pas pu ouvrir le flux en ${_playerLoadTimeout.inSeconds} s');
     }
   }
 
-  /// Après le démarrage : si le lecteur reste en chargement/mise en tampon
-  /// sans que rien n'avance pendant [_stallTimeout], on considère le flux
-  /// comme bloqué et on passe à l'essai suivant (au lieu d'un spinner infini).
+  /// After starting: if the player stays loading/buffering with no progress
+  /// for [_stallTimeout], the stream is considered stuck and the next
+  /// attempt starts (instead of an endless spinner).
   static const _stallTimeout = Duration(seconds: 15);
 
   void _startStallWatchdog(int token, MediaItem item,
@@ -492,7 +492,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
         lastProgress = DateTime.now();
         lastBuffered = buffered;
         lastBytes = bytes;
-        // Une fois la lecture bien lancée, plus besoin de surveiller.
+        // Once playback is well under way, no need to keep watching.
         if (reportedPlaying && buffered >= const Duration(seconds: 30)) timer.cancel();
         return;
       }
@@ -512,7 +512,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     });
   }
 
-  /// Fichier local si disponible, sinon flux réseau.
+  /// Local file if available, otherwise network stream.
   Future<AudioSource> _buildSource(MediaItem item,
       {required int token, required int attempt}) async {
     final local = _cache.cachedFile(item.id);
@@ -524,7 +524,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     final stream = await _source.resolveStream(item.id);
     _currentStream = stream;
 
-    // Dernier essai : lecture directe par le lecteur natif.
+    // Last attempt: direct playback by the native player.
     if (attempt >= _maxAttemptsPerTrack) {
       diag.log('Mode : lecture directe par le lecteur natif');
       return AudioSource.uri(stream.url, headers: stream.headers, tag: item);
@@ -545,8 +545,8 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     return source;
   }
 
-  /// Résout en avance l'URL de la piste suivante (1 petite requête) pour que
-  /// "suivant" démarre instantanément. On ne télécharge PAS l'audio.
+  /// Resolves the next track's URL ahead of time (1 small request) so that
+  /// "next" starts instantly. The audio is NOT downloaded.
   void _prefetchNext() {
     final next = _peekNext();
     if (next == null) return;
@@ -562,9 +562,9 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     _stallWatchdog?.cancel();
     diag.error('Échec : ${_describe(error)}');
 
-    // Flux trouvé mais illisible : on écarte cette stratégie et on réessaie.
-    // (Inutile si la résolution elle-même a échoué : toutes les stratégies
-    // ont déjà été essayées, ou le réseau est coupé.)
+    // Stream found but unplayable: skip this strategy and retry.
+    // (Pointless if resolution itself failed: every strategy has already
+    // been tried, or the network is down.)
     final stream = _currentStream;
     final resolutionFailed = stream == null && error is SourceException;
     if (!resolutionFailed && attempt < _maxAttemptsPerTrack) {
@@ -578,8 +578,8 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     _consecutiveErrors++;
     _errorController.add('« ${item.title} » : ${userMessageFor(error)}');
 
-    // Plusieurs échecs d'affilée (réseau coupé, source cassée) : on arrête
-    // au lieu de boucler et vider la batterie.
+    // Several failures in a row (network down, broken source): stop
+    // instead of looping and draining the battery.
     final next = _peekNext();
     if (_consecutiveErrors >= _maxConsecutiveErrors || next == null) {
       _loading = false;
@@ -603,12 +603,12 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     return line.length > 300 ? '${line.substring(0, 300)}…' : line;
   }
 
-  /// Erreur pendant la lecture (ex. 403 quand une URL expire en cours de
-  /// route après une longue pause) : on recharge à la même position.
+  /// Error during playback (e.g. 403 when a URL expires mid-way after a
+  /// long pause): reload at the same position.
   void _onPlaybackError(Object error, StackTrace st) {
-    debugPrint('[AudioHandler] erreur de lecture : $error');
+    debugPrint('[AudioHandler] playback error: $error');
     diag.error('Erreur du lecteur : ${_describe(error)}');
-    if (_loading) return; // déjà pris en charge par _loadCurrent
+    if (_loading) return; // already handled by _loadCurrent
     final item = mediaItem.value;
     if (item == null) return;
     final position = _player.position;
@@ -629,8 +629,8 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     }
     final next = _peekNext();
     if (next == null) {
-      // Fin de la file : pause et retour au début, le service peut quitter
-      // le premier plan.
+      // End of queue: pause and go back to the start, the service can
+      // leave the foreground.
       _player.pause();
       _player.seek(Duration.zero);
       return;
@@ -655,14 +655,14 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   // ---------------------------------------------------------------------------
-  // Diffusion de l'état vers l'OS et l'UI
+  // Broadcasting state to the OS and the UI
   // ---------------------------------------------------------------------------
 
   void _broadcastState() {
     final playing = _player.playing;
     final current = playbackState.value;
-    // Pendant notre propre phase "loading" (résolution d'URL), le lecteur
-    // est encore idle : on ne veut pas écraser l'état "loading".
+    // During our own "loading" phase (URL resolution), the player is still
+    // idle: we don't want to overwrite the "loading" state.
     final keepLoading = current.processingState == AudioProcessingState.loading &&
         _player.processingState == ProcessingState.idle;
 
@@ -701,18 +701,18 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   // ---------------------------------------------------------------------------
-  // Cycle de vie
+  // Lifecycle
   // ---------------------------------------------------------------------------
 
-  /// App retirée des récents (Android) : si rien ne joue, on libère tout.
-  /// Si la musique joue, on continue (le service de premier plan la garde
-  /// en vie et les contrôles restent disponibles sur l'écran de verrouillage).
+  /// App removed from recents (Android): if nothing is playing, release
+  /// everything. If music is playing, keep going (the foreground service
+  /// keeps it alive and controls stay available on the lock screen).
   @override
   Future<void> onTaskRemoved() async {
     if (!_player.playing) await stop();
   }
 
-  /// Notification balayée (Android, en pause) : arrêt complet.
+  /// Notification swiped away (Android, paused): full stop.
   @override
   Future<void> onNotificationDeleted() => stop();
 

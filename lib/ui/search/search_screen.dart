@@ -1,7 +1,7 @@
 // =============================================================================
-// Recherche avec "debounce" : la requête réseau ne part qu'après une courte
-// pause de frappe (kSearchDebounce). Les résultats sont gardés 2 min en
-// mémoire (voir searchResultsProvider) pour un retour arrière instantané.
+// Search with "debounce": the network request only goes out after a short
+// typing pause (kSearchDebounce). Results are kept in memory for 2 min
+// (see searchResultsProvider) for an instant back navigation.
 // =============================================================================
 
 import 'dart:async';
@@ -116,8 +116,8 @@ class _SearchResults extends ConsumerWidget {
           itemCount: tracks.length,
           itemBuilder: (context, i) => TrackTile(
             track: tracks[i],
-            // Lancer un résultat : on joue ce titre puis la suite des
-            // résultats (comportement "radio de recherche").
+            // Starting a result: play this track then the rest of the
+            // results ("search radio" behavior).
             onTap: () => ref
                 .read(playerControllerProvider)
                 .playTracks(tracks, startIndex: i),

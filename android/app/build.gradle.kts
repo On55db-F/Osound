@@ -18,7 +18,7 @@ android {
         applicationId = "org.osound.osound"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        // audio_service/just_audio : Android 7.0+ conseillé (offload audio dès 10).
+        // audio_service/just_audio: Android 7.0+ recommended (audio offload from 10).
         minSdk = maxOf(flutter.minSdkVersion, 24)
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
@@ -31,11 +31,11 @@ android {
 
     buildTypes {
         release {
-            // Pas de clé de publication dans le dépôt (projet open source).
-            //  - Par défaut : signé avec la clé de DEBUG => l'APK produit par
-            //    `flutter build apk --release` s'installe directement.
-            //  - APK réellement NON SIGNÉ (à signer soi-même avec apksigner,
-            //    ou pour F-Droid) :
+            // No release key in the repository (open source project).
+            //  - By default: signed with the DEBUG key => the APK produced by
+            //    `flutter build apk --release` installs directly.
+            //  - Truly UNSIGNED APK (to sign yourself with apksigner,
+            //    or for F-Droid):
             //      cd android && ./gradlew assembleRelease -Punsigned=true
             //    -> build/app/outputs/apk/release/app-release-unsigned.apk
             signingConfig = if (project.hasProperty("unsigned")) null

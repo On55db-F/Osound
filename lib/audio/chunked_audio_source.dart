@@ -1,25 +1,25 @@
 // =============================================================================
-// ChunkedAudioSource : Osound télécharge LUI-MÊME l'audio, par morceaux.
+// ChunkedAudioSource: Osound downloads the audio ITSELF, in chunks.
 //
-// Pourquoi ? Avec une simple URL, c'est le lecteur natif (ExoPlayer / AVPlayer)
-// qui contacte les serveurs vidéo de YouTube, avec une seule requête ouverte
-// ("Range: bytes=0-"). Les serveurs de YouTube brident ou coupent ce type de
-// requête, et le lecteur reste alors en chargement sans jamais renvoyer
-// d'erreur : c'est le "chargement infini".
+// Why? With a plain URL, the native player (ExoPlayer / AVPlayer) contacts
+// YouTube's video servers itself, with a single open-ended request
+// ("Range: bytes=0-"). YouTube's servers throttle or cut that kind of
+// request, and the player then stays loading without ever reporting an
+// error: that's the "endless loading".
 //
-// Ici, on fait comme les téléchargeurs qui fonctionnent (NewPipe, yt-dlp) :
-//  - des requêtes Range de taille bornée (512 Ko), enchaînées ;
-//  - un délai max par morceau, et 3 nouvelles tentatives par morceau ;
-//  - chaque étape (code HTTP, octets reçus) est notée dans le diagnostic ;
-//  - une erreur bloquante est remontée au handler via [onFatalError], au
-//    lieu de disparaître dans le lecteur natif.
+// Here we do what working downloaders do (NewPipe, yt-dlp):
+//  - bounded-size Range requests (512 KB), chained;
+//  - a max delay per chunk, and 3 retries per chunk;
+//  - each step (HTTP status, bytes received) is recorded in the diagnostics;
+//  - a blocking error is reported to the handler through [onFatalError],
+//    instead of vanishing inside the native player.
 //
-// Le lecteur lit ces octets via le petit proxy local de just_audio
-// (127.0.0.1, autorisé dans network_security_config.xml).
+// The player reads these bytes through just_audio's small local proxy
+// (127.0.0.1, allowed in network_security_config.xml).
 // =============================================================================
 
-// StreamAudioSource est marqué "expérimental" par just_audio, mais son API
-// est stable depuis des années ; on l'épingle via pubspec.lock.
+// StreamAudioSource is marked "experimental" by just_audio, but its API has
+// been stable for years; it is pinned through pubspec.lock.
 // ignore_for_file: experimental_member_use
 
 import 'dart:async';
@@ -40,17 +40,17 @@ class ChunkedAudioSource extends StreamAudioSource {
 
   final ResolvedStream stream;
 
-  /// Appelé quand le téléchargement échoue définitivement (403, plus de
-  /// réseau…). Le handler arrête alors le chargement et affiche l'erreur.
+  /// Called when the download fails for good (403, no more network…).
+  /// The handler then stops loading and shows the error.
   final void Function(Object error) onFatalError;
 
-  /// Taille d'un morceau. 512 Ko ≈ 30 s d'audio à 128 kbit/s : peu de
-  /// requêtes (batterie), mais assez petit pour ne pas être bridé.
+  /// Chunk size. 512 KB ≈ 30 s of audio at 128 kbit/s: few requests
+  /// (battery), but small enough not to be throttled.
   static const chunkSize = 512 * 1024;
 
   static const _connectTimeout = Duration(seconds: 10);
 
-  /// Délai max sans recevoir un seul octet pendant un morceau.
+  /// Max delay without receiving a single byte during a chunk.
   static const _idleTimeout = Duration(seconds: 15);
 
   static const _maxRetriesPerChunk = 3;
@@ -62,8 +62,8 @@ class ChunkedAudioSource extends StreamAudioSource {
 
   int? _length;
 
-  /// Octets reçus depuis la création (lu par le handler pour savoir si le
-  /// téléchargement avance).
+  /// Bytes received since creation (read by the handler to know whether the
+  /// download is progressing).
   int bytesReceived = 0;
 
   bool _firstChunkLogged = false;
@@ -79,7 +79,7 @@ class ChunkedAudioSource extends StreamAudioSource {
     if (stream.contentLength != null && stream.contentLength! > 0) {
       return _length = stream.contentLength!;
     }
-    // Taille inconnue : on la lit dans Content-Range d'une requête de 2 octets.
+    // Unknown size: read it from Content-Range of a 2-byte request.
     final response = await _open(0, 1);
     await response.drain<void>();
     final total = int.tryParse(
@@ -96,7 +96,7 @@ class ChunkedAudioSource extends StreamAudioSource {
     try {
       final total = await _totalLength();
       final from = start ?? 0;
-      final to = (end ?? total).clamp(from, total); // exclusif
+      final to = (end ?? total).clamp(from, total); // exclusive
       return StreamAudioResponse(
         sourceLength: total,
         contentLength: to - from,
@@ -111,11 +111,11 @@ class ChunkedAudioSource extends StreamAudioSource {
     }
   }
 
-  /// Enchaîne les morceaux [from, to[ et les renvoie au fur et à mesure.
+  /// Chains the chunks [from, to[ and yields them as they arrive.
   Stream<List<int>> _read(int from, int to) async* {
     var position = from;
     while (position < to) {
-      final chunkEnd = (position + chunkSize).clamp(position, to); // exclusif
+      final chunkEnd = (position + chunkSize).clamp(position, to); // exclusive
       var attempt = 0;
       while (true) {
         final before = position;
@@ -137,7 +137,7 @@ class ChunkedAudioSource extends StreamAudioSource {
           }
           break;
         } catch (e) {
-          // Les octets déjà envoyés au lecteur sont gardés : on reprend là.
+          // Bytes already sent to the player are kept: resume from there.
           attempt++;
           final fatal = e is _HttpStatusException && e.status >= 400 && e.status < 500;
           if (fatal || attempt > _maxRetriesPerChunk) {
@@ -154,7 +154,7 @@ class ChunkedAudioSource extends StreamAudioSource {
     }
   }
 
-  /// Ouvre une requête GET Range [start, endInclusive].
+  /// Opens a GET Range request [start, endInclusive].
   Future<HttpClientResponse> _open(int start, int endInclusive) async {
     final request = await _http.getUrl(stream.url).timeout(_connectTimeout);
     stream.headers.forEach(request.headers.set);

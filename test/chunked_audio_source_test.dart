@@ -1,5 +1,5 @@
-// Tests du téléchargement par morceaux contre un petit serveur HTTP local
-// qui gère les requêtes Range, comme les serveurs audio de YouTube.
+// Tests of the chunked download against a small local HTTP server that
+// handles Range requests, like YouTube's audio servers.
 
 // ignore_for_file: experimental_member_use
 
@@ -17,7 +17,7 @@ void main() {
   var forbidden = false;
 
   setUpAll(() async {
-    // Fichier de 1,3 Mo : 3 morceaux de 512 Ko.
+    // 1.3 MB file: 3 chunks of 512 KB.
     file = Uint8List.fromList(
         List.generate(ChunkedAudioSource.chunkSize * 2 + 300000, (i) => i % 251));
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -53,7 +53,7 @@ void main() {
         contentLength: length,
       );
 
-  test('télécharge tout le fichier en morceaux bornés', () async {
+  test('downloads the whole file in bounded chunks', () async {
     Object? fatal;
     final source = ChunkedAudioSource(streamFor(), onFatalError: (e) => fatal = e);
     final response = await source.request();
@@ -62,7 +62,7 @@ void main() {
     final bytes = await response.stream.expand((b) => b).toList();
     expect(bytes, file);
     expect(fatal, isNull);
-    // 1 requête pour la taille + 3 morceaux, jamais de Range ouverte.
+    // 1 request for the size + 3 chunks, never an open-ended Range.
     expect(rangesSeen, [
       'bytes=0-1',
       'bytes=0-524287',
@@ -71,7 +71,7 @@ void main() {
     ]);
   });
 
-  test('sert une plage demandée par le lecteur (seek)', () async {
+  test('serves a range requested by the player (seek)', () async {
     final source =
         ChunkedAudioSource(streamFor(length: file.length), onFatalError: (_) {});
     final response = await source.request(600000, 700000);
@@ -81,7 +81,7 @@ void main() {
     expect(bytes, file.sublist(600000, 700000));
   });
 
-  test('un 403 est remonté au handler au lieu de bloquer', () async {
+  test('a 403 is reported to the handler instead of hanging', () async {
     forbidden = true;
     Object? fatal;
     final source = ChunkedAudioSource(streamFor(length: file.length),

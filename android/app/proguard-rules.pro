@@ -1,3 +1,3 @@
-# Règles R8 pour les builds release : on garde les classes d'audio_service
-# appelées par réflexion par le système (MediaBrowserService).
+# R8 rules for release builds: keep audio_service classes called through
+# reflection by the system (MediaBrowserService).
 -keep class com.ryanheise.audioservice.** { *; }

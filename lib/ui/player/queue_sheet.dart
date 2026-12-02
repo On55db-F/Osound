@@ -1,6 +1,6 @@
 // =============================================================================
-// Feuille "File d'attente" : liste des pistes, tap pour sauter, glisser pour
-// retirer.
+// "Queue" sheet: list of tracks, tap to jump, swipe to
+// remove.
 // =============================================================================
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,7 +41,7 @@ class _QueueList extends ConsumerWidget {
     return ListView.builder(
       controller: scrollController,
       itemCount: queue.length + 1,
-      // Hauteur fixe connue => défilement sans calcul de layout coûteux.
+      // Known fixed height => scrolling without expensive layout computation.
       itemExtent: 64,
       itemBuilder: (context, i) {
         if (i == 0) {
