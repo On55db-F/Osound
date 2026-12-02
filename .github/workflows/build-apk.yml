@@ -105,38 +105,22 @@ jobs:
           TITLE="Osound v${VERSION}"
           RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/tag/v${VERSION}"
 
-          # Build valid JSON payload safely using python3 or jq
-          if command -v python3 >/dev/null 2>&1; then
-            PAYLOAD=$(python3 -c '
-import json, os
-title = os.environ["TITLE"]
-desc = os.environ["NOTES"]
-url = os.environ["RELEASE_URL"]
-print(json.dumps({
-    "content": f"New release **{title}** published!",
-    "embeds": [{
-        "title": title,
-        "url": url,
-        "description": desc,
-        "color": 5814783
-    }]
-}))
-')
-          else
-            PAYLOAD=$(jq -n \
-              --arg title "$TITLE" \
-              --arg desc "$NOTES" \
-              --arg url "$RELEASE_URL" \
-              '{
-                content: ("New release **" + $title + "** published!"),
-                embeds: [{
+          PAYLOAD=$(jq -n \
+            --arg content "New release **${TITLE}** published!" \
+            --arg title "$TITLE" \
+            --arg desc "$NOTES" \
+            --arg url "$RELEASE_URL" \
+            '{
+              content: $content,
+              embeds: [
+                {
                   title: $title,
                   url: $url,
                   description: $desc,
                   color: 5814783
-                }]
-              }')
-          fi
+                }
+              ]
+            }')
 
           curl -fsS -H "Content-Type: application/json" \
             -d "$PAYLOAD" \
