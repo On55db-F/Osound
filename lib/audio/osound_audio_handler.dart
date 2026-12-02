@@ -48,6 +48,10 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   final LibraryRepository _library;
 
   final AudioPlayer _player = AudioPlayer(
+    // En-têtes HTTP envoyés NATIVEMENT (ExoPlayer / AVURLAsset) au lieu de
+    // passer par le proxy HTTP local de just_audio : un intermédiaire de
+    // moins entre le lecteur et les serveurs vidéo, donc moins de blocages.
+    useProxyForRequestHeaders: false,
     // Décodage déchargé sur le DSP audio quand l'appareil le supporte.
     androidAudioOffloadPreferences: const AndroidAudioOffloadPreferences(
       audioOffloadMode: kEnableAndroidAudioOffload
@@ -381,7 +385,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
       final source = await _buildSource(item);
       if (token != _loadToken) return; // un chargement plus récent a gagné
 
-      await _player.setAudioSource(source, initialPosition: startAt);
+      await _setSourceWithTimeout(source, initialPosition: startAt);
       if (token != _loadToken) return;
 
       if (autoplay) unawaited(_player.play());
@@ -397,6 +401,22 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
       await _handleLoadError(item, e, autoplay: autoplay);
     } finally {
       if (token == _loadToken) _loading = false;
+    }
+  }
+
+  /// Délai max pour que le lecteur ouvre le flux. Sans ce garde-fou, un
+  /// serveur qui ne répond pas laisse l'UI en chargement indéfiniment.
+  static const _playerLoadTimeout = Duration(seconds: 20);
+
+  Future<void> _setSourceWithTimeout(AudioSource source, {Duration? initialPosition}) async {
+    try {
+      await _player
+          .setAudioSource(source, initialPosition: initialPosition)
+          .timeout(_playerLoadTimeout);
+    } on TimeoutException {
+      // On libère le chargement bloqué côté natif avant de signaler l'erreur.
+      await _player.stop();
+      throw const StreamUnavailableException('le lecteur n\'a pas pu ouvrir le flux (délai dépassé)');
     }
   }
 
@@ -452,14 +472,16 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     // 1er essai raté : URL peut-être expirée, ou cache disque corrompu, ou
     // le serveur refuse le téléchargement complet. On repart de zéro, sans
     // cache disque, une seule fois par piste.
-    if (_retriedWithoutCache.add(item.id)) {
+    // (Inutile si la résolution elle-même a échoué : toutes les stratégies
+    // ont déjà été essayées, on ne fait pas attendre l'utilisateur 2 fois.)
+    if (error is! SourceException && _retriedWithoutCache.add(item.id)) {
       _source.invalidate(item.id);
       await _cache.evict(item.id);
       final token = ++_loadToken;
       try {
         final source = await _buildSource(item, allowDiskCache: false);
         if (token != _loadToken) return;
-        await _player.setAudioSource(source);
+        await _setSourceWithTimeout(source);
         if (token != _loadToken) return;
         if (autoplay) unawaited(_player.play());
         _consecutiveErrors = 0;

@@ -6,8 +6,13 @@
 const kAppName = 'Osound';
 
 /// Met en cache sur disque les pistes écoutées (relecture sans réseau).
-/// Mettre à false si la source refuse les téléchargements complets.
-const kEnableAudioDiskCache = true;
+///
+/// DÉSACTIVÉ pour l'instant : le cache passe par LockCachingAudioSource, qui
+/// télécharge le fichier entier d'un coup via un proxy local. Les serveurs de
+/// YouTube refusent ou brident souvent ce type de requête, ce qui laissait la
+/// lecture bloquée en chargement. Les pistes déjà en cache restent lues.
+/// À réactiver avec un téléchargement par morceaux (Range) en arrière-plan.
+const kEnableAudioDiskCache = false;
 
 /// Décodage audio déchargé sur le DSP (Android). Gros gain de batterie écran
 /// éteint, mais certains appareils annoncent à tort le supporter (coupures,

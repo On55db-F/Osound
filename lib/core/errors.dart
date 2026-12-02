@@ -50,7 +50,12 @@ class StreamUnavailableException extends SourceException {
   const StreamUnavailableException(super.message, [super.cause]);
 
   @override
-  String get userMessage => 'Ce titre n\'est pas disponible à la lecture.';
+  String get userMessage {
+    // On ajoute un court détail technique : utile pour diagnostiquer quand la
+    // source casse (à copier dans un rapport de bug).
+    final detail = message.length > 140 ? '${message.substring(0, 140)}…' : message;
+    return 'Ce titre n\'est pas disponible à la lecture ($detail).';
+  }
 }
 
 /// Convertit n'importe quelle erreur en message utilisateur.

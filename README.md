@@ -10,7 +10,7 @@ Application de streaming musical **open source, gratuite, sans publicité et san
 
 La source actuelle passe par **InnerTube**, l'API interne de YouTube / YouTube Music.
 
-- **Ça casse régulièrement.** YouTube change ses clients, impose des jetons (PoToken) ou des signatures. Les versions de clients se trouvent dans `lib/data/sources/innertube/innertube_client.dart` : c'est le premier endroit à mettre à jour si la lecture échoue. Le repli `youtube_explode_dart` (bibliothèque maintenue) prend le relais, et sa mise à jour suffit souvent.
+- **Ça casse régulièrement.** YouTube change ses clients, impose des jetons (PoToken) ou des signatures. Le lecteur essaie 5 stratégies (InnerTube direct et youtube_explode, plusieurs clients) et vérifie chaque URL avant de la lire ; en cas d'échec, le message d'erreur affiché indique ce qui a échoué. Les versions de clients se trouvent dans `lib/data/sources/innertube/innertube_client.dart` : c'est le premier endroit à mettre à jour si la lecture échoue. Le repli `youtube_explode_dart` (bibliothèque maintenue) prend le relais, et sa mise à jour suffit souvent.
 - **C'est contraire aux conditions d'utilisation de YouTube.** Pas de souci pour un projet personnel, mais les stores (Google Play, App Store) refusent ce type d'app. La distribution se fait généralement via GitHub Releases ou F-Droid (dépôt tiers).
 
 C'est pourquoi **toute l'app ne dépend que de l'interface `MusicSource`** (`lib/data/sources/music_source.dart`). Pour brancher une autre source (Jamendo, Funkwhale, Navidrome/Subsonic, fichiers locaux…), il suffit d'écrire une classe qui implémente `search`, `resolveStream`, `related`, puis de changer **une ligne** dans `lib/main.dart`.
@@ -89,7 +89,7 @@ lib/
 
 | Choix | Effet |
 |---|---|
-| Cache disque des pistes écoutées | Réécoute sans réseau : la radio reste éteinte |
+| Cache disque des pistes écoutées (désactivé pour l'instant, voir `kEnableAudioDiskCache`) | Réécoute sans réseau : la radio reste éteinte |
 | Résolution d'URL à la demande + préchargement de la seule piste suivante | Pas de rafale de requêtes au lancement d'une playlist |
 | Tampon ExoPlayer 60 à 180 s | Le réseau travaille par rafales puis se rendort |
 | Audio offload Android (DSP) | Décodage hors CPU écran éteint (désactivable dans `constants.dart`) |
@@ -125,6 +125,8 @@ Pas encore vérifié : build APK/iOS, appels InnerTube réels, lecture sur appar
 ## Pistes pour la suite
 
 - Paroles synchronisées via [LRCLIB](https://lrclib.net) (API libre et gratuite, format LRC).
+- Réactiver le cache audio avec un téléchargement par morceaux (Range) en arrière-plan.
 - Écran de réglages : taille du cache, offload audio, qualité.
 - Téléchargement hors ligne explicite (playlist entière).
 - Une 2e implémentation de `MusicSource` pour ne plus dépendre de YouTube.
+- Licence : à choisir (GPL-3.0 conseillée pour une app de ce type).

@@ -93,6 +93,10 @@ class InnerTubeMusicSource implements MusicSource {
   // Résolution du flux audio
   // ---------------------------------------------------------------------------
 
+  /// Délai maximal TOTAL pour trouver un flux lisible. Au-delà, on lève une
+  /// erreur claire au lieu de laisser l'utilisateur devant un spinner.
+  static const resolveTimeout = Duration(seconds: 25);
+
   @override
   Future<ResolvedStream> resolveStream(String trackId) {
     final cached = _streamCache[trackId];
@@ -103,83 +107,125 @@ class InnerTubeMusicSource implements MusicSource {
         ..[trackId] = cached;
       return SynchronousFuture(cached);
     }
-    return _inFlight[trackId] ??=
-        _resolveUncached(trackId).whenComplete(() => _inFlight.remove(trackId));
+    return _inFlight[trackId] ??= _resolveUncached(trackId)
+        .timeout(resolveTimeout,
+            onTimeout: () => throw const StreamUnavailableException(
+                'délai dépassé pour trouver un flux'))
+        .whenComplete(() => _inFlight.remove(trackId));
   }
 
+  /// Essaie plusieurs stratégies dans l'ordre, et VÉRIFIE chaque URL obtenue
+  /// (probe de 2 octets) avant de la donner au lecteur. La première URL qui
+  /// répond 200/206 gagne.
+  ///
+  /// Ordre (du plus rapide au plus lent) :
+  ///  1. /player direct, client ANDROID_VR (1 requête) ;
+  ///  2. youtube_explode, client ANDROID_VR (gère visitorData, page watch…) ;
+  ///  3. youtube_explode, client par défaut (androidSdkless) ;
+  ///  4. youtube_explode, client IOS ;
+  ///  5. /player direct, client IOS.
+  /// Les clients IOS exigent de plus en plus un PoToken : ils sont en dernier.
   Future<ResolvedStream> _resolveUncached(String trackId) async {
     final failures = <String>[];
-    SourceException? lastNetworkError;
 
-    // Étapes 2 et 3 : appels directs à /player.
-    for (final profile in const [
-      InnerTubeClientProfile.androidVr,
-      InnerTubeClientProfile.ios,
-    ]) {
+    final strategies = <(String, Future<ResolvedStream> Function())>[
+      ('direct ANDROID_VR', () => _resolveDirect(trackId, InnerTubeClientProfile.androidVr)),
+      ('explode ANDROID_VR', () => _resolveWithExplode(trackId, [yte.YoutubeApiClient.androidVr])),
+      ('explode défaut', () => _resolveWithExplode(trackId, null)),
+      ('explode IOS', () => _resolveWithExplode(trackId, [yte.YoutubeApiClient.ios])),
+      ('direct IOS', () => _resolveDirect(trackId, InnerTubeClientProfile.ios)),
+    ];
+
+    for (final (label, run) in strategies) {
       try {
-        final result = await _client.post(
-          client: profile,
-          endpoint: 'player',
-          body: {
-            'videoId': trackId,
-            'contentCheckOk': true,
-            'racyCheckOk': true,
-          },
-          parser: parsePlayerResponse,
-        );
-        if (result.visitorData != null) {
-          _client.visitorData ??= result.visitorData;
+        final candidate = await run();
+        final verified = await _verify(candidate);
+        if (verified != null) {
+          debugPrint('[InnerTube] $trackId résolu via $label');
+          return _remember(trackId, verified);
         }
-        final format = result.format;
-        if (format != null) {
-          return _remember(
-            trackId,
-            ResolvedStream(
-              url: Uri.parse(format.url),
-              // Le serveur vidéo vérifie la cohérence avec le client.
-              headers: {'User-Agent': profile.userAgent},
-              mimeType: format.mimeType,
-              bitrate: format.bitrate,
-              expiresAt: format.expiresAt,
-            ),
-          );
-        }
-        failures.add('${profile.clientName}: ${result.failureReason}');
-      } on NetworkException catch (e) {
-        // Pas de réseau : inutile d'essayer les autres clients.
-        lastNetworkError = e;
-        break;
-      } on SourceException catch (e) {
-        failures.add('${profile.clientName}: $e');
+        failures.add('$label: URL refusée par le serveur');
+      } on NetworkException {
+        // Pas de réseau : inutile d'essayer les autres stratégies.
+        rethrow;
+      } catch (e) {
+        failures.add('$label: $e');
       }
+      debugPrint('[InnerTube] $trackId : échec ${failures.last}');
     }
 
-    if (lastNetworkError != null) throw lastNetworkError;
-
-    // Étape 4 : repli youtube_explode_dart.
-    try {
-      final stream = await _resolveWithExplode(trackId);
-      return _remember(trackId, stream);
-    } catch (e) {
-      failures.add('youtube_explode: $e');
-      debugPrint('[InnerTube] échec résolution $trackId → ${failures.join(' | ')}');
-      if (e is SourceException) rethrow;
-      throw StreamUnavailableException(failures.join(' | '), e);
-    }
+    throw StreamUnavailableException(failures.join(' | '));
   }
 
-  Future<ResolvedStream> _resolveWithExplode(String trackId) async {
+  /// Teste l'URL sans en-têtes (=> pas de proxy local côté lecteur), puis
+  /// avec le User-Agent du client si le serveur l'exige.
+  Future<ResolvedStream?> _verify(ResolvedStream stream) async {
+    bool ok(int? code) => code == 200 || code == 206;
+
+    final bare = await _client.probe(stream.url);
+    if (ok(bare)) {
+      return ResolvedStream(
+        url: stream.url,
+        mimeType: stream.mimeType,
+        bitrate: stream.bitrate,
+        expiresAt: stream.expiresAt,
+      );
+    }
+    if (bare == null) {
+      // Le probe lui-même a échoué (réseau instable) : on laisse sa chance
+      // au lecteur plutôt que de rejeter une URL peut-être valide.
+      return stream;
+    }
+    if (stream.headers.isNotEmpty) {
+      final withHeaders = await _client.probe(stream.url, headers: stream.headers);
+      if (ok(withHeaders)) return stream;
+    }
+    debugPrint('[InnerTube] probe HTTP $bare pour ${stream.url.host}');
+    return null;
+  }
+
+  Future<ResolvedStream> _resolveDirect(String trackId, InnerTubeClientProfile profile) async {
+    final result = await _client.post(
+      client: profile,
+      endpoint: 'player',
+      body: {
+        'videoId': trackId,
+        'contentCheckOk': true,
+        'racyCheckOk': true,
+      },
+      parser: parsePlayerResponse,
+      // Pas de nouvelle tentative ici : la stratégie suivante prend le relais.
+      maxRetries: 0,
+    );
+    if (result.visitorData != null) {
+      _client.visitorData ??= result.visitorData;
+    }
+    final format = result.format;
+    if (format == null) {
+      throw StreamUnavailableException(result.failureReason ?? 'aucun format');
+    }
+    return ResolvedStream(
+      url: Uri.parse(format.url),
+      headers: {'User-Agent': profile.userAgent},
+      mimeType: format.mimeType,
+      bitrate: format.bitrate,
+      expiresAt: format.expiresAt,
+    );
+  }
+
+  Future<ResolvedStream> _resolveWithExplode(
+      String trackId, List<yte.YoutubeApiClient>? clients) async {
     final explode = _explode ??= yte.YoutubeExplode();
-    final manifest = await explode.videos.streams.getManifest(
-      trackId,
-      ytClients: [yte.YoutubeApiClient.androidVr, yte.YoutubeApiClient.ios],
-    ).timeout(const Duration(seconds: 15));
+    final manifest = await explode.videos.streams
+        .getManifest(trackId, ytClients: clients)
+        .timeout(const Duration(seconds: 12));
 
     final audio = manifest.audioOnly;
     if (audio.isEmpty) {
-      throw const StreamUnavailableException('Aucun flux audio (explode)');
+      throw const StreamUnavailableException('aucun flux audio (explode)');
     }
-    // Même logique que le chemin direct : AAC/MP4 en priorité.
+    // Même logique que le chemin direct : AAC/MP4 en priorité (lu partout,
+    // y compris sur iOS, et décodé matériellement).
     final mp4 = audio.where((s) => s.container == yte.StreamContainer.mp4);
     final best = (mp4.isNotEmpty ? mp4 : audio)
         .reduce((a, b) => a.bitrate.bitsPerSecond >= b.bitrate.bitsPerSecond ? a : b);

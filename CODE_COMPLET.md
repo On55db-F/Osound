@@ -496,8 +496,13 @@ class OsoundApp extends StatelessWidget {
 const kAppName = 'Osound';
 
 /// Met en cache sur disque les pistes écoutées (relecture sans réseau).
-/// Mettre à false si la source refuse les téléchargements complets.
-const kEnableAudioDiskCache = true;
+///
+/// DÉSACTIVÉ pour l'instant : le cache passe par LockCachingAudioSource, qui
+/// télécharge le fichier entier d'un coup via un proxy local. Les serveurs de
+/// YouTube refusent ou brident souvent ce type de requête, ce qui laissait la
+/// lecture bloquée en chargement. Les pistes déjà en cache restent lues.
+/// À réactiver avec un téléchargement par morceaux (Range) en arrière-plan.
+const kEnableAudioDiskCache = false;
 
 /// Décodage audio déchargé sur le DSP (Android). Gros gain de batterie écran
 /// éteint, mais certains appareils annoncent à tort le supporter (coupures,
@@ -568,7 +573,12 @@ class StreamUnavailableException extends SourceException {
   const StreamUnavailableException(super.message, [super.cause]);
 
   @override
-  String get userMessage => 'Ce titre n\'est pas disponible à la lecture.';
+  String get userMessage {
+    // On ajoute un court détail technique : utile pour diagnostiquer quand la
+    // source casse (à copier dans un rapport de bug).
+    final detail = message.length > 140 ? '${message.substring(0, 140)}…' : message;
+    return 'Ce titre n\'est pas disponible à la lecture ($detail).';
+  }
 }
 
 /// Convertit n'importe quelle erreur en message utilisateur.
@@ -958,6 +968,8 @@ class InnerTubeClient {
     required Map<String, dynamic> body,
     required T Function(String body) parser,
     CancelToken? cancelToken,
+    int maxRetries = _maxRetries,
+    Duration? receiveTimeout,
   }) async {
     final url = StringBuffer('${client.baseUrl}/$endpoint?prettyPrint=false');
     if (client.apiKey != null) url.write('&key=${client.apiKey}');
@@ -970,11 +982,11 @@ class InnerTubeClient {
       },
     };
 
-    final raw = await _withRetry(() => _dio.post<String>(
+    final raw = await _withRetry(maxRetries, () => _dio.post<String>(
           url.toString(),
           data: {'context': context, ...body},
           cancelToken: cancelToken,
-          options: Options(headers: {
+          options: Options(receiveTimeout: receiveTimeout, headers: {
             'User-Agent': client.userAgent,
             'X-Goog-Visitor-Id': ?visitorData,
             if (client.baseUrl.contains('music.youtube.com')) ...{
@@ -1009,7 +1021,7 @@ class InnerTubeClient {
   /// Réessaie les erreurs transitoires : 2 nouvelles tentatives, backoff
   /// 400 ms puis 800 ms (+ un peu d'aléatoire pour éviter les rafales).
   Future<Response<String>> _withRetry(
-      Future<Response<String>> Function() request) async {
+      int maxRetries, Future<Response<String>> Function() request) async {
     var attempt = 0;
     while (true) {
       try {
@@ -1020,7 +1032,7 @@ class InnerTubeClient {
             (mapped is ServerException &&
                 (mapped.statusCode == 429 || (mapped.statusCode ?? 0) >= 500));
         if (!retryable ||
-            attempt >= _maxRetries ||
+            attempt >= maxRetries ||
             e.type == DioExceptionType.cancel) {
           throw mapped;
         }
@@ -1051,6 +1063,33 @@ class InnerTubeClient {
       default:
         // Types ajoutés par les futures versions de Dio (transformTimeout…).
         return NetworkException(e.message ?? e.type.name, e);
+    }
+  }
+
+  /// Vérifie qu'une URL de flux est réellement lisible en téléchargeant
+  /// seulement 2 octets (en-tête Range). YouTube renvoie souvent une URL
+  /// "valide" dans /player qui répond ensuite 403 au lecteur (jeton PoToken
+  /// manquant, client refusé…) : sans ce test, le lecteur reste bloqué en
+  /// chargement. Renvoie le code HTTP, ou null si le réseau a échoué.
+  Future<int?> probe(Uri url, {Map<String, String> headers = const {}}) async {
+    try {
+      final response = await _dio.getUri<ResponseBody>(
+        url,
+        options: Options(
+          headers: {...headers, 'Range': 'bytes=0-1'},
+          responseType: ResponseType.stream,
+          receiveTimeout: const Duration(seconds: 6),
+          followRedirects: true,
+          // On veut lire le code nous-mêmes, sans exception Dio sur 4xx.
+          validateStatus: (_) => true,
+        ),
+      );
+      // On n'a besoin que du code : on ferme le flux tout de suite.
+      await response.data?.stream.listen((_) {}).cancel();
+      return response.statusCode;
+    } on DioException catch (e) {
+      debugPrint('[InnerTube] probe échoué : ${e.type} ${e.message}');
+      return null;
     }
   }
 
@@ -1467,6 +1506,10 @@ class InnerTubeMusicSource implements MusicSource {
   // Résolution du flux audio
   // ---------------------------------------------------------------------------
 
+  /// Délai maximal TOTAL pour trouver un flux lisible. Au-delà, on lève une
+  /// erreur claire au lieu de laisser l'utilisateur devant un spinner.
+  static const resolveTimeout = Duration(seconds: 25);
+
   @override
   Future<ResolvedStream> resolveStream(String trackId) {
     final cached = _streamCache[trackId];
@@ -1477,83 +1520,125 @@ class InnerTubeMusicSource implements MusicSource {
         ..[trackId] = cached;
       return SynchronousFuture(cached);
     }
-    return _inFlight[trackId] ??=
-        _resolveUncached(trackId).whenComplete(() => _inFlight.remove(trackId));
+    return _inFlight[trackId] ??= _resolveUncached(trackId)
+        .timeout(resolveTimeout,
+            onTimeout: () => throw const StreamUnavailableException(
+                'délai dépassé pour trouver un flux'))
+        .whenComplete(() => _inFlight.remove(trackId));
   }
 
+  /// Essaie plusieurs stratégies dans l'ordre, et VÉRIFIE chaque URL obtenue
+  /// (probe de 2 octets) avant de la donner au lecteur. La première URL qui
+  /// répond 200/206 gagne.
+  ///
+  /// Ordre (du plus rapide au plus lent) :
+  ///  1. /player direct, client ANDROID_VR (1 requête) ;
+  ///  2. youtube_explode, client ANDROID_VR (gère visitorData, page watch…) ;
+  ///  3. youtube_explode, client par défaut (androidSdkless) ;
+  ///  4. youtube_explode, client IOS ;
+  ///  5. /player direct, client IOS.
+  /// Les clients IOS exigent de plus en plus un PoToken : ils sont en dernier.
   Future<ResolvedStream> _resolveUncached(String trackId) async {
     final failures = <String>[];
-    SourceException? lastNetworkError;
 
-    // Étapes 2 et 3 : appels directs à /player.
-    for (final profile in const [
-      InnerTubeClientProfile.androidVr,
-      InnerTubeClientProfile.ios,
-    ]) {
+    final strategies = <(String, Future<ResolvedStream> Function())>[
+      ('direct ANDROID_VR', () => _resolveDirect(trackId, InnerTubeClientProfile.androidVr)),
+      ('explode ANDROID_VR', () => _resolveWithExplode(trackId, [yte.YoutubeApiClient.androidVr])),
+      ('explode défaut', () => _resolveWithExplode(trackId, null)),
+      ('explode IOS', () => _resolveWithExplode(trackId, [yte.YoutubeApiClient.ios])),
+      ('direct IOS', () => _resolveDirect(trackId, InnerTubeClientProfile.ios)),
+    ];
+
+    for (final (label, run) in strategies) {
       try {
-        final result = await _client.post(
-          client: profile,
-          endpoint: 'player',
-          body: {
-            'videoId': trackId,
-            'contentCheckOk': true,
-            'racyCheckOk': true,
-          },
-          parser: parsePlayerResponse,
-        );
-        if (result.visitorData != null) {
-          _client.visitorData ??= result.visitorData;
+        final candidate = await run();
+        final verified = await _verify(candidate);
+        if (verified != null) {
+          debugPrint('[InnerTube] $trackId résolu via $label');
+          return _remember(trackId, verified);
         }
-        final format = result.format;
-        if (format != null) {
-          return _remember(
-            trackId,
-            ResolvedStream(
-              url: Uri.parse(format.url),
-              // Le serveur vidéo vérifie la cohérence avec le client.
-              headers: {'User-Agent': profile.userAgent},
-              mimeType: format.mimeType,
-              bitrate: format.bitrate,
-              expiresAt: format.expiresAt,
-            ),
-          );
-        }
-        failures.add('${profile.clientName}: ${result.failureReason}');
-      } on NetworkException catch (e) {
-        // Pas de réseau : inutile d'essayer les autres clients.
-        lastNetworkError = e;
-        break;
-      } on SourceException catch (e) {
-        failures.add('${profile.clientName}: $e');
+        failures.add('$label: URL refusée par le serveur');
+      } on NetworkException {
+        // Pas de réseau : inutile d'essayer les autres stratégies.
+        rethrow;
+      } catch (e) {
+        failures.add('$label: $e');
       }
+      debugPrint('[InnerTube] $trackId : échec ${failures.last}');
     }
 
-    if (lastNetworkError != null) throw lastNetworkError;
-
-    // Étape 4 : repli youtube_explode_dart.
-    try {
-      final stream = await _resolveWithExplode(trackId);
-      return _remember(trackId, stream);
-    } catch (e) {
-      failures.add('youtube_explode: $e');
-      debugPrint('[InnerTube] échec résolution $trackId → ${failures.join(' | ')}');
-      if (e is SourceException) rethrow;
-      throw StreamUnavailableException(failures.join(' | '), e);
-    }
+    throw StreamUnavailableException(failures.join(' | '));
   }
 
-  Future<ResolvedStream> _resolveWithExplode(String trackId) async {
+  /// Teste l'URL sans en-têtes (=> pas de proxy local côté lecteur), puis
+  /// avec le User-Agent du client si le serveur l'exige.
+  Future<ResolvedStream?> _verify(ResolvedStream stream) async {
+    bool ok(int? code) => code == 200 || code == 206;
+
+    final bare = await _client.probe(stream.url);
+    if (ok(bare)) {
+      return ResolvedStream(
+        url: stream.url,
+        mimeType: stream.mimeType,
+        bitrate: stream.bitrate,
+        expiresAt: stream.expiresAt,
+      );
+    }
+    if (bare == null) {
+      // Le probe lui-même a échoué (réseau instable) : on laisse sa chance
+      // au lecteur plutôt que de rejeter une URL peut-être valide.
+      return stream;
+    }
+    if (stream.headers.isNotEmpty) {
+      final withHeaders = await _client.probe(stream.url, headers: stream.headers);
+      if (ok(withHeaders)) return stream;
+    }
+    debugPrint('[InnerTube] probe HTTP $bare pour ${stream.url.host}');
+    return null;
+  }
+
+  Future<ResolvedStream> _resolveDirect(String trackId, InnerTubeClientProfile profile) async {
+    final result = await _client.post(
+      client: profile,
+      endpoint: 'player',
+      body: {
+        'videoId': trackId,
+        'contentCheckOk': true,
+        'racyCheckOk': true,
+      },
+      parser: parsePlayerResponse,
+      // Pas de nouvelle tentative ici : la stratégie suivante prend le relais.
+      maxRetries: 0,
+    );
+    if (result.visitorData != null) {
+      _client.visitorData ??= result.visitorData;
+    }
+    final format = result.format;
+    if (format == null) {
+      throw StreamUnavailableException(result.failureReason ?? 'aucun format');
+    }
+    return ResolvedStream(
+      url: Uri.parse(format.url),
+      headers: {'User-Agent': profile.userAgent},
+      mimeType: format.mimeType,
+      bitrate: format.bitrate,
+      expiresAt: format.expiresAt,
+    );
+  }
+
+  Future<ResolvedStream> _resolveWithExplode(
+      String trackId, List<yte.YoutubeApiClient>? clients) async {
     final explode = _explode ??= yte.YoutubeExplode();
-    final manifest = await explode.videos.streams.getManifest(
-      trackId,
-      ytClients: [yte.YoutubeApiClient.androidVr, yte.YoutubeApiClient.ios],
-    ).timeout(const Duration(seconds: 15));
+    final manifest = await explode.videos.streams
+        .getManifest(trackId, ytClients: clients)
+        .timeout(const Duration(seconds: 12));
 
     final audio = manifest.audioOnly;
     if (audio.isEmpty) {
-      throw const StreamUnavailableException('Aucun flux audio (explode)');
+      throw const StreamUnavailableException('aucun flux audio (explode)');
     }
-    // Même logique que le chemin direct : AAC/MP4 en priorité.
+    // Même logique que le chemin direct : AAC/MP4 en priorité (lu partout,
+    // y compris sur iOS, et décodé matériellement).
     final mp4 = audio.where((s) => s.container == yte.StreamContainer.mp4);
     final best = (mp4.isNotEmpty ? mp4 : audio)
         .reduce((a, b) => a.bitrate.bitsPerSecond >= b.bitrate.bitsPerSecond ? a : b);
@@ -1953,6 +2038,10 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   final LibraryRepository _library;
 
   final AudioPlayer _player = AudioPlayer(
+    // En-têtes HTTP envoyés NATIVEMENT (ExoPlayer / AVURLAsset) au lieu de
+    // passer par le proxy HTTP local de just_audio : un intermédiaire de
+    // moins entre le lecteur et les serveurs vidéo, donc moins de blocages.
+    useProxyForRequestHeaders: false,
     // Décodage déchargé sur le DSP audio quand l'appareil le supporte.
     androidAudioOffloadPreferences: const AndroidAudioOffloadPreferences(
       audioOffloadMode: kEnableAndroidAudioOffload
@@ -2286,7 +2375,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
       final source = await _buildSource(item);
       if (token != _loadToken) return; // un chargement plus récent a gagné
 
-      await _player.setAudioSource(source, initialPosition: startAt);
+      await _setSourceWithTimeout(source, initialPosition: startAt);
       if (token != _loadToken) return;
 
       if (autoplay) unawaited(_player.play());
@@ -2302,6 +2391,22 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
       await _handleLoadError(item, e, autoplay: autoplay);
     } finally {
       if (token == _loadToken) _loading = false;
+    }
+  }
+
+  /// Délai max pour que le lecteur ouvre le flux. Sans ce garde-fou, un
+  /// serveur qui ne répond pas laisse l'UI en chargement indéfiniment.
+  static const _playerLoadTimeout = Duration(seconds: 20);
+
+  Future<void> _setSourceWithTimeout(AudioSource source, {Duration? initialPosition}) async {
+    try {
+      await _player
+          .setAudioSource(source, initialPosition: initialPosition)
+          .timeout(_playerLoadTimeout);
+    } on TimeoutException {
+      // On libère le chargement bloqué côté natif avant de signaler l'erreur.
+      await _player.stop();
+      throw const StreamUnavailableException('le lecteur n\'a pas pu ouvrir le flux (délai dépassé)');
     }
   }
 
@@ -2357,14 +2462,16 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     // 1er essai raté : URL peut-être expirée, ou cache disque corrompu, ou
     // le serveur refuse le téléchargement complet. On repart de zéro, sans
     // cache disque, une seule fois par piste.
-    if (_retriedWithoutCache.add(item.id)) {
+    // (Inutile si la résolution elle-même a échoué : toutes les stratégies
+    // ont déjà été essayées, on ne fait pas attendre l'utilisateur 2 fois.)
+    if (error is! SourceException && _retriedWithoutCache.add(item.id)) {
       _source.invalidate(item.id);
       await _cache.evict(item.id);
       final token = ++_loadToken;
       try {
         final source = await _buildSource(item, allowDiskCache: false);
         if (token != _loadToken) return;
-        await _player.setAudioSource(source);
+        await _setSourceWithTimeout(source);
         if (token != _loadToken) return;
         if (autoplay) unawaited(_player.play());
         _consecutiveErrors = 0;

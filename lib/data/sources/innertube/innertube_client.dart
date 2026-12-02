@@ -136,6 +136,8 @@ class InnerTubeClient {
     required Map<String, dynamic> body,
     required T Function(String body) parser,
     CancelToken? cancelToken,
+    int maxRetries = _maxRetries,
+    Duration? receiveTimeout,
   }) async {
     final url = StringBuffer('${client.baseUrl}/$endpoint?prettyPrint=false');
     if (client.apiKey != null) url.write('&key=${client.apiKey}');
@@ -148,11 +150,11 @@ class InnerTubeClient {
       },
     };
 
-    final raw = await _withRetry(() => _dio.post<String>(
+    final raw = await _withRetry(maxRetries, () => _dio.post<String>(
           url.toString(),
           data: {'context': context, ...body},
           cancelToken: cancelToken,
-          options: Options(headers: {
+          options: Options(receiveTimeout: receiveTimeout, headers: {
             'User-Agent': client.userAgent,
             'X-Goog-Visitor-Id': ?visitorData,
             if (client.baseUrl.contains('music.youtube.com')) ...{
@@ -187,7 +189,7 @@ class InnerTubeClient {
   /// Réessaie les erreurs transitoires : 2 nouvelles tentatives, backoff
   /// 400 ms puis 800 ms (+ un peu d'aléatoire pour éviter les rafales).
   Future<Response<String>> _withRetry(
-      Future<Response<String>> Function() request) async {
+      int maxRetries, Future<Response<String>> Function() request) async {
     var attempt = 0;
     while (true) {
       try {
@@ -198,7 +200,7 @@ class InnerTubeClient {
             (mapped is ServerException &&
                 (mapped.statusCode == 429 || (mapped.statusCode ?? 0) >= 500));
         if (!retryable ||
-            attempt >= _maxRetries ||
+            attempt >= maxRetries ||
             e.type == DioExceptionType.cancel) {
           throw mapped;
         }
@@ -229,6 +231,33 @@ class InnerTubeClient {
       default:
         // Types ajoutés par les futures versions de Dio (transformTimeout…).
         return NetworkException(e.message ?? e.type.name, e);
+    }
+  }
+
+  /// Vérifie qu'une URL de flux est réellement lisible en téléchargeant
+  /// seulement 2 octets (en-tête Range). YouTube renvoie souvent une URL
+  /// "valide" dans /player qui répond ensuite 403 au lecteur (jeton PoToken
+  /// manquant, client refusé…) : sans ce test, le lecteur reste bloqué en
+  /// chargement. Renvoie le code HTTP, ou null si le réseau a échoué.
+  Future<int?> probe(Uri url, {Map<String, String> headers = const {}}) async {
+    try {
+      final response = await _dio.getUri<ResponseBody>(
+        url,
+        options: Options(
+          headers: {...headers, 'Range': 'bytes=0-1'},
+          responseType: ResponseType.stream,
+          receiveTimeout: const Duration(seconds: 6),
+          followRedirects: true,
+          // On veut lire le code nous-mêmes, sans exception Dio sur 4xx.
+          validateStatus: (_) => true,
+        ),
+      );
+      // On n'a besoin que du code : on ferme le flux tout de suite.
+      await response.data?.stream.listen((_) {}).cancel();
+      return response.statusCode;
+    } on DioException catch (e) {
+      debugPrint('[InnerTube] probe échoué : ${e.type} ${e.message}');
+      return null;
     }
   }
 
