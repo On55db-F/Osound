@@ -8,6 +8,13 @@ Format: `MAJOR.MINOR.PATCH`
 To bump the version: `./tool/version.sh major|minor|patch`.
 Each version merged into `main` produces a `vX.Y.Z` release with the APK.
 
+## [0.1.2] - 2026-12-02
+
+- Playback: fixed the hang right after "stream found". The request shared between the player and the prefetch waited on itself and never completed, so the player never received the stream. This bug was there since the first version and likely caused the endless loading from the start.
+- Playback: safety timeout of 40 s around stream resolution, so loading can no longer wait forever whatever happens inside the source.
+- Diagnostics: new log lines after the stream is found (stream handed to the player, data requested by the player, every player state change, playback requested), so a log shows exactly where playback stops.
+- Tests: regression test for the shared request.
+
 ## [0.1.1] - 2026-12-02
 
 - Playback: Osound now downloads the audio itself, in 512 KB chunks, instead of letting the native player open a single long request that YouTube throttles or cuts (likely cause of the endless loading).

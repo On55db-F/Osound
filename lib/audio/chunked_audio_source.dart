@@ -93,6 +93,8 @@ class ChunkedAudioSource extends StreamAudioSource {
 
   @override
   Future<StreamAudioResponse> request([int? start, int? end]) async {
+    diag.log('Le lecteur demande les données '
+        '(à partir de ${((start ?? 0) / 1024).round()} Ko)');
     try {
       final total = await _totalLength();
       final from = start ?? 0;
