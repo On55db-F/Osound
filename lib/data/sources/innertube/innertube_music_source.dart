@@ -18,6 +18,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart' as yte;
 
+import '../../../core/diagnostics.dart';
 import '../../../core/errors.dart';
 import '../../models/track.dart';
 import '../music_source.dart';
@@ -114,6 +115,10 @@ class InnerTubeMusicSource implements MusicSource {
         .whenComplete(() => _inFlight.remove(trackId));
   }
 
+  /// Stratégies qui ont donné, pour un titre, un flux que le lecteur n'a pas
+  /// réussi à lire : elles passent en dernier à la résolution suivante.
+  final _failedStrategies = <String, Set<String>>{};
+
   /// Essaie plusieurs stratégies dans l'ordre, et VÉRIFIE chaque URL obtenue
   /// (probe de 2 octets) avant de la donner au lecteur. La première URL qui
   /// répond 200/206 gagne.
@@ -128,59 +133,82 @@ class InnerTubeMusicSource implements MusicSource {
   Future<ResolvedStream> _resolveUncached(String trackId) async {
     final failures = <String>[];
 
-    final strategies = <(String, Future<ResolvedStream> Function())>[
+    final all = <(String, Future<ResolvedStream> Function())>[
       ('direct ANDROID_VR', () => _resolveDirect(trackId, InnerTubeClientProfile.androidVr)),
       ('explode ANDROID_VR', () => _resolveWithExplode(trackId, [yte.YoutubeApiClient.androidVr])),
       ('explode défaut', () => _resolveWithExplode(trackId, null)),
       ('explode IOS', () => _resolveWithExplode(trackId, [yte.YoutubeApiClient.ios])),
       ('direct IOS', () => _resolveDirect(trackId, InnerTubeClientProfile.ios)),
     ];
+    // Les stratégies déjà en échec pour ce titre passent en dernier.
+    final failed = _failedStrategies[trackId] ?? const <String>{};
+    final strategies = [
+      ...all.where((s) => !failed.contains(s.$1)),
+      ...all.where((s) => failed.contains(s.$1)),
+    ];
 
     for (final (label, run) in strategies) {
+      final watch = Stopwatch()..start();
+      diag.log('Recherche du flux : $label…');
       try {
         final candidate = await run();
         final verified = await _verify(candidate);
         if (verified != null) {
-          debugPrint('[InnerTube] $trackId résolu via $label');
-          return _remember(trackId, verified);
+          final result = verified.copyWith(strategy: label);
+          diag.log('Flux trouvé via $label en ${watch.elapsedMilliseconds} ms '
+              '(${result.mimeType ?? '?'}, ${_kb(result.contentLength)}, ${hostOf(result.url)})');
+          return _remember(trackId, result);
         }
         failures.add('$label: URL refusée par le serveur');
-      } on NetworkException {
+      } on NetworkException catch (e) {
         // Pas de réseau : inutile d'essayer les autres stratégies.
+        diag.error('$label : réseau indisponible (${e.message})');
         rethrow;
       } catch (e) {
-        failures.add('$label: $e');
+        failures.add('$label: ${_short(e)}');
       }
-      debugPrint('[InnerTube] $trackId : échec ${failures.last}');
+      diag.error('${failures.last} (${watch.elapsedMilliseconds} ms)');
     }
 
     throw StreamUnavailableException(failures.join(' | '));
   }
 
-  /// Teste l'URL sans en-têtes (=> pas de proxy local côté lecteur), puis
-  /// avec le User-Agent du client si le serveur l'exige.
+  static String _kb(int? bytes) =>
+      bytes == null ? 'taille inconnue' : '${(bytes / 1024).round()} Ko';
+
+  static String _short(Object e) {
+    final text = e.toString().split('\n').first;
+    return text.length > 160 ? '${text.substring(0, 160)}…' : text;
+  }
+
+  /// Teste l'URL sans en-têtes, puis avec le User-Agent du client si le
+  /// serveur l'exige. Complète au passage la taille du fichier.
   Future<ResolvedStream?> _verify(ResolvedStream stream) async {
     bool ok(int? code) => code == 200 || code == 206;
 
     final bare = await _client.probe(stream.url);
-    if (ok(bare)) {
+    diag.log('Test de l\'URL : HTTP ${bare.status ?? 'aucune réponse'}');
+    if (ok(bare.status)) {
       return ResolvedStream(
         url: stream.url,
         mimeType: stream.mimeType,
         bitrate: stream.bitrate,
         expiresAt: stream.expiresAt,
+        contentLength: stream.contentLength ?? bare.totalLength,
       );
     }
-    if (bare == null) {
+    if (bare.status == null) {
       // Le probe lui-même a échoué (réseau instable) : on laisse sa chance
       // au lecteur plutôt que de rejeter une URL peut-être valide.
       return stream;
     }
     if (stream.headers.isNotEmpty) {
       final withHeaders = await _client.probe(stream.url, headers: stream.headers);
-      if (ok(withHeaders)) return stream;
+      diag.log('Test avec User-Agent du client : HTTP ${withHeaders.status ?? 'aucune réponse'}');
+      if (ok(withHeaders.status)) {
+        return stream.copyWith(contentLength: stream.contentLength ?? withHeaders.totalLength);
+      }
     }
-    debugPrint('[InnerTube] probe HTTP $bare pour ${stream.url.host}');
     return null;
   }
 
@@ -204,8 +232,10 @@ class InnerTubeMusicSource implements MusicSource {
     if (format == null) {
       throw StreamUnavailableException(result.failureReason ?? 'aucun format');
     }
+    final url = Uri.parse(format.url);
     return ResolvedStream(
-      url: Uri.parse(format.url),
+      url: url,
+      contentLength: int.tryParse(url.queryParameters['clen'] ?? ''),
       headers: {'User-Agent': profile.userAgent},
       mimeType: format.mimeType,
       bitrate: format.bitrate,
@@ -234,6 +264,7 @@ class InnerTubeMusicSource implements MusicSource {
       url: best.url,
       mimeType: best.codec.mimeType,
       bitrate: best.bitrate.bitsPerSecond,
+      contentLength: best.size.totalBytes,
       expiresAt: expire != null
           ? DateTime.fromMillisecondsSinceEpoch(expire * 1000)
           : DateTime.now().add(const Duration(hours: 5)),
@@ -251,7 +282,16 @@ class InnerTubeMusicSource implements MusicSource {
   }
 
   @override
-  void invalidate(String trackId) => _streamCache.remove(trackId);
+  void invalidate(String trackId, {String? failedStrategy}) {
+    _streamCache.remove(trackId);
+    if (failedStrategy != null && failedStrategy.isNotEmpty) {
+      (_failedStrategies[trackId] ??= {}).add(failedStrategy);
+      // Petite borne mémoire.
+      if (_failedStrategies.length > 100) {
+        _failedStrategies.remove(_failedStrategies.keys.first);
+      }
+    }
+  }
 
   @override
   void dispose() {

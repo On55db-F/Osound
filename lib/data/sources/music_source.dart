@@ -20,6 +20,8 @@ class ResolvedStream {
     this.mimeType,
     this.bitrate,
     this.expiresAt,
+    this.contentLength,
+    this.strategy = '',
   });
 
   final Uri url;
@@ -32,6 +34,26 @@ class ResolvedStream {
 
   /// Les URLs signées expirent (≈ 6 h pour YouTube). null = pas d'expiration.
   final DateTime? expiresAt;
+
+  /// Taille totale du fichier audio en octets, si connue (nécessaire pour
+  /// la lecture par morceaux, voir ChunkedAudioSource).
+  final int? contentLength;
+
+  /// Nom de la stratégie qui a trouvé ce flux (diagnostic, et pour l'écarter
+  /// si le lecteur n'arrive finalement pas à le lire).
+  final String strategy;
+
+  ResolvedStream copyWith(
+          {Map<String, String>? headers, int? contentLength, String? strategy}) =>
+      ResolvedStream(
+        url: url,
+        headers: headers ?? this.headers,
+        mimeType: mimeType,
+        bitrate: bitrate,
+        expiresAt: expiresAt,
+        contentLength: contentLength ?? this.contentLength,
+        strategy: strategy ?? this.strategy,
+      );
 
   /// On considère l'URL périmée 5 min avant l'expiration réelle (marge).
   bool get isExpired =>
@@ -54,7 +76,9 @@ abstract interface class MusicSource {
 
   /// Oublie une URL mise en cache (ex. le lecteur a reçu un 403 : l'URL a
   /// expiré ou a été refusée ; la prochaine résolution refera une requête).
-  void invalidate(String trackId);
+  /// Avec [failedStrategy], la prochaine résolution de ce titre essaiera
+  /// d'abord les AUTRES stratégies (celle-ci a donné un flux illisible).
+  void invalidate(String trackId, {String? failedStrategy});
 
   /// Libère les ressources (clients HTTP…).
   void dispose();

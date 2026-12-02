@@ -238,8 +238,10 @@ class InnerTubeClient {
   /// seulement 2 octets (en-tête Range). YouTube renvoie souvent une URL
   /// "valide" dans /player qui répond ensuite 403 au lecteur (jeton PoToken
   /// manquant, client refusé…) : sans ce test, le lecteur reste bloqué en
-  /// chargement. Renvoie le code HTTP, ou null si le réseau a échoué.
-  Future<int?> probe(Uri url, {Map<String, String> headers = const {}}) async {
+  /// chargement. Renvoie le code HTTP (null si le réseau a échoué) et la
+  /// taille totale du fichier lue dans Content-Range (null si absente).
+  Future<({int? status, int? totalLength})> probe(Uri url,
+      {Map<String, String> headers = const {}}) async {
     try {
       final response = await _dio.getUri<ResponseBody>(
         url,
@@ -252,12 +254,15 @@ class InnerTubeClient {
           validateStatus: (_) => true,
         ),
       );
-      // On n'a besoin que du code : on ferme le flux tout de suite.
+      // On n'a besoin que des en-têtes : on ferme le flux tout de suite.
       await response.data?.stream.listen((_) {}).cancel();
-      return response.statusCode;
+      // "Content-Range: bytes 0-1/3456789" -> 3456789
+      final range = response.headers.value('content-range');
+      final total = range == null ? null : int.tryParse(range.split('/').last.trim());
+      return (status: response.statusCode, totalLength: total);
     } on DioException catch (e) {
       debugPrint('[InnerTube] probe échoué : ${e.type} ${e.message}');
-      return null;
+      return (status: null, totalLength: null);
     }
   }
 

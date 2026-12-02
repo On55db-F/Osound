@@ -17,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../providers/player_providers.dart';
 import '../home/home_screen.dart';
 import '../library/library_screen.dart';
+import '../player/diagnostics_sheet.dart';
 import '../player/mini_player.dart';
 import '../search/search_screen.dart';
 
@@ -57,7 +58,14 @@ class _AppShellState extends ConsumerState<AppShell> {
       if (message == null) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+        ..showSnackBar(SnackBar(
+          content: Text(message),
+          duration: const Duration(seconds: 6),
+          action: SnackBarAction(
+            label: 'Détails',
+            onPressed: () => showDiagnosticsSheet(context),
+          ),
+        ));
     });
 
     // Le bouton retour Android dépile d'abord le Navigator de l'onglet.

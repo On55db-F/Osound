@@ -22,6 +22,7 @@ import '../../providers/core_providers.dart';
 import '../../providers/library_providers.dart';
 import '../../providers/player_providers.dart';
 import '../widgets/artwork.dart';
+import 'diagnostics_sheet.dart';
 import 'player_controls.dart';
 import 'queue_sheet.dart';
 
@@ -78,7 +79,7 @@ class NowPlayingScreen extends ConsumerWidget {
                       _AnimatedArtwork(track: track, size: artSize),
                       const Spacer(),
                       _TitleRow(track: track),
-                      const SizedBox(height: 8),
+                      const PlaybackStatusLine(),
                       const SeekBar(),
                       const SizedBox(height: 4),
                       const Padding(
@@ -135,6 +136,8 @@ class _Header extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Row(
       children: [
+        // Même largeur que les 2 boutons de droite : titre bien centré.
+        const SizedBox(width: 48),
         IconButton(
           tooltip: 'Fermer',
           icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 32),
@@ -146,6 +149,11 @@ class _Header extends ConsumerWidget {
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, letterSpacing: 1.5, fontWeight: FontWeight.w700),
           ),
+        ),
+        IconButton(
+          tooltip: 'Diagnostic de lecture',
+          icon: const Icon(Icons.bug_report_outlined),
+          onPressed: () => showDiagnosticsSheet(context),
         ),
         IconButton(
           tooltip: 'File d\'attente',

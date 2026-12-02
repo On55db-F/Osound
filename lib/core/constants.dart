@@ -5,19 +5,17 @@
 /// Nom affiché de l'application.
 const kAppName = 'Osound';
 
-/// Met en cache sur disque les pistes écoutées (relecture sans réseau).
-///
-/// DÉSACTIVÉ pour l'instant : le cache passe par LockCachingAudioSource, qui
-/// télécharge le fichier entier d'un coup via un proxy local. Les serveurs de
-/// YouTube refusent ou brident souvent ce type de requête, ce qui laissait la
-/// lecture bloquée en chargement. Les pistes déjà en cache restent lues.
-/// À réactiver avec un téléchargement par morceaux (Range) en arrière-plan.
-const kEnableAudioDiskCache = false;
+// Cache disque des pistes : retiré pour l'instant (il passait par
+// LockCachingAudioSource, qui télécharge tout le fichier d'un coup et se
+// faisait bloquer par YouTube). Les pistes déjà en cache restent lues. À
+// refaire au-dessus de ChunkedAudioSource (lib/audio/chunked_audio_source.dart).
 
 /// Décodage audio déchargé sur le DSP (Android). Gros gain de batterie écran
 /// éteint, mais certains appareils annoncent à tort le supporter (coupures,
-/// position figée). Mettre à false si des utilisateurs signalent ces bugs.
-const kEnableAndroidAudioOffload = true;
+/// position figée, lecteur qui ne démarre jamais).
+/// DÉSACTIVÉ tant que la lecture n'est pas validée sur appareil : on écarte
+/// cette cause possible du chargement infini. À réactiver ensuite.
+const kEnableAndroidAudioOffload = false;
 
 /// Délai de "debounce" de la recherche : on n'interroge le réseau que quand
 /// l'utilisateur a fini de taper (moins de requêtes = moins de radio).

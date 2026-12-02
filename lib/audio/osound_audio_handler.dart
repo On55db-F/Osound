@@ -28,11 +28,13 @@ import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../core/constants.dart';
+import '../core/diagnostics.dart';
 import '../core/errors.dart';
 import '../data/cache/audio_cache.dart';
 import '../data/models/track.dart';
 import '../data/repositories/library_repository.dart';
 import '../data/sources/music_source.dart';
+import 'chunked_audio_source.dart';
 
 class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   OsoundAudioHandler({
@@ -96,9 +98,6 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
 
   int _consecutiveErrors = 0;
   static const _maxConsecutiveErrors = 3;
-
-  /// Pistes pour lesquelles on a déjà retenté sans cache disque.
-  final _retriedWithoutCache = <String>{};
 
   final _subscriptions = <StreamSubscription<dynamic>>[];
   final _errorController = StreamController<String>.broadcast();
@@ -203,6 +202,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   @override
   Future<void> stop() async {
     _loadToken++;
+    _stallWatchdog?.cancel();
     await _player.stop();
     await super.stop(); // diffuse "idle" : audio_service quitte le 1er plan
   }
@@ -363,8 +363,33 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   // ---------------------------------------------------------------------------
   // Chargement d'une piste
   // ---------------------------------------------------------------------------
+  //
+  // Jusqu'à 3 essais par titre, chacun avec une stratégie différente :
+  //  1. flux trouvé par la 1re stratégie, téléchargé par Osound (morceaux) ;
+  //  2. idem avec une autre stratégie (la précédente passe en dernier) ;
+  //  3. une autre stratégie encore, mais lue directement par le lecteur natif
+  //     (au cas où le téléchargement par morceaux serait en cause).
+  // Chaque étape est notée dans le diagnostic (écran "En lecture").
 
-  Future<void> _loadCurrent({required bool autoplay, Duration? startAt}) async {
+  static const _maxAttemptsPerTrack = 3;
+
+  /// Jeton du chargement dont l'échec a déjà été traité (évite qu'une même
+  /// erreur, remontée à la fois par le lecteur et par le téléchargement, ne
+  /// déclenche deux nouveaux essais).
+  int _handledFailureToken = -1;
+
+  /// Flux en cours de lecture (pour savoir quelle stratégie écarter s'il
+  /// échoue).
+  ResolvedStream? _currentStream;
+  ChunkedAudioSource? _currentChunked;
+
+  Timer? _stallWatchdog;
+
+  Future<void> _loadCurrent({
+    required bool autoplay,
+    Duration? startAt,
+    int attempt = 1,
+  }) async {
     final index = _currentIndex;
     final items = queue.value;
     if (index == null || index >= items.length) return;
@@ -373,6 +398,15 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     final item = items[index];
     mediaItem.add(item);
     _loading = true;
+    _stallWatchdog?.cancel();
+    _currentStream = null;
+    _currentChunked = null;
+
+    if (attempt == 1) {
+      diag.startTrack(item.id, item.title);
+    } else {
+      diag.log('Nouvel essai $attempt/$_maxAttemptsPerTrack');
+    }
 
     // Affiche immédiatement "chargement" (spinner UI + OS).
     playbackState.add(playbackState.value.copyWith(
@@ -382,15 +416,21 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     ));
 
     try {
-      final source = await _buildSource(item);
+      final source = await _buildSource(item, token: token, attempt: attempt);
       if (token != _loadToken) return; // un chargement plus récent a gagné
 
+      diag.log('Ouverture du flux par le lecteur…');
+      final watch = Stopwatch()..start();
       await _setSourceWithTimeout(source, initialPosition: startAt);
       if (token != _loadToken) return;
+      diag.log('Lecteur prêt en ${watch.elapsedMilliseconds} ms '
+          '(durée ${_player.duration?.inSeconds ?? '?'} s)');
 
       if (autoplay) unawaited(_player.play());
+      _startStallWatchdog(token, item, autoplay: autoplay, attempt: attempt);
 
-      _consecutiveErrors = 0;
+      // NB : _consecutiveErrors n'est remis à zéro que quand le son sort
+      // vraiment (voir _startStallWatchdog), pas dès que le lecteur est "prêt".
       unawaited(_library.addRecent(Track.fromMediaItem(item)));
       _prefetchNext();
     } on PlayerInterruptedException {
@@ -398,7 +438,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     } catch (e, st) {
       if (token != _loadToken) return;
       debugPrint('[AudioHandler] échec de chargement ${item.id}: $e\n$st');
-      await _handleLoadError(item, e, autoplay: autoplay);
+      await _handleLoadError(item, e, token: token, autoplay: autoplay, attempt: attempt);
     } finally {
       if (token == _loadToken) _loading = false;
     }
@@ -416,45 +456,93 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     } on TimeoutException {
       // On libère le chargement bloqué côté natif avant de signaler l'erreur.
       await _player.stop();
-      throw const StreamUnavailableException('le lecteur n\'a pas pu ouvrir le flux (délai dépassé)');
+      throw StreamUnavailableException(
+          'le lecteur n\'a pas pu ouvrir le flux en ${_playerLoadTimeout.inSeconds} s');
     }
   }
 
-  /// Fichier local si disponible, sinon flux réseau (mis en cache au passage).
-  Future<AudioSource> _buildSource(MediaItem item, {bool allowDiskCache = true}) async {
+  /// Après le démarrage : si le lecteur reste en chargement/mise en tampon
+  /// sans que rien n'avance pendant [_stallTimeout], on considère le flux
+  /// comme bloqué et on passe à l'essai suivant (au lieu d'un spinner infini).
+  static const _stallTimeout = Duration(seconds: 15);
+
+  void _startStallWatchdog(int token, MediaItem item,
+      {required bool autoplay, required int attempt}) {
+    _stallWatchdog?.cancel();
+    var lastProgress = DateTime.now();
+    var lastBuffered = _player.bufferedPosition;
+    var lastBytes = _currentChunked?.bytesReceived ?? 0;
+    var reportedPlaying = false;
+
+    _stallWatchdog = Timer.periodic(const Duration(seconds: 3), (timer) {
+      if (token != _loadToken) return timer.cancel();
+      final state = _player.processingState;
+      final buffered = _player.bufferedPosition;
+      final bytes = _currentChunked?.bytesReceived ?? 0;
+
+      if (state == ProcessingState.ready &&
+          (_player.playing || !autoplay) &&
+          !reportedPlaying) {
+        reportedPlaying = true;
+        _consecutiveErrors = 0;
+        diag.log(autoplay ? 'Lecture en cours ✓' : 'Prêt à lire ✓');
+      }
+      final waiting = state == ProcessingState.loading || state == ProcessingState.buffering;
+      if (!waiting || buffered > lastBuffered || bytes > lastBytes) {
+        lastProgress = DateTime.now();
+        lastBuffered = buffered;
+        lastBytes = bytes;
+        // Une fois la lecture bien lancée, plus besoin de surveiller.
+        if (reportedPlaying && buffered >= const Duration(seconds: 30)) timer.cancel();
+        return;
+      }
+      if (DateTime.now().difference(lastProgress) >= _stallTimeout) {
+        timer.cancel();
+        diag.error('Bloqué en ${state.name} depuis ${_stallTimeout.inSeconds} s '
+            '(tampon ${buffered.inSeconds} s, ${(bytes / 1024).round()} Ko reçus)');
+        unawaited(_player.stop());
+        unawaited(_handleLoadError(
+          item,
+          const StreamUnavailableException('le flux ne délivre plus de données'),
+          token: token,
+          autoplay: autoplay,
+          attempt: attempt,
+        ));
+      }
+    });
+  }
+
+  /// Fichier local si disponible, sinon flux réseau.
+  Future<AudioSource> _buildSource(MediaItem item,
+      {required int token, required int attempt}) async {
     final local = _cache.cachedFile(item.id);
-    if (local != null) {
+    if (local != null && attempt == 1) {
+      diag.log('Lecture depuis le cache disque');
       return AudioSource.file(local.path, tag: item);
     }
 
     final stream = await _source.resolveStream(item.id);
+    _currentStream = stream;
 
-    if (kEnableAudioDiskCache && allowDiskCache) {
-      // Télécharge le fichier pendant la lecture et le garde sur disque.
-      // NB : passe par un petit proxy HTTP local (127.0.0.1), d'où la config
-      // "cleartext localhost" côté Android et iOS.
-      // LockCachingAudioSource est marqué "expérimental" par just_audio mais
-      // stable en pratique ; en cas d'échec on retombe sur AudioSource.uri
-      // (voir _handleLoadError).
-      // ignore: experimental_member_use
-      final source = LockCachingAudioSource(
-        stream.url,
-        headers: stream.headers,
-        cacheFile: _cache.fileFor(item.id, mimeType: stream.mimeType),
-        tag: item,
-      );
-      // Quand le fichier est complet, on applique la limite de taille.
-      late final StreamSubscription<double> sub;
-      sub = source.downloadProgressStream.listen((p) {
-        if (p >= 1.0) {
-          sub.cancel();
-          unawaited(_cache.trim());
-        }
-      }, onError: (_) => sub.cancel());
-      return source;
+    // Dernier essai : lecture directe par le lecteur natif.
+    if (attempt >= _maxAttemptsPerTrack) {
+      diag.log('Mode : lecture directe par le lecteur natif');
+      return AudioSource.uri(stream.url, headers: stream.headers, tag: item);
     }
 
-    return AudioSource.uri(stream.url, headers: stream.headers, tag: item);
+    diag.log('Mode : téléchargement par morceaux (Osound)');
+    final source = ChunkedAudioSource(
+      stream,
+      tag: item,
+      onFatalError: (error) {
+        if (token != _loadToken) return;
+        unawaited(_player.stop());
+        unawaited(_handleLoadError(item, error,
+            token: token, autoplay: true, attempt: attempt));
+      },
+    );
+    _currentChunked = source;
+    return source;
   }
 
   /// Résout en avance l'URL de la piste suivante (1 petite requête) pour que
@@ -468,32 +556,23 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   Future<void> _handleLoadError(MediaItem item, Object error,
-      {required bool autoplay}) async {
-    // 1er essai raté : URL peut-être expirée, ou cache disque corrompu, ou
-    // le serveur refuse le téléchargement complet. On repart de zéro, sans
-    // cache disque, une seule fois par piste.
+      {required int token, required bool autoplay, required int attempt}) async {
+    if (token != _loadToken || _handledFailureToken == token) return;
+    _handledFailureToken = token;
+    _stallWatchdog?.cancel();
+    diag.error('Échec : ${_describe(error)}');
+
+    // Flux trouvé mais illisible : on écarte cette stratégie et on réessaie.
     // (Inutile si la résolution elle-même a échoué : toutes les stratégies
-    // ont déjà été essayées, on ne fait pas attendre l'utilisateur 2 fois.)
-    if (error is! SourceException && _retriedWithoutCache.add(item.id)) {
-      _source.invalidate(item.id);
+    // ont déjà été essayées, ou le réseau est coupé.)
+    final stream = _currentStream;
+    final resolutionFailed = stream == null && error is SourceException;
+    if (!resolutionFailed && attempt < _maxAttemptsPerTrack) {
+      _source.invalidate(item.id, failedStrategy: stream?.strategy);
       await _cache.evict(item.id);
-      final token = ++_loadToken;
-      try {
-        final source = await _buildSource(item, allowDiskCache: false);
-        if (token != _loadToken) return;
-        await _setSourceWithTimeout(source);
-        if (token != _loadToken) return;
-        if (autoplay) unawaited(_player.play());
-        _consecutiveErrors = 0;
-        return;
-      } on PlayerInterruptedException {
-        return;
-      } catch (e) {
-        if (token != _loadToken) return;
-        error = e;
-      } finally {
-        if (token == _loadToken) _loading = false;
-      }
+      if (token != _loadToken) return;
+      await _loadCurrent(autoplay: autoplay, attempt: attempt + 1);
+      return;
     }
 
     _consecutiveErrors++;
@@ -504,6 +583,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     final next = _peekNext();
     if (_consecutiveErrors >= _maxConsecutiveErrors || next == null) {
       _loading = false;
+      diag.error('Arrêt : ${_consecutiveErrors >= _maxConsecutiveErrors ? '$_consecutiveErrors titres en échec d\'affilée' : 'fin de la file'}');
       playbackState.add(playbackState.value.copyWith(
         processingState: AudioProcessingState.error,
         playing: false,
@@ -511,15 +591,23 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
       ));
       return;
     }
+    diag.log('Passage au titre suivant');
     _orderPos = next.$1;
     _currentIndex = next.$2;
     await _loadCurrent(autoplay: autoplay);
+  }
+
+  static String _describe(Object error) {
+    final text = error is SourceException ? error.message : error.toString();
+    final line = text.split('\n').first;
+    return line.length > 300 ? '${line.substring(0, 300)}…' : line;
   }
 
   /// Erreur pendant la lecture (ex. 403 quand une URL expire en cours de
   /// route après une longue pause) : on recharge à la même position.
   void _onPlaybackError(Object error, StackTrace st) {
     debugPrint('[AudioHandler] erreur de lecture : $error');
+    diag.error('Erreur du lecteur : ${_describe(error)}');
     if (_loading) return; // déjà pris en charge par _loadCurrent
     final item = mediaItem.value;
     if (item == null) return;
@@ -629,6 +717,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   Future<void> onNotificationDeleted() => stop();
 
   Future<void> dispose() async {
+    _stallWatchdog?.cancel();
     for (final s in _subscriptions) {
       await s.cancel();
     }
