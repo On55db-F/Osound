@@ -101,7 +101,7 @@ Because of where the music comes from (see above), Google Play and the App Store
 
 ## Contributing
 
-Developers, bug reports and ideas are welcome. Build instructions, architecture and project rules are in [CONTRIBUTING.md](CONTRIBUTING.md). Version history is in [CHANGELOG.md](CHANGELOG.md).
+Developers, bug reports and ideas are welcome. Build instructions, architecture and project rules are in [CONTRIBUTING.md](CONTRIBUTING.md). Version history is in [CHANGELOG.md](CHANGELOG.md), and what comes next in [ROADMAP.md](ROADMAP.md).
 
 ## License
 
