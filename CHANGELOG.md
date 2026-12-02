@@ -8,6 +8,13 @@ Format: `MAJOR.MINOR.PATCH`
 To bump the version: `./tool/version.sh major|minor|patch`.
 Each version merged into `main` produces a `vX.Y.Z` release with the APK.
 
+## [0.1.3] - 2026-12-02
+
+- Playback: fixed the app closing (or "app not responding") as soon as playback started. The release build stripped the notification icon, which is only referenced by name from Dart, so Android rejected the playback notification and killed the app. `res/raw/keep.xml` now keeps it.
+- Diagnostics: the 🐞 log is also written to a small file in the app's private storage, so it survives a crash and is shown again on the next launch.
+- Diagnostics: on the next launch, the log shows why Android stopped the app last time (crash with its stack trace, and on Android 11+ the system's reason, with the thread dump for an "app not responding").
+- Diagnostics: uncaught Dart errors are recorded in the log.
+
 ## [0.1.2] - 2026-12-02
 
 - Playback: fixed the hang right after "stream found". The request shared between the player and the prefetch waited on itself and never completed, so the player never received the stream. This bug was there since the first version and likely caused the endless loading from the start.

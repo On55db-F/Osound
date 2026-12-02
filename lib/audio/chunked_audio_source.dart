@@ -97,7 +97,9 @@ class ChunkedAudioSource extends StreamAudioSource {
         '(à partir de ${((start ?? 0) / 1024).round()} Ko)');
     try {
       final total = await _totalLength();
-      final from = start ?? 0;
+      // The player may probe past the end: clamp both bounds into the file
+      // (num.clamp throws if lower > upper).
+      final from = (start ?? 0).clamp(0, total);
       final to = (end ?? total).clamp(from, total); // exclusive
       return StreamAudioResponse(
         sourceLength: total,
