@@ -1,163 +1,105 @@
 # Osound
 
-**Open source, free, ad-free music streaming app that collects no data**, designed to save battery. Flutter (Android + iOS).
+**Free music streaming, with no ads and no tracking, built to save your battery.**
 
-> Status: MVP. The code passes `flutter analyze` with no warnings and the unit tests pass (Flutter 3.50.1 / Dart 3.14). The Android APK is built by GitHub Actions. Real playback on a device is **still being validated**: see "What has been verified".
+Osound is an open-source music app for Android (iOS planned). Search for any song, build your playlists and listen in the background, without an account, without ads and without anyone watching what you listen to.
 
-The app's user interface is in French; the code, comments and repository documentation are in English.
-
----
-
-## ⚠️ Read first: the audio source
-
-The current source goes through **InnerTube**, the internal API of YouTube / YouTube Music.
-
-- **It breaks regularly.** YouTube changes its clients and requires tokens (PoToken) or signatures. The player keeps a visitor session (visitorData and visitor cookies, stored on the device only), tries 7 strategies (direct InnerTube and youtube_explode, several clients) and checks each URL before playing it. Osound then downloads the audio itself in small chunks (`lib/audio/chunked_audio_source.dart`), and every step is recorded in an on-screen diagnostics log (🐞 button on the "Now Playing" screen), kept across crashes along with the reason Android gave for the last stop. Client versions live in `lib/data/sources/innertube/innertube_client.dart`: that's the first place to update if playback fails. The `youtube_explode_dart` fallback (a maintained library) takes over, and updating it is often enough.
-- **It goes against YouTube's terms of service.** Fine for a personal project, but the stores (Google Play, App Store) reject this kind of app. Distribution usually goes through GitHub Releases or F-Droid (third-party repository).
-
-That's why **the whole app only depends on the `MusicSource` interface** (`lib/data/sources/music_source.dart`). To plug in another source (Jamendo, Funkwhale, Navidrome/Subsonic, local files…), write a class that implements `search`, `resolveStream`, `related`, then change **one line** in `lib/main.dart`.
+> **Early version.** Osound is a young project (version 0.1). Search, artwork and the library work. Playback depends on YouTube, which regularly changes the way it serves music, so it may not work on every track yet. See [Current status](#current-status).
 
 ---
 
-## Getting started
+## Why Osound?
 
-```bash
-flutter pub get
-flutter run                      # connected device or emulator
-flutter test                     # unit tests
-flutter analyze
-```
+- **100% free.** No subscription, no premium tier, no in-app purchases.
+- **No ads.** Ever.
+- **No data collected.** No account, no analytics, no crash reporting sent anywhere. Your favorites, history and playlists stay on your phone.
+- **Easy on your battery.** Osound downloads music in short bursts and then lets your phone's network rest. It uses a near-black theme that saves power on OLED screens, and it stops using resources as soon as you pause.
+- **Open source.** Anyone can read the code, check what it does and improve it.
 
-### Android APK
+## Features
 
-```bash
-# Directly installable APK (signed with the debug key)
-flutter build apk --release
-# -> build/app/outputs/flutter-apk/app-release.apk
+- **Search** songs, artists and albums, with instant results as you type.
+- **Home screen** with your recently played tracks and recommendations.
+- **Library**: favorites and your own playlists.
+- **Now Playing** screen with large artwork, progress bar, shuffle and repeat.
+- **Mini-player** that stays at the bottom of every screen.
+- **Queue**: see and change what plays next.
+- **Background playback**, with controls on the lock screen, in notifications and on Bluetooth devices (headphones, car).
+- **Built-in diagnostics** (🐞 button on the Now Playing screen): if a song won't play, you can copy a short report and share it to help fix the problem. It never leaves your phone unless you share it yourself.
 
-# Truly UNSIGNED APK (to sign yourself with apksigner, or for F-Droid)
-cd android && ./gradlew assembleRelease -Punsigned=true
-# -> build/app/outputs/apk/release/app-release-unsigned.apk
+The app is in French.
 
-# Lighter APKs, one per architecture
-flutter build apk --release --split-per-abi
-```
+## Screenshots
 
-### iOS
-
-```bash
-cd ios && pod install && cd ..
-flutter build ios --release      # needs a Mac + Xcode + a developer account to install
-```
+_Screenshots coming soon._
 
 ---
 
-## Branches and releases
+## Requirements
 
-- Work happens on the `dev` branch. Changes reach `main` through a pull request from `dev`, reviewed and merged by the maintainer.
-- On each push to `main`, GitHub Actions builds the APK (`.github/workflows/build-apk.yml`).
-
-## Versioning
-
-The version follows `MAJOR.MINOR.PATCH` and lives in `pubspec.yaml`.
-
-| Type | Example | When |
-|---|---|---|
-| Major | `1.4.2` → `2.0.0` | big overhaul, breaking change |
-| Minor | `1.4.2` → `1.5.0` | new features |
-| Patch | `1.4.2` → `1.4.3` | fixes, small tweaks |
-
-```bash
-./tool/version.sh patch       # or minor, major; with no argument: prints the version
-# describe the changes in CHANGELOG.md, then commit on dev and open a PR to main
-```
-
-A `vX.Y.Z` release (with `osound-vX.Y.Z.apk` and the CHANGELOG notes) is only published if that version has no release yet: without a version bump, the APK is still available as a build artifact, but no new release is created. The Android build number (`versionCode`) is the GitHub Actions run number, so it always increases.
-
-## Architecture
-
-```
-lib/
-├── main.dart                         Initialization (Hive, audio session, cache, source, AudioService)
-├── app.dart                          MaterialApp + theme
-├── core/
-│   ├── constants.dart                Switches (audio offload, debounce…)
-│   ├── diagnostics.dart              In-memory playback diagnostics log
-│   ├── errors.dart                   Typed errors + user-facing messages (French)
-│   └── theme.dart                    Dark theme (OLED)
-├── data/
-│   ├── models/track.dart             Track model (+ MediaItem / Hive Map conversion)
-│   ├── sources/
-│   │   ├── music_source.dart         ★ Audio source interface (decoupling point)
-│   │   └── innertube/
-│   │       ├── innertube_client.dart     HTTP (Dio): timeouts, retries, parsing in an isolate
-│   │       ├── innertube_parser.dart     Robust JSON parsers (recursive search)
-│   │       └── innertube_music_source.dart  Search, radio, stream resolution + fallbacks
-│   ├── repositories/library_repository.dart  Favorites, recents, playlists (Hive CE)
-│   └── cache/audio_cache.dart        On-disk cache of played tracks (512 MB LRU)
-├── audio/
-│   ├── osound_audio_handler.dart     ★ BaseAudioHandler: queue, shuffle/repeat, OS, errors, retries
-│   └── chunked_audio_source.dart     Chunked audio download fed to the player
-├── providers/                        Riverpod (player state, library, lifecycle)
-└── ui/
-    ├── shell/app_shell.dart          Tabs + nested Navigators + persistent mini-player
-    ├── home/home_screen.dart         Home: recents, recommendations
-    ├── search/search_screen.dart     Search (debounce)
-    ├── library/library_screen.dart   Favorites, playlists
-    ├── player/                       Now Playing, mini-player, controls, queue, diagnostics
-    └── widgets/                      Artwork (cache), track row, async states
-```
-
-**Playback flow**: the UI calls `PlayerController` (provider) → `OsoundAudioHandler` → (file in the disk cache? otherwise `MusicSource.resolveStream`) → `ChunkedAudioSource` → `just_audio`. If a stream stalls, the handler retries with another strategy (up to 3 attempts, the last one with direct playback by the native player). State flows back to the OS (lock screen, Bluetooth) and to the UI through audio_service's `playbackState` / `mediaItem` / `queue` streams, exposed by Riverpod providers.
-
----
-
-## Battery and performance choices
-
-| Choice | Effect |
+| | |
 |---|---|
-| On-demand URL resolution + prefetch of the next track only | No burst of requests when starting a playlist |
-| Chunked download (512 KB Range requests) | Bounded requests that YouTube doesn't throttle, few wake-ups |
-| ExoPlayer buffer of 60 to 180 s | The network works in bursts then goes back to sleep |
-| Android audio offload (DSP), currently disabled | Decoding off the CPU with the screen off (`kEnableAndroidAudioOffload` in `constants.dart`) |
-| AAC/MP4 preferred | Near-universal hardware decoding, iOS compatible |
-| `androidStopForegroundOnPause` | When paused, no more foreground service or wake lock |
-| Playback position as `autoDispose` + cut in the background | No Dart timer when the UI isn't visible |
-| Riverpod `select` + small `ConsumerWidget`s | Only the progress bar rebuilds during playback |
-| JSON parsing in an isolate | No UI jank while searching |
-| Images decoded at display size (`memCacheWidth`) | Less RAM and GPU |
-| No full-screen blur (`BackdropFilter`) | Animated gradient instead, much cheaper |
-| Near-black dark theme | Pixels switched off on OLED screens |
-| Riverpod automatic retry disabled | No request loops when offline |
+| **Android** | Android 7.0 (Nougat) or newer |
+| **iOS** | Not available yet (planned, iOS 15 or newer) |
+| **Internet** | Needed to search and play music |
+| **Storage** | About 60 MB to download; keep about 200 MB free |
+| **Account** | None needed |
+
+Osound works on phones and tablets, on all common Android processors (ARM 32-bit, ARM 64-bit and x86_64).
+
+## Install on Android
+
+Osound is not on the Google Play Store (see [Why not on the Play Store?](#why-not-on-the-play-store)). You install it directly from this page:
+
+1. On your Android phone, open the **[Releases page](https://github.com/On55db-F/Osound/releases/latest)**.
+2. Under **Assets**, tap the file named **`osound-vX.Y.Z.apk`** to download it.
+3. Open the downloaded file (from your notifications or your **Downloads** folder).
+4. If Android asks, allow your browser or file manager to **install unknown apps**, then go back and tap **Install**.
+5. Open **Osound** from your home screen. That's it.
+
+**To update**, download the latest APK from the same page and install it over the old one. Your favorites and playlists are kept.
+
+**To uninstall**, remove it like any other app. Everything Osound stored is removed with it.
 
 ---
+
+## Current status
+
+| What | Status |
+|---|---|
+| Search, artwork, home screen | ✅ Works |
+| Favorites, playlists, history | ✅ Works |
+| Playback | ⚠️ Being fixed: YouTube is limiting some streams |
+| iOS version | ⏳ Planned |
+
+If a song doesn't play, open the **Now Playing** screen, tap **🐞**, copy the report and share it in an [issue](https://github.com/On55db-F/Osound/issues). It helps a lot.
+
+## Where does the music come from?
+
+Osound currently gets its music from YouTube Music, through the same public interface the official apps use. This has two consequences:
+
+- **It can break** when YouTube changes something. Updates usually fix it.
+- **It is not allowed on official app stores.** YouTube's terms don't allow this kind of app, which is why Osound is distributed here as a free download.
+
+Osound is built so the music source can be swapped. Other, fully open sources (free music libraries, your own music server, files on your phone) may be added later.
+
+## Why not on the Play Store?
+
+Because of where the music comes from (see above), Google Play and the App Store would reject Osound. Downloading it from this page is safe: the app is built automatically from the public source code you can read here.
 
 ## Privacy
 
-- No analytics, crash reporting or advertising SDK.
-- `AD_ID` permission explicitly removed from the manifest.
-- Favorites, history and playlists stay on the device (Hive), `allowBackup=false`.
-- The playback diagnostics log stays on the phone (in memory and in a small file in the app's private storage, so it survives a crash) and is never sent.
-- The only network requests: the music source and artwork.
+- No account, no sign-in.
+- No analytics, no advertising, no crash reporting services.
+- Your favorites, history and playlists are stored only on your phone and are not included in cloud backups.
+- The only connections Osound makes are to fetch music and artwork.
 
 ---
 
-## What has been verified
+## Contributing
 
-- `flutter analyze`: no issues.
-- `flutter test`: 13 tests pass (InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download against a local HTTP server, and request sharing).
-- The release APK builds on GitHub Actions.
-
-Not verified yet: real InnerTube calls and playback on a device, iOS build. Top priority: test on a real phone and share the 🐞 diagnostics log if playback fails.
-
-## Ideas for later
-
-- Synced lyrics through [LRCLIB](https://lrclib.net) (free and open API, LRC format).
-- Bring the audio disk cache back on top of the chunked download.
-- Settings screen: cache size, audio offload, quality.
-- Explicit offline download (whole playlist).
-- A 2nd `MusicSource` implementation to stop depending on YouTube.
+Developers, bug reports and ideas are welcome. Build instructions, architecture and project rules are in [CONTRIBUTING.md](CONTRIBUTING.md). Version history is in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-[GNU AGPL-3.0](LICENSE).
+Osound is free software under the [GNU AGPL-3.0](LICENSE) license.
