@@ -12,6 +12,8 @@
 //  6. ProviderScope with the injected singletons.
 // =============================================================================
 
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/services.dart';
@@ -21,6 +23,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'audio/osound_audio_handler.dart';
+import 'core/diagnostics.dart';
 import 'data/cache/audio_cache.dart';
 import 'data/repositories/library_repository.dart';
 import 'data/sources/innertube/innertube_music_source.dart';
@@ -29,6 +32,19 @@ import 'providers/core_providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // 0. Diagnostics first: previous run's log + why the app stopped last
+  //    time, and every uncaught Dart error goes to the log from now on.
+  await diag.init();
+  FlutterError.onError = (details) {
+    diag.error('Erreur Flutter : ${details.exceptionAsString()}');
+    FlutterError.presentError(details);
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    diag.error('Erreur non gérée : $error');
+    diag.log('   ${stack.toString().split('\n').take(6).join(' | ')}', error: true);
+    return true; // handled: don't kill the app over a stray async error
+  };
 
   // Portrait only (the player layout is designed for portrait).
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
@@ -54,6 +70,8 @@ Future<void> main() async {
       androidNotificationChannelId: 'org.osound.osound.channel.audio',
       androidNotificationChannelName: 'Lecture audio',
       androidNotificationChannelDescription: 'Contrôles de lecture Osound',
+      // Referenced by name only: kept in release builds by
+      // android/app/src/main/res/raw/keep.xml (otherwise stripped => crash).
       androidNotificationIcon: 'drawable/ic_stat_osound',
       // Notification can't be swiped away during playback…
       androidNotificationOngoing: true,

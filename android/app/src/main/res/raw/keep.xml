@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Resources the release build must keep.
+
+  The playback notification icon is only referenced by NAME from Dart
+  (androidNotificationIcon: 'drawable/ic_stat_osound' in lib/main.dart), so
+  the resource shrinker (isShrinkResources = true) cannot see it and strips
+  it. audio_service then posts a notification without a valid small icon, and
+  Android kills the app as soon as playback starts (v0.1.2 bug).
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_osound" />
