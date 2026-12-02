@@ -15,6 +15,7 @@ files=(
   tool/version.sh
   android/app/src/main/AndroidManifest.xml
   android/app/src/main/res/xml/network_security_config.xml
+  android/app/src/main/res/raw/keep.xml
   android/app/src/main/kotlin/org/osound/osound/MainActivity.kt
   android/app/build.gradle.kts
   ios/Runner/Info.plist
