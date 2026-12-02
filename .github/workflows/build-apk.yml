@@ -22,7 +22,7 @@ jobs:
           mv repo_tmp/* .
           rmdir repo_tmp
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
