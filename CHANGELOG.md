@@ -8,6 +8,22 @@ Format: `MAJOR.MINOR.PATCH`
 To bump the version: `./tool/version.sh major|minor|patch`.
 Each version merged into `main` produces a `vX.Y.Z` release with the APK.
 
+## [0.2.0] - 2026-12-02
+
+- Playback: audio can now come from an Invidious or Piped server, open-source YouTube front-ends that handle YouTube's protections on their side. Search, radios, artwork and metadata still come from InnerTube. These servers are tried first, then the direct YouTube strategies.
+- New Settings screen (gear icon on the home screen), "Source audio":
+  - **Automatique** (default): public instances from the official lists (api.invidious.io for Invidious, the TeamPiped documentation for Piped), fetched dynamically, kept for 24 h, never hardcoded. Up to 3 instances are tried per track; the last one that worked goes first, the ones that failed go last.
+  - **Mon serveur**: an Invidious address or a Piped API address typed by the user (for example a self-hosted one), with a test button that detects the server type.
+  - **Désactivé**: YouTube directly only, as before.
+- Stream resolution timeout raised to 50 s (55 s in the player) to leave time for the servers.
+- Tests: parsers for both instance lists and both stream APIs, server address normalization.
+
+## [0.1.6] - 2026-12-02
+
+- Playback: removed the youtube_explode TV and ANDROID_MUSIC strategies added in 0.1.5. With youtube_explode 3.1.0 the TV client returns URLs with no host and ANDROID_MUSIC is refused, so they only added 3 to 4 s per track. Direct IOS now runs before the slower explode IOS.
+- Playback: no more session reset after a "not a bot" answer. The device log showed a fresh visitorData gets the same answer, so the reset only added a request per track. The visitor session is kept for 7 days.
+- Playback: when every strategy is blocked by YouTube's anti-bot protections, the on-screen message now says so first.
+
 ## [0.1.5] - 2026-12-02
 
 - Playback: InnerTube requests now carry a proper visitor session. On the first request the app asks YouTube for a `visitorData` (`visitor_id` endpoint), stores it on the device for up to 7 days and sends it back in `context.client.visitorData` and `X-Goog-Visitor-Id`, like the official apps. YouTube's visitor cookies are kept in memory and sent back too.

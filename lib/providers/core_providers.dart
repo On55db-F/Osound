@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../audio/osound_audio_handler.dart';
 import '../data/cache/audio_cache.dart';
 import '../data/repositories/library_repository.dart';
+import '../data/settings/app_settings.dart';
 import '../data/sources/music_source.dart';
 
 /// The active music source. To switch provider (Jamendo, Subsonic, local
@@ -30,4 +31,8 @@ final libraryRepositoryProvider = Provider<LibraryRepository>(
 
 final audioCacheProvider = Provider<AudioCache>(
   (ref) => throw UnimplementedError('audioCacheProvider must be overridden'),
+);
+
+final appSettingsProvider = Provider<AppSettings>(
+  (ref) => throw UnimplementedError('appSettingsProvider must be overridden'),
 );

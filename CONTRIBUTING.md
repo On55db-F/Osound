@@ -8,7 +8,7 @@ The app's user interface is in French; the code, comments and repository documen
 
 The current source goes through **InnerTube**, the internal API of YouTube / YouTube Music.
 
-- **It breaks regularly.** YouTube changes its clients and requires tokens (PoToken) or signatures. The player keeps a visitor session (visitorData and visitor cookies, stored on the device only), tries 7 strategies (direct InnerTube and youtube_explode, several clients) and checks each URL before playing it. Osound then downloads the audio itself in small chunks (`lib/audio/chunked_audio_source.dart`), and every step is recorded in an on-screen diagnostics log (🐞 button on the "Now Playing" screen), kept across crashes along with the reason Android gave for the last stop. Client versions live in `lib/data/sources/innertube/innertube_client.dart`: that's the first place to update if playback fails. The `youtube_explode_dart` fallback (a maintained library) takes over, and updating it is often enough.
+- **It breaks regularly.** YouTube changes its clients and requires tokens (PoToken) or signatures. The player keeps a visitor session (visitorData and visitor cookies, stored on the device only), first asks an Invidious/Piped server for the audio (public instances from their official lists, or the user's own server: Settings screen, `lib/data/sources/stream_server/`), then tries 5 direct strategies (InnerTube and youtube_explode, several clients) and checks each URL before playing it. Osound then downloads the audio itself in small chunks (`lib/audio/chunked_audio_source.dart`), and every step is recorded in an on-screen diagnostics log (🐞 button on the "Now Playing" screen), kept across crashes along with the reason Android gave for the last stop. Client versions live in `lib/data/sources/innertube/innertube_client.dart`: that's the first place to update if playback fails. The `youtube_explode_dart` fallback (a maintained library) takes over, and updating it is often enough.
 - **It goes against YouTube's terms of service.** Fine for a personal project, but the stores (Google Play, App Store) reject this kind of app. Distribution usually goes through GitHub Releases or F-Droid (third-party repository).
 
 That's why **the whole app only depends on the `MusicSource` interface** (`lib/data/sources/music_source.dart`). To plug in another source (Jamendo, Funkwhale, Navidrome/Subsonic, local files…), write a class that implements `search`, `resolveStream`, `related`, then change **one line** in `lib/main.dart`.
@@ -85,10 +85,14 @@ lib/
 │   ├── models/track.dart             Track model (+ MediaItem / Hive Map conversion)
 │   ├── sources/
 │   │   ├── music_source.dart         ★ Audio source interface (decoupling point)
-│   │   └── innertube/
-│   │       ├── innertube_client.dart     HTTP (Dio): timeouts, retries, parsing in an isolate
-│   │       ├── innertube_parser.dart     Robust JSON parsers (recursive search)
-│   │       └── innertube_music_source.dart  Search, radio, stream resolution + fallbacks
+│   │   ├── innertube/
+│   │   │   ├── innertube_client.dart     HTTP (Dio): timeouts, retries, parsing in an isolate
+│   │   │   ├── innertube_parser.dart     Robust JSON parsers (recursive search)
+│   │   │   └── innertube_music_source.dart  Search, radio, stream resolution + fallbacks
+│   │   └── stream_server/
+│   │       ├── stream_server_client.dart  Invidious / Piped API client (audio streams)
+│   │       └── instance_directory.dart    Public instance lists, fetched dynamically
+│   ├── settings/app_settings.dart    User settings (audio source mode, server)
 │   ├── repositories/library_repository.dart  Favorites, recents, playlists (Hive CE)
 │   └── cache/audio_cache.dart        On-disk cache of played tracks (512 MB LRU)
 ├── audio/
@@ -101,6 +105,7 @@ lib/
     ├── search/search_screen.dart     Search (debounce)
     ├── library/library_screen.dart   Favorites, playlists
     ├── player/                       Now Playing, mini-player, controls, queue, diagnostics
+    ├── settings/settings_screen.dart Audio source settings
     └── widgets/                      Artwork (cache), track row, async states
 ```
 
@@ -134,14 +139,14 @@ lib/
 - `AD_ID` permission explicitly removed from the manifest.
 - Favorites, history and playlists stay on the device (Hive), `allowBackup=false`.
 - The playback diagnostics log stays on the phone (in memory and in a small file in the app's private storage, so it survives a crash) and is never sent.
-- The only network requests: the music source and artwork.
+- The only network requests: the music source and artwork, the public instance lists (api.invidious.io, TeamPiped documentation on GitHub) and the Invidious/Piped server used for audio (configurable in Settings, can be turned off).
 
 ---
 
 ## What has been verified
 
 - `flutter analyze`: no issues.
-- `flutter test`: 13 tests pass (InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download against a local HTTP server, and request sharing).
+- `flutter test`: 19 tests pass (InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download against a local HTTP server, and request sharing).
 - The release APK builds on GitHub Actions.
 
 Not verified yet: real InnerTube calls and playback on a device, iOS build. Top priority: test on a real phone and share the 🐞 diagnostics log if playback fails.

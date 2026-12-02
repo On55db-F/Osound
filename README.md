@@ -4,7 +4,7 @@
 
 Osound is an open-source music app for Android (iOS planned). Search for any song, build your playlists and listen in the background, without an account, without ads and without anyone watching what you listen to.
 
-> **Early version.** Osound is a young project (version 0.1). Search, artwork and the library work. Playback depends on YouTube, which regularly changes the way it serves music, so it may not work on every track yet. See [Current status](#current-status).
+> **Early version.** Osound is a young project (version 0.2). Search, artwork and the library work. Playback depends on YouTube, which regularly changes the way it serves music, so it may not work on every track yet. See [Current status](#current-status).
 
 ---
 
@@ -25,6 +25,7 @@ Osound is an open-source music app for Android (iOS planned). Search for any son
 - **Mini-player** that stays at the bottom of every screen.
 - **Queue**: see and change what plays next.
 - **Background playback**, with controls on the lock screen, in notifications and on Bluetooth devices (headphones, car).
+- **Settings** to choose where the sound comes from: public Invidious/Piped servers (automatic), your own server, or YouTube directly.
 - **Built-in diagnostics** (🐞 button on the Now Playing screen): if a song won't play, you can copy a short report and share it to help fix the problem. It never leaves your phone unless you share it yourself.
 
 The app is in French.
@@ -81,6 +82,8 @@ Osound currently gets its music from YouTube Music, through the same public inte
 - **It can break** when YouTube changes something. Updates usually fix it.
 - **It is not allowed on official app stores.** YouTube's terms don't allow this kind of app, which is why Osound is distributed here as a free download.
 
+To play the sound, Osound can go through **Invidious** or **Piped** servers, free and open-source projects that handle YouTube's restrictions on their side. By default, Osound picks public servers from their official lists. You can also enter your own server in **Settings** (gear icon on the home screen). Public servers come and go, so if playback fails, try again later or use another server.
+
 Osound is built so the music source can be swapped. Other, fully open sources (free music libraries, your own music server, files on your phone) may be added later.
 
 ## Why not on the Play Store?
@@ -92,7 +95,7 @@ Because of where the music comes from (see above), Google Play and the App Store
 - No account, no sign-in.
 - No analytics, no advertising, no crash reporting services.
 - Your favorites, history and playlists are stored only on your phone and are not included in cloud backups.
-- The only connections Osound makes are to fetch music and artwork.
+- The only connections Osound makes are to fetch music and artwork: YouTube Music, and the Invidious/Piped server used for the sound (it sees which songs you play, like YouTube does). You can choose that server, or turn it off, in Settings.
 
 ---
 

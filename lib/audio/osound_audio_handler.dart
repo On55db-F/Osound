@@ -458,7 +458,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
 
   /// Safety net around stream resolution: whatever happens inside the
   /// source, loading never waits longer than this.
-  static const _buildSourceTimeout = Duration(seconds: 40);
+  static const _buildSourceTimeout = Duration(seconds: 55);
 
   /// Max delay for the player to open the stream. Without this safeguard, a
   /// server that doesn't answer leaves the UI loading forever.

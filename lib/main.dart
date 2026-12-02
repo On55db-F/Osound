@@ -27,6 +27,7 @@ import 'audio/osound_audio_handler.dart';
 import 'core/diagnostics.dart';
 import 'data/cache/audio_cache.dart';
 import 'data/repositories/library_repository.dart';
+import 'data/settings/app_settings.dart';
 import 'data/sources/innertube/innertube_music_source.dart';
 import 'data/sources/music_source.dart';
 import 'providers/core_providers.dart';
@@ -59,6 +60,7 @@ Future<void> main() async {
   // 1. Local storage.
   await Hive.initFlutter('osound');
   final library = await LibraryRepository.open();
+  final settings = await AppSettings.open();
 
   // 2. Audio session.
   final session = await AudioSession.instance;
@@ -68,7 +70,7 @@ Future<void> main() async {
   final cache = await AudioCache.create();
 
   // 4. Music source. ← Replace here to switch provider.
-  final MusicSource source = InnerTubeMusicSource();
+  final MusicSource source = InnerTubeMusicSource(settings: settings);
 
   // 5. Audio handler (Android foreground service / iOS audio).
   final handler = await AudioService.init<OsoundAudioHandler>(
@@ -99,6 +101,7 @@ Future<void> main() async {
         audioHandlerProvider.overrideWithValue(handler),
         libraryRepositoryProvider.overrideWithValue(library),
         audioCacheProvider.overrideWithValue(cache),
+        appSettingsProvider.overrideWithValue(settings),
       ],
       // Riverpod 3 automatically retries providers in error. Disabled here:
       // offline, that would loop requests (radio switched on for nothing).

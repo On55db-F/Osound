@@ -173,19 +173,6 @@ class InnerTubeClient {
     _storeVisitor(value);
   }
 
-  /// Forgets the current session (for instance after a "not a bot" check),
-  /// so the next request starts a new one.
-  Future<void> resetSession() async {
-    visitorData = null;
-    _CookieInterceptor.clear();
-    diag.log('Session YouTube réinitialisée');
-    if (!persistSession) return;
-    try {
-      final box = await Hive.openBox<dynamic>(_sessionBox);
-      await box.deleteAll(['visitorData', 'visitorDataAt']);
-    } catch (_) {}
-  }
-
   Future<String?> _readStoredVisitor() async {
     if (!persistSession) return null;
     try {
@@ -379,8 +366,6 @@ class InnerTubeClient {
 /// Never written to disk, never sent to other hosts.
 class _CookieInterceptor extends Interceptor {
   static final _jar = <String, String>{};
-
-  static void clear() => _jar.clear();
 
   static bool _isYouTube(Uri uri) =>
       uri.host == 'youtube.com' || uri.host.endsWith('.youtube.com');
