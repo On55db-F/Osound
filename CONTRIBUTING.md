@@ -119,6 +119,11 @@ lib/
 |---|---|
 | On-demand URL resolution + prefetch of the next track only | No burst of requests when starting a playlist |
 | Chunked download (512 KB Range requests) | Bounded requests that YouTube doesn't throttle, few wake-ups |
+| Disk cache written during the chunked download | A track played to the end is replayed (loop, seek back, later plays) with no network |
+| Head of the next track prefetched after the current download ends | Next track starts from disk, in the same radio burst |
+| One shared HTTP connection pool (`lib/core/http.dart`) | The connection used to check a URL is reused for the audio: no extra TLS handshake |
+| Start and end of a stream checked in parallel | One network round trip less before the first sound |
+| Public instance list refreshed in the background | Playback never waits for the list download |
 | ExoPlayer buffer of 60 to 180 s | The network works in bursts then goes back to sleep |
 | Android audio offload (DSP), currently disabled | Decoding off the CPU with the screen off (`kEnableAndroidAudioOffload` in `constants.dart`) |
 | AAC/MP4 preferred | Near-universal hardware decoding, iOS compatible |
@@ -146,7 +151,7 @@ lib/
 ## What has been verified
 
 - `flutter analyze`: no issues.
-- `flutter test`: 19 tests pass (InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download against a local HTTP server, and request sharing).
+- `flutter test`: 22 tests pass (InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download and its disk cache against a local HTTP server, Invidious/Piped parsers, and request sharing).
 - The release APK builds on GitHub Actions.
 
 Not verified yet: real InnerTube calls and playback on a device, iOS build. Top priority: test on a real phone and share the 🐞 diagnostics log if playback fails.
@@ -154,7 +159,6 @@ Not verified yet: real InnerTube calls and playback on a device, iOS build. Top 
 ## Ideas for later
 
 - Synced lyrics through [LRCLIB](https://lrclib.net) (free and open API, LRC format).
-- Bring the audio disk cache back on top of the chunked download.
 - Settings screen: cache size, audio offload, quality.
 - Explicit offline download (whole playlist).
 - A 2nd `MusicSource` implementation to stop depending on YouTube.

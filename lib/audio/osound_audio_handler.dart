@@ -406,6 +406,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     _loading = true;
     _stallWatchdog?.cancel();
     _currentStream = null;
+    _currentChunked?.closeCache();
     _currentChunked = null;
 
     if (attempt == 1) {
@@ -551,6 +552,11 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     final source = ChunkedAudioSource(
       stream,
       tag: item,
+      cache: kEnableDiskCache
+          ? _cacheTarget(item.id, stream, onComplete: () {
+              if (token == _loadToken) _prefetchNextHead();
+            })
+          : null,
       onFatalError: (error) {
         if (token != _loadToken) return;
         unawaited(_player.stop());
@@ -562,14 +568,60 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     return source;
   }
 
+  CacheTarget _cacheTarget(String id, ResolvedStream stream,
+          {required void Function() onComplete}) =>
+      CacheTarget(
+        part: _cache.partFor(id, mimeType: stream.mimeType),
+        meta: _cache.metaFor(id, mimeType: stream.mimeType),
+        complete: _cache.fileFor(id, mimeType: stream.mimeType),
+        onComplete: () {
+          unawaited(_cache.trim());
+          onComplete();
+        },
+      );
+
   /// Resolves the next track's URL ahead of time (1 small request) so that
-  /// "next" starts instantly. The audio is NOT downloaded.
+  /// "next" starts instantly. The audio is NOT downloaded here.
   void _prefetchNext() {
     final next = _peekNext();
     if (next == null) return;
     final id = queue.value[next.$2].id;
+    if (_cache.cachedFile(id) != null) {
+      // Current track AND next one from disk: nothing to download.
+      return;
+    }
+    _source.resolveStream(id).then((_) {
+      // Current track already on disk: the network is free now.
+      if (_currentChunked == null) _prefetchNextHead();
+    }, onError: (_) {});
+  }
+
+  /// Head prefetch in progress (only one at a time).
+  ChunkedAudioSource? _headPrefetch;
+
+  /// Downloads the first chunk (~30 s of audio) of the next track, once the
+  /// current one is fully downloaded: the radio does it in the same burst,
+  /// and the next track starts from disk without waiting for the network.
+  void _prefetchNextHead() {
+    if (!kEnableDiskCache || !kPrefetchNextHead || _headPrefetch != null) return;
+    final next = _peekNext();
+    if (next == null) return;
+    final id = queue.value[next.$2].id;
     if (_cache.cachedFile(id) != null) return;
-    _source.resolveStream(id).then((_) {}, onError: (_) {});
+    _source.resolveStream(id).then((stream) async {
+      if (_headPrefetch != null) return;
+      final source = ChunkedAudioSource(
+        stream,
+        onFatalError: (_) {},
+        cache: _cacheTarget(id, stream, onComplete: () {}),
+      );
+      _headPrefetch = source;
+      try {
+        await source.prefetchHead();
+      } finally {
+        _headPrefetch = null;
+      }
+    }, onError: (_) {});
   }
 
   Future<void> _handleLoadError(MediaItem item, Object error,

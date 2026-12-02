@@ -16,6 +16,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 
 import '../../../core/errors.dart';
+import '../../../core/http.dart';
 import '../music_source.dart';
 
 enum StreamServerKind { invidious, piped }
@@ -23,7 +24,7 @@ enum StreamServerKind { invidious, piped }
 class StreamServerClient {
   StreamServerClient({Dio? dio})
       : _dio = dio ??
-            Dio(BaseOptions(
+            createSharedDio(BaseOptions(
               connectTimeout: const Duration(seconds: 8),
               receiveTimeout: const Duration(seconds: 15),
               responseType: ResponseType.plain,
@@ -117,7 +118,8 @@ class StreamServerClient {
     }
   }
 
-  void close() => _dio.close(force: true);
+  /// Shared connection pool (core/http.dart): nothing to close.
+  void close() {}
 }
 
 class _NotThisKind implements Exception {

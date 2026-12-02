@@ -16,6 +16,12 @@
 //
 // The player reads these bytes through just_audio's small local proxy
 // (127.0.0.1, allowed in network_security_config.xml).
+//
+// Disk cache: the bytes received from the start of the file are also
+// written to `<id>.m4a.part` ([CacheTarget]). Data already on disk is
+// served from there (replay, seeking back, a head prefetched for the next
+// track), and once the whole file is there it becomes a cached track:
+// the next plays use no network at all.
 // =============================================================================
 
 // StreamAudioSource is marked "experimental" by just_audio, but its API has
@@ -24,21 +30,50 @@
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:just_audio/just_audio.dart';
 
 import '../core/diagnostics.dart';
 import '../core/errors.dart';
+import '../core/http.dart';
 import '../data/sources/music_source.dart';
+
+/// Where a source stores what it downloads.
+class CacheTarget {
+  const CacheTarget({
+    required this.part,
+    required this.meta,
+    required this.complete,
+    required this.onComplete,
+  });
+
+  /// Bytes received so far, contiguous from the start of the file.
+  final File part;
+
+  /// Total size the [part] belongs to (a part from another format is
+  /// thrown away).
+  final File meta;
+
+  /// Final cached file, once [part] is complete.
+  final File complete;
+
+  /// Called once the whole file is on disk.
+  final void Function() onComplete;
+}
 
 class ChunkedAudioSource extends StreamAudioSource {
   ChunkedAudioSource(
     this.stream, {
     required this.onFatalError,
+    this.cache,
     super.tag,
   });
 
   final ResolvedStream stream;
+
+  /// Disk cache of this track (null: network only).
+  final CacheTarget? cache;
 
   /// Called when the download fails for good (403, no more network…).
   /// The handler then stops loading and shows the error.
@@ -55,10 +90,9 @@ class ChunkedAudioSource extends StreamAudioSource {
 
   static const _maxRetriesPerChunk = 3;
 
-  static final HttpClient _http = HttpClient()
-    ..connectionTimeout = _connectTimeout
-    ..idleTimeout = const Duration(seconds: 30)
-    ..autoUncompress = false;
+  /// Shared with the URL checks (core/http.dart): the connection opened to
+  /// check the URL is reused for the first chunk.
+  static HttpClient get _http => sharedHttpClient;
 
   int? _length;
 
@@ -97,6 +131,7 @@ class ChunkedAudioSource extends StreamAudioSource {
         '(à partir de ${((start ?? 0) / 1024).round()} Ko)');
     try {
       final total = await _totalLength();
+      _openCache(total);
       // The player may probe past the end: clamp both bounds into the file
       // (num.clamp throws if lower > upper).
       final from = (start ?? 0).clamp(0, total);
@@ -107,7 +142,7 @@ class ChunkedAudioSource extends StreamAudioSource {
         offset: from,
         contentType: _contentType,
         rangeRequestsSupported: true,
-        stream: _read(from, to),
+        stream: _readFrom(from, to, total),
       );
     } catch (e) {
       _fail(e);
@@ -115,8 +150,24 @@ class ChunkedAudioSource extends StreamAudioSource {
     }
   }
 
+  /// Serves [from, to[: what is already on disk first, then the network.
+  Stream<List<int>> _readFrom(int from, int to, int total) async* {
+    var position = from;
+    final onDisk = min(_written, to);
+    if (position < onDisk) {
+      final file = _completeFile ?? cache!.part;
+      if (position == 0) diag.log('Lecture depuis le disque jusqu\'à ${(onDisk / 1024).round()} Ko');
+      await for (final data in file.openRead(position, onDisk)) {
+        position += data.length;
+        bytesReceived += data.length;
+        yield data;
+      }
+    }
+    if (position < to) yield* _read(position, to, total);
+  }
+
   /// Chains the chunks [from, to[ and yields them as they arrive.
-  Stream<List<int>> _read(int from, int to) async* {
+  Stream<List<int>> _read(int from, int to, int total) async* {
     var position = from;
     while (position < to) {
       final chunkEnd = (position + chunkSize).clamp(position, to); // exclusive
@@ -126,6 +177,7 @@ class ChunkedAudioSource extends StreamAudioSource {
         try {
           final response = await _open(position, chunkEnd - 1);
           await for (final data in response.timeout(_idleTimeout)) {
+            _store(position, data, total);
             position += data.length;
             bytesReceived += data.length;
             yield data;
@@ -175,6 +227,131 @@ class ChunkedAudioSource extends StreamAudioSource {
       diag.log('Serveur audio : HTTP ${response.statusCode} (${hostOf(stream.url)})');
     }
     return response;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Disk cache
+  // ---------------------------------------------------------------------------
+
+  /// Parts currently written by a source: a second source for the same
+  /// track (head prefetch + playback) only reads them.
+  static final _writers = <String>{};
+
+  /// Bytes on disk, contiguous from the start of the file.
+  int _written = 0;
+  RandomAccessFile? _raf;
+  bool _cacheOpened = false;
+  bool _owner = false;
+  File? _completeFile;
+
+  void _openCache(int total) {
+    final target = cache;
+    if (_cacheOpened || target == null) return;
+    _cacheOpened = true;
+    try {
+      if (target.complete.existsSync() && target.complete.lengthSync() == total) {
+        _completeFile = target.complete;
+        _written = total;
+        return;
+      }
+      final stored = target.meta.existsSync()
+          ? int.tryParse(target.meta.readAsStringSync().trim())
+          : null;
+      final reusable = stored == total && target.part.existsSync();
+      if (!_writers.add(target.part.path)) {
+        // Another source is writing this part: read what is there, no writes.
+        _written = reusable ? min(target.part.lengthSync(), total) : 0;
+        return;
+      }
+      _owner = true;
+      if (reusable) {
+        _written = min(target.part.lengthSync(), total);
+      } else {
+        if (target.part.existsSync()) target.part.deleteSync();
+        target.meta.writeAsStringSync('$total', flush: true);
+        _written = 0;
+      }
+      _raf = target.part.openSync(mode: FileMode.append);
+      if (_written >= total) _finishCache(total);
+    } catch (e) {
+      _disableCache(e);
+    }
+  }
+
+  /// Appends [data] (received at [at]) to the part file if it continues it.
+  void _store(int at, List<int> data, int total) {
+    final raf = _raf;
+    if (raf == null || at != _written) return;
+    try {
+      raf.writeFromSync(data);
+      _written += data.length;
+      if (_written >= total) _finishCache(total);
+    } catch (e) {
+      _disableCache(e);
+    }
+  }
+
+  void _finishCache(int total) {
+    final target = cache!;
+    try {
+      _raf?.closeSync();
+      _raf = null;
+      if (target.part.lengthSync() != total) {
+        throw StateError('taille ${target.part.lengthSync()} au lieu de $total');
+      }
+      target.part.renameSync(target.complete.path);
+      if (target.meta.existsSync()) target.meta.deleteSync();
+      _completeFile = target.complete;
+      _releaseWriter();
+      diag.log('Titre complet enregistré sur le disque : '
+          'les prochaines écoutes n\'utiliseront pas le réseau');
+      target.onComplete();
+    } catch (e) {
+      _disableCache(e);
+    }
+  }
+
+  void _disableCache(Object error) {
+    diag.error('Cache disque désactivé pour ce titre : $error');
+    try {
+      _raf?.closeSync();
+    } catch (_) {}
+    _raf = null;
+    if (_completeFile == null) _written = 0;
+    _releaseWriter();
+  }
+
+  void _releaseWriter() {
+    if (_owner) _writers.remove(cache!.part.path);
+    _owner = false;
+  }
+
+  /// Stops writing to disk (the source is no longer used). What was written
+  /// stays, and will be reused by the next source for this track.
+  void closeCache() {
+    try {
+      _raf?.closeSync();
+    } catch (_) {}
+    _raf = null;
+    _releaseWriter();
+  }
+
+  /// Downloads the first chunk to disk without playing it, so that this
+  /// track starts instantly when its turn comes. Network only once.
+  Future<void> prefetchHead() async {
+    try {
+      final total = await _totalLength();
+      _openCache(total);
+      if (!_owner) return;
+      final end = min(chunkSize, total);
+      if (_written >= end) return;
+      await _read(_written, end, total).drain<void>();
+      diag.log('Début du titre suivant préchargé (${(end / 1024).round()} Ko)');
+    } catch (_) {
+      // Best effort: playback will download it anyway.
+    } finally {
+      closeCache();
+    }
   }
 
   bool _failed = false;
