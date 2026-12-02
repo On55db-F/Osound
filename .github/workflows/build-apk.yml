@@ -12,9 +12,15 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
+      - name: Cloner le dépôt (compatible SHA-256)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -rf repo_tmp
+          git clone --depth=1 --branch "${GITHUB_REF#refs/heads/}" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo_tmp
+          shopt -s dotglob nullglob
+          mv repo_tmp/* .
+          rmdir repo_tmp
 
       - uses: actions/setup-java@v4
         with:
