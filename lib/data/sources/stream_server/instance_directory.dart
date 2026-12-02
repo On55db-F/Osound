@@ -14,12 +14,13 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 
 import '../../../core/diagnostics.dart';
+import '../../../core/http.dart';
 import '../../settings/app_settings.dart';
 
 class InstanceDirectory {
   InstanceDirectory(this._settings, {Dio? dio})
       : _dio = dio ??
-            Dio(BaseOptions(
+            createSharedDio(BaseOptions(
               connectTimeout: const Duration(seconds: 8),
               receiveTimeout: const Duration(seconds: 15),
               responseType: ResponseType.plain,
@@ -43,11 +44,13 @@ class InstanceDirectory {
     final fresh = cached.fetchedAt != null &&
         DateTime.now().difference(cached.fetchedAt!) < _maxAge;
     var urls = cached.urls;
-    if (forceRefresh || !fresh || urls.isEmpty) {
-      final fetched = await (_refreshing ??= _fetch().whenComplete(() {
-        _refreshing = null;
-      }));
+    if (forceRefresh || urls.isEmpty) {
+      final fetched = await _refresh();
       if (fetched.isNotEmpty) urls = fetched;
+    } else if (!fresh) {
+      // Old list: use it right away (playback doesn't wait for 2 downloads)
+      // and refresh it in the background for next time.
+      _refresh().ignore();
     }
     final last = _settings.lastWorkingInstance;
     if (last != null && urls.contains(last)) {
@@ -55,6 +58,9 @@ class InstanceDirectory {
     }
     return urls;
   }
+
+  Future<List<String>> _refresh() =>
+      _refreshing ??= _fetch().whenComplete(() => _refreshing = null);
 
   Future<List<String>> _fetch() async {
     final results = await Future.wait([
@@ -85,7 +91,8 @@ class InstanceDirectory {
     return response.data ?? '';
   }
 
-  void close() => _dio.close(force: true);
+  /// Shared connection pool (core/http.dart): nothing to close.
+  void close() {}
 }
 
 /// Parses api.invidious.io's instances.json: `[[name, {uri, type, api,

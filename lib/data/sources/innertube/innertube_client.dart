@@ -24,6 +24,7 @@ import 'package:flutter/foundation.dart';
 import 'package:hive_ce/hive.dart';
 
 import '../../../core/diagnostics.dart';
+import '../../../core/http.dart';
 import '../../../core/errors.dart';
 import 'innertube_parser.dart';
 
@@ -202,7 +203,7 @@ class InnerTubeClient {
 
   static const _maxRetries = 2;
 
-  static Dio _createDio() => Dio(
+  static Dio _createDio() => createSharedDio(
         BaseOptions(
           // Short timeouts: better to fail fast and retry than to keep the
           // phone's radio on for a stuck request.
@@ -343,8 +344,10 @@ class InnerTubeClient {
           validateStatus: (_) => true,
         ),
       );
-      // Only the headers are needed: close the stream right away.
-      await response.data?.stream.listen((_) {}).cancel();
+      // Read the 2 bytes to the end (instead of cancelling) so the
+      // connection goes back to the shared pool and the audio download
+      // reuses it.
+      await response.data?.stream.drain<void>();
       // "Content-Range: bytes 0-1/3456789" -> 3456789
       final contentRange = response.headers.value('content-range');
       final total = contentRange == null
@@ -357,7 +360,9 @@ class InnerTubeClient {
     }
   }
 
-  void close() => _dio.close(force: true);
+  /// The connection pool is shared with the rest of the app (core/http.dart):
+  /// nothing to close here.
+  void close() {}
 }
 
 /// Minimal in-memory cookie jar for YouTube's API hosts: keeps the cookies

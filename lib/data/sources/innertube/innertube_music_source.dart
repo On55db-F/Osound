@@ -236,11 +236,16 @@ class InnerTubeMusicSource implements MusicSource {
   Future<ResolvedStream?> _verify(ResolvedStream stream) async {
     bool ok(int? code) => code == 200 || code == 206;
 
+    // Size already known: check the start and the end of the file at the
+    // same time (one network round trip instead of two).
+    final known = stream.contentLength;
+    final endCheck = known != null ? _endReachable(stream.url, known) : null;
+
     final bare = await _client.probe(stream.url);
     diag.log('Test de l\'URL : HTTP ${bare.status ?? 'aucune réponse'}');
     if (ok(bare.status)) {
-      final length = stream.contentLength ?? bare.totalLength;
-      if (!await _endReachable(stream.url, length)) return null;
+      final length = known ?? bare.totalLength;
+      if (!await (endCheck ?? _endReachable(stream.url, length))) return null;
       return ResolvedStream(
         url: stream.url,
         mimeType: stream.mimeType,

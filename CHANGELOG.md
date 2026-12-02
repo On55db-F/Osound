@@ -8,6 +8,17 @@ Format: `MAJOR.MINOR.PATCH`
 To bump the version: `./tool/version.sh major|minor|patch`.
 Each version merged into `main` produces a `vX.Y.Z` release with the APK.
 
+## [0.3.0] - 2026-12-02
+
+First optimization pass (battery and time to first sound). No feature or audio quality change.
+
+- Disk cache is back, built into the chunked download: while a track plays, the bytes downloaded from its start are written to disk. A track played to the end is replayed (loop, repeat, seeking back, later plays) from the phone, with no network. Limit unchanged (512 MB, least recently played removed first).
+- Next track: once the current track is fully downloaded, the first ~30 s (512 KB) of the next track are downloaded in the same network burst, so it starts from disk without waiting.
+- One shared HTTP connection pool for search, the Invidious/Piped API, URL checks and the audio download: the connection opened to check a stream is reused for the first chunk (no second TLS handshake). URL checks read their 2 bytes instead of cancelling, so the connection stays reusable.
+- When the stream size is known, the start and the end of the file are checked in parallel (one round trip less).
+- The public instance list, when older than 24 h, is used right away and refreshed in the background, instead of making playback wait.
+- Tests: disk cache (replay without network, prefetched head, part from another size discarded).
+
 ## [0.2.0] - 2026-12-02
 
 - Playback: audio can now come from an Invidious or Piped server, open-source YouTube front-ends that handle YouTube's protections on their side. Search, radios, artwork and metadata still come from InnerTube. These servers are tried first, then the direct YouTube strategies.

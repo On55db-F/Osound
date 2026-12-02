@@ -90,4 +90,63 @@ void main() {
     await expectLater(response.stream.drain<void>(), throwsA(anything));
     expect(fatal.toString(), contains('403'));
   });
+
+  group('disk cache', () {
+    late Directory dir;
+    setUp(() => dir = Directory.systemTemp.createTempSync('osound_cache'));
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    CacheTarget target({void Function()? onComplete}) => CacheTarget(
+          part: File('${dir.path}/t.m4a.part'),
+          meta: File('${dir.path}/t.m4a.mime'),
+          complete: File('${dir.path}/t.m4a'),
+          onComplete: onComplete ?? () {},
+        );
+
+    test('a track played to the end is replayed from disk, without network',
+        () async {
+      var completed = false;
+      final first = ChunkedAudioSource(streamFor(length: file.length),
+          onFatalError: (_) {}, cache: target(onComplete: () => completed = true));
+      final bytes = await (await first.request()).stream.expand((b) => b).toList();
+      expect(bytes, file);
+      expect(completed, isTrue);
+      expect(File('${dir.path}/t.m4a').readAsBytesSync(), file);
+      expect(File('${dir.path}/t.m4a.part').existsSync(), isFalse);
+
+      rangesSeen.clear();
+      final replay = ChunkedAudioSource(streamFor(length: file.length),
+          onFatalError: (_) {}, cache: target());
+      final again = await (await replay.request()).stream.expand((b) => b).toList();
+      expect(again, file);
+      expect(rangesSeen, isEmpty);
+    });
+
+    test('a prefetched head is served from disk, the rest from the network',
+        () async {
+      final prefetch = ChunkedAudioSource(streamFor(length: file.length),
+          onFatalError: (_) {}, cache: target());
+      await prefetch.prefetchHead();
+      expect(File('${dir.path}/t.m4a.part').lengthSync(), ChunkedAudioSource.chunkSize);
+
+      rangesSeen.clear();
+      final play = ChunkedAudioSource(streamFor(length: file.length),
+          onFatalError: (_) {}, cache: target());
+      final bytes = await (await play.request()).stream.expand((b) => b).toList();
+      expect(bytes, file);
+      // The first chunk came from disk.
+      expect(rangesSeen.first, 'bytes=524288-1048575');
+      expect(File('${dir.path}/t.m4a').lengthSync(), file.length);
+    });
+
+    test('a part from another file size is thrown away', () async {
+      File('${dir.path}/t.m4a.part').writeAsBytesSync([1, 2, 3]);
+      File('${dir.path}/t.m4a.mime').writeAsStringSync('999');
+      final source = ChunkedAudioSource(streamFor(length: file.length),
+          onFatalError: (_) {}, cache: target());
+      final bytes = await (await source.request()).stream.expand((b) => b).toList();
+      expect(bytes, file);
+      expect(File('${dir.path}/t.m4a').readAsBytesSync(), file);
+    });
+  });
 }

@@ -5,10 +5,14 @@
 /// Display name of the app.
 const kAppName = 'Osound';
 
-// On-disk track cache: removed for now (it relied on
-// LockCachingAudioSource, which downloads the whole file at once and was
-// blocked by YouTube). Tracks already in the cache are still played. To be
-// rebuilt on top of ChunkedAudioSource (lib/audio/chunked_audio_source.dart).
+/// On-disk track cache, built into the chunked download
+/// (lib/audio/chunked_audio_source.dart): a track played to the end is
+/// replayed from disk, with no network.
+const kEnableDiskCache = true;
+
+/// Download the first chunk of the next track ahead of time (once the
+/// current one is fully downloaded), so it starts instantly.
+const kPrefetchNextHead = true;
 
 /// Audio decoding offloaded to the DSP (Android). Big battery win with the
 /// screen off, but some devices wrongly claim to support it (dropouts, frozen

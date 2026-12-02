@@ -1,11 +1,11 @@
 // =============================================================================
 // AudioCache: on-disk cache of tracks already played.
 //
-// How it works: a track is written to `<cache>/audio/<id>.m4a.part`, renamed
-// to `<id>.m4a` once complete. On replay, the local file is read directly:
+// How it works: while a track plays, the bytes downloaded from its start
+// are written to `<cache>/audio/<id>.m4a.part` (its total size in
+// `<id>.m4a.mime`), by ChunkedAudioSource. Once complete, the part is
+// renamed to `<id>.m4a`. On replay, the local file is read directly:
 // no network = no radio switched on = big battery and data savings.
-// Writing new tracks is currently turned off (see lib/core/constants.dart);
-// tracks already in the cache are still played.
 //
 // LRU eviction: when the cache exceeds [maxBytes], the least recently
 // played files are deleted (the modification date is "touched" on each
@@ -49,6 +49,14 @@ class AudioCache {
   File fileFor(String trackId, {String? mimeType}) =>
       File('${_dir.path}/${_safe(trackId)}.${extensionFor(mimeType)}');
 
+  /// Bytes downloaded so far for a track (contiguous from the start).
+  File partFor(String trackId, {String? mimeType}) =>
+      File('${fileFor(trackId, mimeType: mimeType).path}.part');
+
+  /// Total size the part file belongs to.
+  File metaFor(String trackId, {String? mimeType}) =>
+      File('${fileFor(trackId, mimeType: mimeType).path}.mime');
+
   /// Returns the complete file if the track is cached, otherwise null.
   File? cachedFile(String trackId) {
     for (final ext in const ['m4a', 'webm']) {
@@ -90,10 +98,12 @@ class AudioCache {
 
   void _cleanupPartials() {
     _dir.list().listen((entity) {
-      // A .part older than one hour = abandoned download.
-      if (entity is File && entity.path.endsWith('.part')) {
+      // Parts not touched for a week: abandoned. (Recent ones are kept: the
+      // start of a track already downloaded makes its next play instant.)
+      if (entity is File &&
+          (entity.path.endsWith('.part') || entity.path.endsWith('.mime'))) {
         final age = DateTime.now().difference(entity.statSync().modified);
-        if (age > const Duration(hours: 1)) entity.delete().ignore();
+        if (age > const Duration(days: 7)) entity.delete().ignore();
       }
     }, onError: (_) {});
   }
