@@ -12,7 +12,7 @@ The app's user interface is in French; the code, comments and repository documen
 
 The current source goes through **InnerTube**, the internal API of YouTube / YouTube Music.
 
-- **It breaks regularly.** YouTube changes its clients and requires tokens (PoToken) or signatures. The player tries 5 strategies (direct InnerTube and youtube_explode, several clients) and checks each URL before playing it. Osound then downloads the audio itself in small chunks (`lib/audio/chunked_audio_source.dart`), and every step is recorded in an on-screen diagnostics log (🐞 button on the "Now Playing" screen), kept across crashes along with the reason Android gave for the last stop. Client versions live in `lib/data/sources/innertube/innertube_client.dart`: that's the first place to update if playback fails. The `youtube_explode_dart` fallback (a maintained library) takes over, and updating it is often enough.
+- **It breaks regularly.** YouTube changes its clients and requires tokens (PoToken) or signatures. The player keeps a visitor session (visitorData and visitor cookies, stored on the device only), tries 7 strategies (direct InnerTube and youtube_explode, several clients) and checks each URL before playing it. Osound then downloads the audio itself in small chunks (`lib/audio/chunked_audio_source.dart`), and every step is recorded in an on-screen diagnostics log (🐞 button on the "Now Playing" screen), kept across crashes along with the reason Android gave for the last stop. Client versions live in `lib/data/sources/innertube/innertube_client.dart`: that's the first place to update if playback fails. The `youtube_explode_dart` fallback (a maintained library) takes over, and updating it is often enough.
 - **It goes against YouTube's terms of service.** Fine for a personal project, but the stores (Google Play, App Store) reject this kind of app. Distribution usually goes through GitHub Releases or F-Droid (third-party repository).
 
 That's why **the whole app only depends on the `MusicSource` interface** (`lib/data/sources/music_source.dart`). To plug in another source (Jamendo, Funkwhale, Navidrome/Subsonic, local files…), write a class that implements `search`, `resolveStream`, `related`, then change **one line** in `lib/main.dart`.
@@ -145,7 +145,7 @@ lib/
 ## What has been verified
 
 - `flutter analyze`: no issues.
-- `flutter test`: 12 tests pass (InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download against a local HTTP server, and request sharing).
+- `flutter test`: 13 tests pass (InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download against a local HTTP server, and request sharing).
 - The release APK builds on GitHub Actions.
 
 Not verified yet: real InnerTube calls and playback on a device, iOS build. Top priority: test on a real phone and share the 🐞 diagnostics log if playback fails.

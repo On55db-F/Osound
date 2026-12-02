@@ -304,3 +304,11 @@ PlayerParseResult parsePlayerResponse(String body, {bool preferMp4 = true}) {
   pool.sort((a, b) => b.bitrate.compareTo(a.bitrate));
   return PlayerParseResult(format: pool.first, visitorData: visitorData);
 }
+
+/// Reads `responseContext.visitorData` from any InnerTube response
+/// (used with the `visitor_id` endpoint). Null if absent.
+String? parseVisitorData(String body) {
+  final json = jsonDecode(body);
+  final value = _path(json, 'responseContext.visitorData');
+  return value is String && value.isNotEmpty ? value : null;
+}

@@ -8,6 +8,13 @@ Format: `MAJOR.MINOR.PATCH`
 To bump the version: `./tool/version.sh major|minor|patch`.
 Each version merged into `main` produces a `vX.Y.Z` release with the APK.
 
+## [0.1.5] - 2026-12-02
+
+- Playback: InnerTube requests now carry a proper visitor session. On the first request the app asks YouTube for a `visitorData` (`visitor_id` endpoint), stores it on the device for up to 7 days and sends it back in `context.client.visitorData` and `X-Goog-Visitor-Id`, like the official apps. YouTube's visitor cookies are kept in memory and sent back too.
+- Playback: after a "Sign in to confirm you're not a bot" answer, the session is reset so the next attempt starts with a new one.
+- Playback: two more strategies through youtube_explode, with its TV and ANDROID_MUSIC clients (7 in total). Stream resolution timeout raised to 35 s to leave them time.
+- Tests: parser test for `visitorData`.
+
 ## [0.1.4] - 2026-12-02
 
 - Playback: streams that YouTube cuts after the first megabyte (it now asks for a "PoToken" from these clients) are detected before playback, by also checking the end of the file. That strategy is skipped and the next one is tried, instead of playing 30 seconds and then failing with HTTP 403.

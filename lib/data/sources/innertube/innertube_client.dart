@@ -21,8 +21,11 @@ import 'dart:math';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:hive_ce/hive.dart';
 
+import '../../../core/diagnostics.dart';
 import '../../../core/errors.dart';
+import 'innertube_parser.dart';
 
 /// Description of an InnerTube client (identity presented to YouTube).
 class InnerTubeClientProfile {
@@ -102,14 +105,113 @@ class InnerTubeClientProfile {
 }
 
 class InnerTubeClient {
-  InnerTubeClient({Dio? dio}) : _dio = dio ?? _createDio();
+  InnerTubeClient({Dio? dio, this.persistSession = true})
+      : _dio = dio ?? _createDio() {
+    _dio.interceptors.add(_CookieInterceptor());
+  }
 
   final Dio _dio;
 
-  /// "visitorData" returned by YouTube: sending it back in the following
-  /// requests greatly reduces anti-bot blocking. Kept in memory only
-  /// (never persisted, never sent anywhere else).
+  /// Store the visitor session on the device (false in tests).
+  final bool persistSession;
+
+  /// "visitorData": the visitor identifier YouTube gives to every client on
+  /// its first request. Sending it back in the following requests (in
+  /// `context.client.visitorData` and the `X-Goog-Visitor-Id` header) keeps
+  /// a consistent session, like the official apps do. It is stored on the
+  /// device only (Hive box "session") and is never sent anywhere else.
   String? visitorData;
+
+  /// A visitor session is renewed after this age.
+  static const _visitorMaxAge = Duration(days: 7);
+  static const _sessionBox = 'session';
+
+  Future<String?>? _visitorLoading;
+
+  /// Makes sure a visitorData is available before a /player request:
+  /// reuses the stored one if it is recent enough, otherwise asks YouTube
+  /// for a new one (`visitor_id` endpoint). Never throws: without
+  /// visitorData the request is simply sent as before.
+  Future<String?> ensureVisitorData() {
+    if (visitorData != null) return Future.value(visitorData);
+    return _visitorLoading ??= _loadVisitorData().whenComplete(() {
+      _visitorLoading = null;
+    });
+  }
+
+  Future<String?> _loadVisitorData() async {
+    final stored = await _readStoredVisitor();
+    if (stored != null) {
+      diag.log('Session YouTube réutilisée (visitorData enregistré)');
+      return visitorData = stored;
+    }
+    try {
+      final fresh = await post(
+        client: InnerTubeClientProfile.androidVr,
+        endpoint: 'visitor_id',
+        body: const {},
+        parser: parseVisitorData,
+        maxRetries: 1,
+      );
+      if (fresh == null) {
+        diag.error('Session YouTube : aucun visitorData reçu');
+        return null;
+      }
+      diag.log('Nouvelle session YouTube obtenue (visitorData)');
+      await _storeVisitor(fresh);
+      return visitorData = fresh;
+    } catch (e) {
+      diag.error('Session YouTube indisponible : $e');
+      return null;
+    }
+  }
+
+  /// Keeps a visitorData seen in a response, if none is set yet.
+  void adoptVisitorData(String? value) {
+    if (value == null || value.isEmpty || visitorData != null) return;
+    visitorData = value;
+    _storeVisitor(value);
+  }
+
+  /// Forgets the current session (for instance after a "not a bot" check),
+  /// so the next request starts a new one.
+  Future<void> resetSession() async {
+    visitorData = null;
+    _CookieInterceptor.clear();
+    diag.log('Session YouTube réinitialisée');
+    if (!persistSession) return;
+    try {
+      final box = await Hive.openBox<dynamic>(_sessionBox);
+      await box.deleteAll(['visitorData', 'visitorDataAt']);
+    } catch (_) {}
+  }
+
+  Future<String?> _readStoredVisitor() async {
+    if (!persistSession) return null;
+    try {
+      final box = await Hive.openBox<dynamic>(_sessionBox);
+      final value = box.get('visitorData') as String?;
+      final at = box.get('visitorDataAt') as int?;
+      if (value == null || at == null) return null;
+      final age = DateTime.now()
+          .difference(DateTime.fromMillisecondsSinceEpoch(at));
+      return age < _visitorMaxAge ? value : null;
+    } catch (_) {
+      // Hive not initialized (tests) or unreadable box: start fresh.
+      return null;
+    }
+  }
+
+  Future<void> _storeVisitor(String value) async {
+    if (!persistSession) return;
+    try {
+      final box = await Hive.openBox<dynamic>(_sessionBox);
+      await box.putAll({
+        'visitorData': value,
+        'visitorDataAt': DateTime.now().millisecondsSinceEpoch,
+      });
+    } catch (_) {}
+  }
 
   static const _maxRetries = 2;
 
@@ -269,4 +371,45 @@ class InnerTubeClient {
   }
 
   void close() => _dio.close(force: true);
+}
+
+/// Minimal in-memory cookie jar for YouTube's API hosts: keeps the cookies
+/// YouTube sets (visitor cookies such as VISITOR_INFO1_LIVE) and sends them
+/// back on the next requests, like a browser or the official apps would.
+/// Never written to disk, never sent to other hosts.
+class _CookieInterceptor extends Interceptor {
+  static final _jar = <String, String>{};
+
+  static void clear() => _jar.clear();
+
+  static bool _isYouTube(Uri uri) =>
+      uri.host == 'youtube.com' || uri.host.endsWith('.youtube.com');
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    if (_jar.isNotEmpty && _isYouTube(options.uri)) {
+      options.headers['Cookie'] =
+          _jar.entries.map((e) => '${e.key}=${e.value}').join('; ');
+    }
+    handler.next(options);
+  }
+
+  @override
+  void onResponse(Response<dynamic> response, ResponseInterceptorHandler handler) {
+    if (_isYouTube(response.requestOptions.uri)) {
+      for (final header in response.headers['set-cookie'] ?? const <String>[]) {
+        final pair = header.split(';').first;
+        final eq = pair.indexOf('=');
+        if (eq <= 0) continue;
+        final name = pair.substring(0, eq).trim();
+        final value = pair.substring(eq + 1).trim();
+        if (value.isEmpty) {
+          _jar.remove(name);
+        } else {
+          _jar[name] = value;
+        }
+      }
+    }
+    handler.next(response);
+  }
 }
