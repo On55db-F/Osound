@@ -17,7 +17,7 @@ void main() {
   var forbidden = false;
 
   setUpAll(() async {
-    // 1.3 MB file: 3 chunks of 512 KB.
+    // 1.3 MB file: a 512 KB chunk, then the rest (under 1 MB).
     file = Uint8List.fromList(
         List.generate(ChunkedAudioSource.chunkSize * 2 + 300000, (i) => i % 251));
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -62,12 +62,12 @@ void main() {
     final bytes = await response.stream.expand((b) => b).toList();
     expect(bytes, file);
     expect(fatal, isNull);
-    // 1 request for the size + 3 chunks, never an open-ended Range.
+    // 1 request for the size, a 512 KB first chunk then 1 MB chunks,
+    // never an open-ended Range.
     expect(rangesSeen, [
       'bytes=0-1',
       'bytes=0-524287',
-      'bytes=524288-1048575',
-      'bytes=1048576-${file.length - 1}',
+      'bytes=524288-${file.length - 1}',
     ]);
   });
 
@@ -135,7 +135,7 @@ void main() {
       final bytes = await (await play.request()).stream.expand((b) => b).toList();
       expect(bytes, file);
       // The first chunk came from disk.
-      expect(rangesSeen.first, 'bytes=524288-1048575');
+      expect(rangesSeen.first, 'bytes=524288-${file.length - 1}');
       expect(File('${dir.path}/t.m4a').lengthSync(), file.length);
     });
 
@@ -147,6 +147,26 @@ void main() {
       final bytes = await (await source.request()).stream.expand((b) => b).toList();
       expect(bytes, file);
       expect(File('${dir.path}/t.m4a').readAsBytesSync(), file);
+    });
+
+    test('the whole track is downloaded once, even if the player reads slowly',
+        () async {
+      final source = ChunkedAudioSource(streamFor(length: file.length),
+          onFatalError: (_) {}, cache: target());
+      final response = await source.request(0, 1000);
+      final head = await response.stream.expand((b) => b).toList();
+      expect(head, file.sublist(0, 1000));
+      // The download continues on its own up to the end of the file.
+      for (var i = 0; i < 50 && !File('${dir.path}/t.m4a').existsSync(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(File('${dir.path}/t.m4a').readAsBytesSync(), file);
+      // The player then reads the rest from disk: no new request.
+      final before = rangesSeen.length;
+      final rest = await (await source.request(1000)).stream.expand((b) => b).toList();
+      expect(rest, file.sublist(1000));
+      expect(rangesSeen.length, before);
+      expect(rangesSeen, ['bytes=0-524287', 'bytes=524288-${file.length - 1}']);
     });
   });
 }

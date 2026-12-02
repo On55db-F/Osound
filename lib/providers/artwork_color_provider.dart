@@ -10,10 +10,12 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../ui/widgets/artwork.dart';
+
 final artworkColorProvider =
     FutureProvider.autoDispose.family<Color, String>((ref, url) async {
   final scheme = await ColorScheme.fromImageProvider(
-    provider: ResizeImage(CachedNetworkImageProvider(url), width: 64, height: 64),
+    provider: ResizeImage(CachedNetworkImageProvider(url, cacheManager: artworkCacheManager), width: 64, height: 64),
     brightness: Brightness.dark,
   );
   return scheme.primaryContainer;

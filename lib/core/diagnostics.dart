@@ -61,7 +61,14 @@ class PlaybackDiagnostics {
   /// Entries, from oldest to newest.
   final entries = ValueNotifier<List<DiagnosticEntry>>(const []);
 
-  File? _file;
+  /// Log file, kept open for the whole run (one open per run instead of one
+  /// per line).
+  RandomAccessFile? _file;
+  String? _path;
+
+  /// Lines written to the file during this run (to cap its size).
+  int _linesWritten = 0;
+  static const _maxFileLines = 1000;
 
   /// Loads the previous run's log, asks Android why the app stopped last
   /// time, then starts writing this run's log to disk. Never throws: the
@@ -81,7 +88,9 @@ class PlaybackDiagnostics {
       // crashes in a row are both kept.
       file.writeAsStringSync(
           previous.isEmpty ? '' : '${previous.join('\n')}\n', flush: true);
-      _file = file;
+      _path = file.path;
+      _linesWritten = previous.length;
+      _file = file.openSync(mode: FileMode.append);
 
       if (previous.isNotEmpty) {
         entries.value = List.unmodifiable([
@@ -95,7 +104,8 @@ class PlaybackDiagnostics {
     }
 
     log('━━━━ Démarrage de l\'app');
-    await _logLastExit();
+    // Not awaited: startup doesn't wait for the native side.
+    _logLastExit().ignore();
   }
 
   Future<void> _logLastExit() async {
@@ -114,7 +124,7 @@ class PlaybackDiagnostics {
   }
 
   void log(String message, {bool error = false}) {
-    debugPrint('[Diagnostic] $message');
+    if (kDebugMode) debugPrint('[Diagnostic] $message');
     final entry = DiagnosticEntry(DateTime.now(), message, isError: error);
     final next = [...entries.value, entry];
     if (next.length > _maxEntries) next.removeRange(0, next.length - _maxEntries);
@@ -122,16 +132,30 @@ class PlaybackDiagnostics {
     _append(entry.toString());
   }
 
-  /// Synchronous append with flush: a few bytes per line, and the line is on
-  /// disk even if the process dies right after.
+  /// Synchronous append to the open file. No fsync: once written, the line
+  /// is in the system's cache and reaches the disk even if the app crashes
+  /// right after (only a phone shutdown could lose it), without waking the
+  /// flash storage for every line.
   void _append(String line) {
     final file = _file;
     if (file == null) return;
     try {
-      file.writeAsStringSync('$line\n', mode: FileMode.append, flush: true);
+      file.writeStringSync('$line\n');
+      if (++_linesWritten > _maxFileLines) _shrink();
     } catch (_) {
       _file = null; // Disk full or similar: keep logging in memory only.
     }
+  }
+
+  /// Long sessions: keep only the lines shown in the app.
+  void _shrink() {
+    final path = _path;
+    if (path == null) return;
+    _file?.closeSync();
+    final lines = entries.value.map((e) => e.toString()).toList();
+    File(path).writeAsStringSync('${lines.join('\n')}\n');
+    _linesWritten = lines.length;
+    _file = File(path).openSync(mode: FileMode.append);
   }
 
   void error(String message) => log(message, error: true);
@@ -142,7 +166,8 @@ class PlaybackDiagnostics {
   void clear() {
     entries.value = const [];
     try {
-      _file?.writeAsStringSync('', flush: true);
+      _file?.truncateSync(0);
+      _linesWritten = 0;
     } catch (_) {}
   }
 

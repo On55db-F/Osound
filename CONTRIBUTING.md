@@ -94,7 +94,9 @@ lib/
 │   │       └── instance_directory.dart    Public instance lists, fetched dynamically
 │   ├── settings/app_settings.dart    User settings (audio source mode, server)
 │   ├── repositories/library_repository.dart  Favorites, recents, playlists (Hive CE)
-│   └── cache/audio_cache.dart        On-disk cache of played tracks (512 MB LRU)
+│   └── cache/
+│       ├── audio_cache.dart          On-disk cache of played tracks (512 MB LRU)
+│       └── stream_url_store.dart     Resolved stream URLs kept until they expire
 ├── audio/
 │   ├── osound_audio_handler.dart     ★ BaseAudioHandler: queue, shuffle/repeat, OS, errors, retries
 │   └── chunked_audio_source.dart     Chunked audio download fed to the player
@@ -124,6 +126,13 @@ lib/
 | One shared HTTP connection pool (`lib/core/http.dart`) | The connection used to check a URL is reused for the audio: no extra TLS handshake |
 | Start and end of a stream checked in parallel | One network round trip less before the first sound |
 | Public instance list refreshed in the background | Playback never waits for the list download |
+| Whole track downloaded to disk in one burst (then 1 MB chunks after the first 512 KB) | The radio works a few seconds per track and sleeps for the rest |
+| Resolved stream URLs kept on the device (`streams` Hive box, until they expire) | A recent track starts with no lookup after the app was closed |
+| Hidden tabs' animations paused (`TickerMode`) | No frames computed for what isn't on screen |
+| Diagnostics log: file kept open, no fsync per line, `debugPrint` off in release | Less storage I/O and no logcat work |
+| Startup: storage, audio session and cache opened in parallel | Faster launch |
+| Artwork disk cache of 2000 images (60 days) | Thumbnails aren't downloaded again |
+| History not rewritten when the same track repeats | No disk write or home rebuild per loop |
 | ExoPlayer buffer of 60 to 180 s | The network works in bursts then goes back to sleep |
 | Android audio offload (DSP), currently disabled | Decoding off the CPU with the screen off (`kEnableAndroidAudioOffload` in `constants.dart`) |
 | AAC/MP4 preferred | Near-universal hardware decoding, iOS compatible |
@@ -151,7 +160,7 @@ lib/
 ## What has been verified
 
 - `flutter analyze`: no issues.
-- `flutter test`: 22 tests pass (InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download and its disk cache against a local HTTP server, Invidious/Piped parsers, and request sharing).
+- `flutter test`: 23 tests pass (InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download and its disk cache against a local HTTP server, Invidious/Piped parsers, and request sharing).
 - The release APK builds on GitHub Actions.
 
 Not verified yet: real InnerTube calls and playback on a device, iOS build. Top priority: test on a real phone and share the 🐞 diagnostics log if playback fails.

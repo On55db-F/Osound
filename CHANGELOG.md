@@ -8,6 +8,20 @@ Format: `MAJOR.MINOR.PATCH`
 To bump the version: `./tool/version.sh major|minor|patch`.
 Each version merged into `main` produces a `vX.Y.Z` release with the APK.
 
+## [0.4.0] - 2026-12-02
+
+Second (and last) basic optimization pass. No change to audio quality, features or compatibility (Android 7.0+).
+
+- Playback: the whole track is downloaded to disk in one burst as soon as it starts, instead of following the player's buffer. The radio works a few seconds per track then sleeps. The player reads from disk; a far seek still goes straight to the network.
+- Playback: after the first 512 KB chunk (quick start), chunks are 1 MB: half as many requests per track.
+- Playback: resolved stream addresses are kept on the device until they expire, so a recent track starts with no lookup even after the app was closed.
+- Interface: animations of hidden tabs are paused (they kept running behind the visible tab).
+- Artwork: own disk cache of 2000 images kept 60 days (the default kept 200, so big libraries downloaded thumbnails again). Thumbnails are downloaded once more after this update.
+- History: playing the same track again (loop) no longer rewrites the history or rebuilds the home screen.
+- Startup: storage, audio session and audio cache open in parallel; the screen orientation and the last-exit report no longer block startup.
+- Diagnostics: the log file stays open for the whole run and lines are no longer forced to disk one by one (they still survive a crash); the file is capped at 1000 lines per run. `debugPrint` does nothing in release builds (no logcat output).
+- Tests: whole-track download (one download, rest read from disk).
+
 ## [0.3.0] - 2026-12-02
 
 First optimization pass (battery and time to first sound). No feature or audio quality change.
