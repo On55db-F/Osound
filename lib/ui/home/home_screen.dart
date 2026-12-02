@@ -12,6 +12,7 @@ import '../../providers/library_providers.dart';
 import '../../providers/player_providers.dart';
 import '../widgets/artwork.dart';
 import '../widgets/async_view.dart';
+import '../settings/settings_screen.dart';
 import '../widgets/track_tile.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -33,6 +34,14 @@ class HomeScreen extends ConsumerWidget {
           SliverAppBar(
             floating: true,
             title: Text(_greeting(), style: Theme.of(context).textTheme.headlineSmall),
+            actions: [
+              IconButton(
+                tooltip: 'Réglages',
+                icon: const Icon(Icons.settings_outlined),
+                onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
+              ),
+            ],
           ),
           const SliverToBoxAdapter(child: _RecentsSection()),
           const _SectionTitle('Recommandations'),

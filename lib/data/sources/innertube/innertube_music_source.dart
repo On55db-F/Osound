@@ -23,6 +23,9 @@ import '../../../core/errors.dart';
 import '../../../core/in_flight.dart';
 import '../../models/track.dart';
 import '../music_source.dart';
+import '../../settings/app_settings.dart';
+import '../stream_server/instance_directory.dart';
+import '../stream_server/stream_server_client.dart';
 import 'innertube_client.dart';
 import 'innertube_parser.dart';
 
@@ -30,10 +33,29 @@ import 'innertube_parser.dart';
 const _songsFilterParams = 'EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D';
 
 class InnerTubeMusicSource implements MusicSource {
-  InnerTubeMusicSource({InnerTubeClient? client})
-      : _client = client ?? InnerTubeClient();
+  InnerTubeMusicSource({
+    InnerTubeClient? client,
+    AppSettings? settings,
+    StreamServerClient? streamServer,
+  })  : _client = client ?? InnerTubeClient(),
+        _settings = settings,
+        _streamServer = streamServer ?? StreamServerClient(),
+        _directory = settings == null ? null : InstanceDirectory(settings);
 
   final InnerTubeClient _client;
+
+  /// User settings: holds the optional Invidious/Piped server for audio.
+  final AppSettings? _settings;
+  final StreamServerClient _streamServer;
+  final InstanceDirectory? _directory;
+
+  /// Public instances that failed during this session: tried last.
+  final _badInstances = <String>{};
+
+  /// Public instances tried per track (each one costs up to a few seconds).
+  static const _maxInstancesPerTrack = 3;
+
+  static const _publicLabel = 'instances publiques';
 
   /// youtube_explode created lazily: its cost is only paid when falling
   /// back.
@@ -97,7 +119,7 @@ class InnerTubeMusicSource implements MusicSource {
 
   /// TOTAL max delay to find a playable stream. Past that, a clear error is
   /// thrown instead of leaving the user in front of a spinner.
-  static const resolveTimeout = Duration(seconds: 35);
+  static const resolveTimeout = Duration(seconds: 50);
 
   @override
   Future<ResolvedStream> resolveStream(String trackId) {
@@ -125,7 +147,8 @@ class InnerTubeMusicSource implements MusicSource {
   /// (2-byte probe) before handing it to the player. The first URL that
   /// answers 200/206 wins.
   ///
-  /// Order (fastest to slowest):
+  /// Order (fastest to slowest), after the Invidious/Piped server(s) chosen
+  /// in the settings (public instances by default, or the user's own):
   ///  1. direct /player, ANDROID_VR client (1 request);
   ///  2. youtube_explode, ANDROID_VR client (handles visitorData, watch page…);
   ///  3. youtube_explode, default client (androidSdkless);
@@ -140,7 +163,15 @@ class InnerTubeMusicSource implements MusicSource {
   Future<ResolvedStream> _resolveUncached(String trackId) async {
     final failures = <String>[];
 
+    final mode = _settings?.streamServerMode ?? StreamServerMode.off;
+    final server = _settings?.streamServer;
     final all = <(String, Future<ResolvedStream> Function())>[
+      // Invidious / Piped first (settings): they deal with YouTube's
+      // protections on their side.
+      if (mode == StreamServerMode.manual && server != null)
+        ('serveur ${server.host}', () => _resolveWithServer(server, trackId)),
+      if (mode == StreamServerMode.auto && _directory != null)
+        (_publicLabel, () => _resolveWithPublicInstances(trackId)),
       ('direct ANDROID_VR', () => _resolveDirect(trackId, InnerTubeClientProfile.androidVr)),
       ('explode ANDROID_VR', () => _resolveWithExplode(trackId, [yte.YoutubeApiClient.androidVr])),
       ('explode défaut', () => _resolveWithExplode(trackId, null)),
@@ -159,7 +190,9 @@ class InnerTubeMusicSource implements MusicSource {
       diag.log('Recherche du flux : $label…');
       try {
         final candidate = await run();
-        final verified = await _verify(candidate);
+        // Public instances are already verified one by one.
+        final verified =
+            label == _publicLabel ? candidate : await _verify(candidate);
         if (verified != null) {
           final result = verified.copyWith(strategy: label);
           diag.log('Flux trouvé via $label en ${watch.elapsedMilliseconds} ms '
@@ -286,6 +319,53 @@ class InnerTubeMusicSource implements MusicSource {
     );
   }
 
+  /// Tries up to [_maxInstancesPerTrack] public instances (the last one
+  /// that worked first, the ones that failed this session last) and returns
+  /// the first stream that passes [_verify].
+  Future<ResolvedStream> _resolveWithPublicInstances(String trackId) async {
+    final all = await _directory!.instances();
+    if (all.isEmpty) {
+      throw const StreamUnavailableException('aucune instance publique disponible');
+    }
+    final ordered = [
+      ...all.where((u) => !_badInstances.contains(u)),
+      ...all.where(_badInstances.contains),
+    ];
+    final errors = <String>[];
+    for (final url in ordered.take(_maxInstancesPerTrack)) {
+      final base = Uri.parse(url);
+      try {
+        final candidate = await _resolveWithServer(base, trackId)
+            .timeout(const Duration(seconds: 10));
+        final verified = await _verify(candidate);
+        if (verified != null) {
+          _badInstances.remove(url);
+          if (_settings!.lastWorkingInstance != url) {
+            await _settings.setLastWorkingInstance(url);
+          }
+          diag.log('Instance utilisée : ${base.host}');
+          return verified;
+        }
+        errors.add('${base.host}: URL refusée');
+      } catch (e) {
+        errors.add('${base.host}: ${_short(e)}');
+      }
+      _badInstances.add(url);
+      diag.error('Instance ${errors.last}');
+    }
+    throw StreamUnavailableException(errors.join(' ; '));
+  }
+
+  Future<ResolvedStream> _resolveWithServer(Uri server, String trackId) async {
+    try {
+      return await _streamServer.resolve(server, trackId);
+    } on NetworkException catch (e) {
+      // The user's server is unreachable: that says nothing about the
+      // phone's network, so the other strategies still run.
+      throw StreamUnavailableException(e.message, e);
+    }
+  }
+
   Future<ResolvedStream> _resolveWithExplode(
       String trackId, List<yte.YoutubeApiClient>? clients) async {
     final explode = _explode ??= yte.YoutubeExplode();
@@ -339,6 +419,8 @@ class InnerTubeMusicSource implements MusicSource {
   @override
   void dispose() {
     _client.close();
+    _streamServer.close();
+    _directory?.close();
     _explode?.close();
   }
 }
