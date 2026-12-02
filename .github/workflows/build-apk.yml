@@ -22,12 +22,14 @@ jobs:
           mv repo_tmp/* .
           rmdir repo_tmp
 
-      - uses: actions/setup-java@v5
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
 
-      - uses: subosito/flutter-action@v2
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
@@ -35,7 +37,7 @@ jobs:
       - name: Complete the Android structure if missing
         run: flutter create --platforms=android .
 
-      - name: Dependencies
+      - name: Install dependencies
         run: flutter pub get
 
       - name: Read the version (pubspec.yaml)
@@ -51,7 +53,7 @@ jobs:
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
-          # Release notes: this version's section of CHANGELOG.md
+          # Release notes: extract this version's section from CHANGELOG.md
           awk -v v="$VERSION" '
             $0 ~ "^## \\[" v "\\]" { on = 1; next }
             on && /^## \[/ { exit }
@@ -86,35 +88,32 @@ jobs:
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.OSOUND_DISCORD }}
           VERSION: ${{ steps.version.outputs.version }}
+          NOTES_FILE: release-notes.md
         run: |
           if [ -z "$DISCORD_WEBHOOK_URL" ]; then
-            echo "OSOUND_DISCORD non configuré, notification ignorée."
+            echo "OSOUND_DISCORD is not set; skipping Discord notification."
             exit 0
           fi
 
-          NOTES=$(head -c 1500 release-notes.md 2>/dev/null | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
-          [ -z "$NOTES" ] && NOTES="Aucune note de version dans CHANGELOG.md."
+          # Limit notes length to avoid exceeding Discord's embed description limit
+          if [ -s "$NOTES_FILE" ]; then
+            NOTES=$(head -c 1500 "$NOTES_FILE" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+          else
+            NOTES="No release notes found in CHANGELOG.md."
+          fi
 
+          TITLE="Osound v${VERSION}"
           RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/tag/v${VERSION}"
-          PAYLOAD=$(jq -n \
-            --arg title "Osound v${VERSION}" \
-            --arg desc "${NOTES}" \
-            --arg url "${RELEASE_URL}" \
-            '{
-              content: ("Nouvelle release **Osound v" + $title + "** publiée !"),
-              embeds: [{
-                title: $title,
-                url: $url,
-                description: $desc,
-                color: 5814783
-              }]
-            }' 2>/dev/null || python3 -c '
+
+          # Build valid JSON payload safely using python3 or jq
+          if command -v python3 >/dev/null 2>&1; then
+            PAYLOAD=$(python3 -c '
 import json, os
-title = "Osound v" + os.environ["VERSION"]
-desc = os.environ.get("NOTES", "")
-url = "https://github.com/" + os.environ["GITHUB_REPOSITORY"] + "/releases/tag/v" + os.environ["VERSION"]
+title = os.environ["TITLE"]
+desc = os.environ["NOTES"]
+url = os.environ["RELEASE_URL"]
 print(json.dumps({
-    "content": f"Nouvelle release **{title}** publiée !",
+    "content": f"New release **{title}** published!",
     "embeds": [{
         "title": title,
         "url": url,
@@ -123,6 +122,21 @@ print(json.dumps({
     }]
 }))
 ')
+          else
+            PAYLOAD=$(jq -n \
+              --arg title "$TITLE" \
+              --arg desc "$NOTES" \
+              --arg url "$RELEASE_URL" \
+              '{
+                content: ("New release **" + $title + "** published!"),
+                embeds: [{
+                  title: $title,
+                  url: $url,
+                  description: $desc,
+                  color: 5814783
+                }]
+              }')
+          fi
 
           curl -fsS -H "Content-Type: application/json" \
             -d "$PAYLOAD" \
