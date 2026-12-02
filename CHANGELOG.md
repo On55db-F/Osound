@@ -8,6 +8,12 @@ Format: `MAJOR.MINOR.PATCH`
 To bump the version: `./tool/version.sh major|minor|patch`.
 Each version merged into `main` produces a `vX.Y.Z` release with the APK.
 
+## [0.1.6] - 2026-12-02
+
+- Playback: removed the youtube_explode TV and ANDROID_MUSIC strategies added in 0.1.5. With youtube_explode 3.1.0 the TV client returns URLs with no host and ANDROID_MUSIC is refused, so they only added 3 to 4 s per track. Direct IOS now runs before the slower explode IOS.
+- Playback: no more session reset after a "not a bot" answer. The device log showed a fresh visitorData gets the same answer, so the reset only added a request per track. The visitor session is kept for 7 days.
+- Playback: when every strategy is blocked by YouTube's anti-bot protections, the on-screen message now says so first.
+
 ## [0.1.5] - 2026-12-02
 
 - Playback: InnerTube requests now carry a proper visitor session. On the first request the app asks YouTube for a `visitorData` (`visitor_id` endpoint), stores it on the device for up to 7 days and sends it back in `context.client.visitorData` and `X-Goog-Visitor-Id`, like the official apps. YouTube's visitor cookies are kept in memory and sent back too.
