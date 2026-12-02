@@ -97,7 +97,7 @@ class InnerTubeMusicSource implements MusicSource {
 
   /// TOTAL max delay to find a playable stream. Past that, a clear error is
   /// thrown instead of leaving the user in front of a spinner.
-  static const resolveTimeout = Duration(seconds: 25);
+  static const resolveTimeout = Duration(seconds: 35);
 
   @override
   Future<ResolvedStream> resolveStream(String trackId) {
@@ -129,8 +129,12 @@ class InnerTubeMusicSource implements MusicSource {
   ///  1. direct /player, ANDROID_VR client (1 request);
   ///  2. youtube_explode, ANDROID_VR client (handles visitorData, watch page…);
   ///  3. youtube_explode, default client (androidSdkless);
-  ///  4. youtube_explode, IOS client;
-  ///  5. direct /player, IOS client.
+  ///  4. youtube_explode, TV client (the library deciphers its URLs);
+  ///  5. youtube_explode, ANDROID_MUSIC client;
+  ///  6. youtube_explode, IOS client;
+  ///  7. direct /player, IOS client.
+  /// Direct requests carry a persistent visitor session (visitorData +
+  /// YouTube's visitor cookies), see [InnerTubeClient.ensureVisitorData].
   /// IOS clients increasingly require a PoToken: they come last.
   Future<ResolvedStream> _resolveUncached(String trackId) async {
     final failures = <String>[];
@@ -139,6 +143,8 @@ class InnerTubeMusicSource implements MusicSource {
       ('direct ANDROID_VR', () => _resolveDirect(trackId, InnerTubeClientProfile.androidVr)),
       ('explode ANDROID_VR', () => _resolveWithExplode(trackId, [yte.YoutubeApiClient.androidVr])),
       ('explode défaut', () => _resolveWithExplode(trackId, null)),
+      ('explode TV', () => _resolveWithExplode(trackId, [yte.YoutubeApiClient.tv])),
+      ('explode ANDROID_MUSIC', () => _resolveWithExplode(trackId, [yte.YoutubeApiClient.androidMusic])),
       ('explode IOS', () => _resolveWithExplode(trackId, [yte.YoutubeApiClient.ios])),
       ('direct IOS', () => _resolveDirect(trackId, InnerTubeClientProfile.ios)),
     ];
@@ -239,6 +245,7 @@ class InnerTubeMusicSource implements MusicSource {
   }
 
   Future<ResolvedStream> _resolveDirect(String trackId, InnerTubeClientProfile profile) async {
+    await _client.ensureVisitorData();
     final result = await _client.post(
       client: profile,
       endpoint: 'player',
@@ -251,11 +258,13 @@ class InnerTubeMusicSource implements MusicSource {
       // No retry here: the next strategy takes over.
       maxRetries: 0,
     );
-    if (result.visitorData != null) {
-      _client.visitorData ??= result.visitorData;
-    }
+    _client.adoptVisitorData(result.visitorData);
     final format = result.format;
     if (format == null) {
+      if ((result.failureReason ?? '').contains('not a bot')) {
+        // The session was flagged: start a new one for the next attempts.
+        await _client.resetSession();
+      }
       throw StreamUnavailableException(result.failureReason ?? 'aucun format');
     }
     final url = Uri.parse(format.url);

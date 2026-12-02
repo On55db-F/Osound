@@ -155,4 +155,13 @@ void main() {
     expect(back.id, 'x');
     expect(back.duration, const Duration(seconds: 90));
   });
+
+  test('parseVisitorData', () {
+    expect(
+        parseVisitorData(jsonEncode({
+          'responseContext': {'visitorData': 'CgtBQkNE'}
+        })),
+        'CgtBQkNE');
+    expect(parseVisitorData(jsonEncode({'responseContext': {}})), isNull);
+  });
 }
