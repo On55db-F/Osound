@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
 import '../../data/models/track.dart';
+import '../../l10n/l10n.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/library_providers.dart';
 import '../../providers/player_providers.dart';
@@ -20,15 +21,16 @@ class LibraryScreen extends ConsumerWidget {
     final favoritesCount =
         ref.watch(favoritesProvider.select((f) => f.value?.length ?? 0));
     final playlists = ref.watch(playlistsProvider).value ?? const [];
+    final l = context.l10n;
 
     return CustomScrollView(
       slivers: [
         SliverAppBar(
           floating: true,
-          title: Text('Bibliothèque', style: Theme.of(context).textTheme.headlineSmall),
+          title: Text(l.tabLibrary, style: Theme.of(context).textTheme.headlineSmall),
           actions: [
             IconButton(
-              tooltip: 'Nouvelle playlist',
+              tooltip: l.newPlaylist,
               icon: const Icon(Icons.add_rounded),
               onPressed: () async {
                 final name = await promptPlaylistName(context);
@@ -42,8 +44,8 @@ class LibraryScreen extends ConsumerWidget {
         SliverList.list(children: [
           ListTile(
             leading: const _CoverIcon(icon: Icons.favorite_rounded, gradient: true),
-            title: const Text('Titres likés', style: TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: Text('$favoritesCount titres'),
+            title: Text(l.likedSongs, style: const TextStyle(fontWeight: FontWeight.w600)),
+            subtitle: Text(l.songCount(favoritesCount)),
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => const _FavoritesScreen(),
             )),
@@ -52,7 +54,7 @@ class LibraryScreen extends ConsumerWidget {
             ListTile(
               leading: const _CoverIcon(icon: Icons.queue_music_rounded),
               title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: Text('Playlist • ${p.tracks.length} titres'),
+              subtitle: Text('${l.playlist} • ${l.songCount(p.tracks.length)}'),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => _PlaylistScreen(playlistId: p.id),
               )),
@@ -65,14 +67,15 @@ class LibraryScreen extends ConsumerWidget {
 
   Future<void> _confirmDelete(
       BuildContext context, WidgetRef ref, String id, String name) async {
+    final l = context.l10n;
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Supprimer la playlist ?'),
-        content: Text('« $name » sera supprimée de cet appareil.'),
+        title: Text(l.deletePlaylistTitle),
+        content: Text(l.deletePlaylistMessage(name)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Supprimer')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(l.delete)),
         ],
       ),
     );
@@ -114,10 +117,11 @@ class _TrackListScaffold extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final player = ref.read(playerControllerProvider);
+    final l = context.l10n;
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       body: tracks.isEmpty
-          ? const Center(child: Text('Aucun titre pour l\'instant', style: TextStyle(color: Colors.white60)))
+          ? Center(child: Text(l.noSongsYet, style: const TextStyle(color: Colors.white60)))
           : ListView.builder(
               itemCount: tracks.length + 1,
               itemBuilder: (context, i) {
@@ -128,7 +132,7 @@ class _TrackListScaffold extends ConsumerWidget {
                       FilledButton.icon(
                         onPressed: () => player.playTracks(tracks),
                         icon: const Icon(Icons.play_arrow_rounded),
-                        label: const Text('Tout lire'),
+                        label: Text(l.playAll),
                       ),
                       const SizedBox(width: 12),
                       OutlinedButton.icon(
@@ -137,7 +141,7 @@ class _TrackListScaffold extends ConsumerWidget {
                           await player.playTracks(shuffled);
                         },
                         icon: const Icon(Icons.shuffle_rounded),
-                        label: const Text('Aléatoire'),
+                        label: Text(l.shuffle),
                       ),
                     ]),
                   );
@@ -159,7 +163,7 @@ class _FavoritesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final favorites = ref.watch(favoritesProvider).value ?? const [];
-    return _TrackListScaffold(title: 'Titres likés', tracks: favorites);
+    return _TrackListScaffold(title: context.l10n.likedSongs, tracks: favorites);
   }
 }
 
@@ -172,7 +176,7 @@ class _PlaylistScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final playlist = ref.watch(playlistProvider(playlistId));
     if (playlist == null) {
-      return const Scaffold(body: Center(child: Text('Playlist introuvable')));
+      return Scaffold(body: Center(child: Text(context.l10n.playlistNotFound)));
     }
     return _TrackListScaffold(
       title: playlist.name,

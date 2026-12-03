@@ -1,0 +1,1092 @@
+// ignore_for_file: deprecated_member_use
+
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for German (`de`).
+class AppLocalizationsDe extends AppLocalizations {
+  AppLocalizationsDe([String locale = 'de']) : super(locale);
+
+  @override
+  String get cancel => 'Abbrechen';
+
+  @override
+  String get close => 'Schließen';
+
+  @override
+  String get delete => 'Löschen';
+
+  @override
+  String get clear => 'Löschen';
+
+  @override
+  String get retry => 'Erneut versuchen';
+
+  @override
+  String get create => 'Erstellen';
+
+  @override
+  String get continueAction => 'Weiter';
+
+  @override
+  String get actionView => 'Ansehen';
+
+  @override
+  String get actionDetails => 'Details';
+
+  @override
+  String get actionRenew => 'Erneuern';
+
+  @override
+  String get error => 'Fehler';
+
+  @override
+  String get options => 'Optionen';
+
+  @override
+  String get advanced => 'Erweitert';
+
+  @override
+  String get languageScreenTitle => 'Wähle deine Sprache';
+
+  @override
+  String get languageScreenNote =>
+      'Du kannst sie später in den Einstellungen ändern.';
+
+  @override
+  String get language => 'Sprache';
+
+  @override
+  String get startupFailed =>
+      'Osound konnte nicht starten.\nSchließe die App und öffne sie erneut.';
+
+  @override
+  String get notificationChannelName => 'Audiowiedergabe';
+
+  @override
+  String get notificationChannelDescription => 'Osound-Wiedergabesteuerung';
+
+  @override
+  String get tabHome => 'Start';
+
+  @override
+  String get tabSearch => 'Suche';
+
+  @override
+  String get tabLibrary => 'Bibliothek';
+
+  @override
+  String updatedTo(String version) {
+    return 'Osound wurde auf Version $version aktualisiert';
+  }
+
+  @override
+  String updateAvailable(String version) {
+    return 'Osound $version ist verfügbar';
+  }
+
+  @override
+  String signatureExpiresIn(String delay) {
+    return 'Die Signatur von Osound läuft $delay ab: Erneuere sie in SideStore.';
+  }
+
+  @override
+  String get signatureExpired =>
+      'Die Signatur von Osound ist abgelaufen: Erneuere sie in SideStore.';
+
+  @override
+  String get delayExpired => 'abgelaufen';
+
+  @override
+  String delayHours(String hours) {
+    return 'in $hours Std.';
+  }
+
+  @override
+  String delayDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'in $days Tagen',
+      one: 'in $days Tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get greetingNight => 'Gute Nacht';
+
+  @override
+  String get greetingDay => 'Hallo';
+
+  @override
+  String get greetingEvening => 'Guten Abend';
+
+  @override
+  String get settingsTitle => 'Einstellungen';
+
+  @override
+  String get recommendations => 'Empfehlungen';
+
+  @override
+  String get recentlyPlayed => 'Zuletzt gehört';
+
+  @override
+  String get homeEmpty =>
+      'Starte eine Suche: Was du hörst, erscheint dann hier.';
+
+  @override
+  String get searchHint => 'Titel, Künstler…';
+
+  @override
+  String get searchPrompt => 'Suche nach einem Titel oder Künstler';
+
+  @override
+  String get noResults => 'Keine Ergebnisse';
+
+  @override
+  String get newPlaylist => 'Neue Playlist';
+
+  @override
+  String get likedSongs => 'Lieblingstitel';
+
+  @override
+  String songCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Titel',
+      one: '$count Titel',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get playlist => 'Playlist';
+
+  @override
+  String get deletePlaylistTitle => 'Playlist löschen?';
+
+  @override
+  String deletePlaylistMessage(String name) {
+    return '„$name“ wird von diesem Gerät gelöscht.';
+  }
+
+  @override
+  String get noSongsYet => 'Noch keine Titel';
+
+  @override
+  String get playAll => 'Alle abspielen';
+
+  @override
+  String get shuffle => 'Zufällig';
+
+  @override
+  String get playlistNotFound => 'Playlist nicht gefunden';
+
+  @override
+  String get removeFromFavorites => 'Aus Favoriten entfernen';
+
+  @override
+  String get addToFavorites => 'Zu Favoriten hinzufügen';
+
+  @override
+  String get playNext => 'Als Nächstes abspielen';
+
+  @override
+  String playingNext(String title) {
+    return 'Als Nächstes: $title';
+  }
+
+  @override
+  String get addToQueue => 'Zur Warteschlange hinzufügen';
+
+  @override
+  String get addedToQueue => 'Zur Warteschlange hinzugefügt';
+
+  @override
+  String get addToPlaylist => 'Zu einer Playlist hinzufügen';
+
+  @override
+  String get removeFromThisPlaylist => 'Aus dieser Playlist entfernen';
+
+  @override
+  String get addedToPlaylist => 'Zur Playlist hinzugefügt';
+
+  @override
+  String get playlistNameHint => 'Name der Playlist';
+
+  @override
+  String get nothingPlaying => 'Es wird nichts abgespielt';
+
+  @override
+  String get nowPlaying => 'WIRD GESPIELT';
+
+  @override
+  String get queue => 'Warteschlange';
+
+  @override
+  String get queueEmpty => 'Die Warteschlange ist leer';
+
+  @override
+  String get play => 'Abspielen';
+
+  @override
+  String get pause => 'Pause';
+
+  @override
+  String get repeat => 'Wiederholen';
+
+  @override
+  String get previous => 'Zurück';
+
+  @override
+  String get next => 'Weiter';
+
+  @override
+  String get playbackDiagnostics => 'Wiedergabediagnose';
+
+  @override
+  String get copy => 'Kopieren';
+
+  @override
+  String get diagnosticsCopied => 'Diagnose kopiert';
+
+  @override
+  String get diagnosticsNote =>
+      'Bleibt auf deinem Handy: Nichts wird gespeichert oder gesendet. Kopiere es, um ein Problem zu melden. Die Protokollzeilen sind auf Französisch, der Sprache des Entwicklers.';
+
+  @override
+  String get diagnosticsEmpty => 'Noch nichts. Spiel einen Titel ab.';
+
+  @override
+  String get loading => 'Wird geladen…';
+
+  @override
+  String get playbackFailed => 'Wiedergabe fehlgeschlagen. Tippe für Details.';
+
+  @override
+  String get errorNetwork =>
+      'Keine Verbindung. Prüfe dein Netzwerk und versuche es erneut.';
+
+  @override
+  String get errorServer =>
+      'Der Musikdienst antwortet nicht richtig. Versuche es später erneut.';
+
+  @override
+  String errorServerCode(String code) {
+    return 'Der Musikdienst antwortet nicht richtig ($code). Versuche es später erneut.';
+  }
+
+  @override
+  String get errorParse =>
+      'Unerwartete Antwort des Dienstes. Möglicherweise ist ein App-Update nötig.';
+
+  @override
+  String errorUnavailable(String detail) {
+    return 'Dieser Titel kann nicht abgespielt werden ($detail).';
+  }
+
+  @override
+  String get errorUnexpected => 'Ein unerwarteter Fehler ist aufgetreten.';
+
+  @override
+  String playerError(String title, String message) {
+    return '„$title“: $message';
+  }
+
+  @override
+  String get installCancelled => 'Installation abgebrochen.';
+
+  @override
+  String get installConflict =>
+      'Android hat das Update abgelehnt: Die installierte Version ist nicht mit dem offiziellen Schlüssel signiert. Installiere diese Version manuell von GitHub (ein letztes Deinstallieren ist nötig).';
+
+  @override
+  String get installStorage => 'Nicht genügend Speicherplatz.';
+
+  @override
+  String get installFailed => 'Die Installation ist fehlgeschlagen.';
+
+  @override
+  String downloadFailed(String detail) {
+    return 'Download fehlgeschlagen ($detail)';
+  }
+
+  @override
+  String unexpectedErrorDetail(String detail) {
+    return 'Unerwarteter Fehler: $detail';
+  }
+
+  @override
+  String installedVersion(String version) {
+    return 'Installierte Version: $version';
+  }
+
+  @override
+  String get whatsNew => 'Neuigkeiten';
+
+  @override
+  String get noReleaseNotes => 'Keine Notizen zu dieser Version.';
+
+  @override
+  String get updateKeepsData =>
+      'Deine Favoriten, Playlists, dein Verlauf und deine Einstellungen bleiben erhalten.';
+
+  @override
+  String get updateSideStoreKeepsData =>
+      'SideStore öffnet sich und installiert die neue Version über die aktuelle App. Deine Favoriten, Playlists, dein Verlauf und deine Einstellungen bleiben erhalten.';
+
+  @override
+  String downloadingPercent(String percent) {
+    return 'Wird heruntergeladen… $percent %';
+  }
+
+  @override
+  String get verifyingUpdate => 'Datei und Signatur werden geprüft…';
+
+  @override
+  String get installingUpdate =>
+      'Android bittet dich, das Update zu bestätigen. Die App schließt sich während der Installation: Öffne sie danach wieder.';
+
+  @override
+  String get needsInstallPermission =>
+      'Um das Update zu installieren, erlaube Osound, Apps zu installieren („Unbekannte Quellen“), komm dann hierher zurück und tippe auf „Installieren“.';
+
+  @override
+  String get later => 'Später';
+
+  @override
+  String get skipThisVersion => 'Diese Version überspringen';
+
+  @override
+  String get allow => 'Erlauben';
+
+  @override
+  String get install => 'Installieren';
+
+  @override
+  String get viewOnGitHub => 'Auf GitHub ansehen';
+
+  @override
+  String get updateAction => 'Aktualisieren';
+
+  @override
+  String get updateErrorVersion => 'App-Version nicht lesbar';
+
+  @override
+  String get updateErrorNoFile =>
+      'Keine passende Datei für dieses Gerät in dieser Version';
+
+  @override
+  String updateErrorDownload(String detail) {
+    return 'Download unterbrochen ($detail)';
+  }
+
+  @override
+  String updateErrorInstall(String detail) {
+    return 'Installation nicht möglich ($detail)';
+  }
+
+  @override
+  String get verifyMissing => 'Heruntergeladene Datei nicht gefunden';
+
+  @override
+  String get verifyCorrupt =>
+      'Die heruntergeladene Datei ist beschädigt (abweichender SHA-256-Fingerabdruck)';
+
+  @override
+  String get verifyNotAnApp => 'Diese Datei ist keine gültige Android-App';
+
+  @override
+  String verifyNotOsound(String name) {
+    return 'Diese Datei ist nicht Osound ($name)';
+  }
+
+  @override
+  String verifyWrongVersion(String version) {
+    return 'Unerwartete Version in der Datei ($version)';
+  }
+
+  @override
+  String get verifyUnreadableSignature =>
+      'Die Signatur der App kann nicht gelesen werden';
+
+  @override
+  String get verifySignatureMismatch =>
+      'Signatur weicht von der installierten App ab: Update abgelehnt';
+
+  @override
+  String get updatesTitle => 'Updates';
+
+  @override
+  String get channelAllShort => 'Alle Versionen';
+
+  @override
+  String get channelMinorShort => 'Nur neue Funktionen';
+
+  @override
+  String get channelMajorShort => 'Nur große Versionen';
+
+  @override
+  String get channelManualShort => 'Manuell (keine automatische Prüfung)';
+
+  @override
+  String get channelAll => 'Alle';
+
+  @override
+  String get channelMinor => 'Kleinere';
+
+  @override
+  String get channelMajor => 'Große';
+
+  @override
+  String get channelManual => 'Manuell';
+
+  @override
+  String get channelAllDesc =>
+      'Jede neue Version, kleine Korrekturen inklusive (Standard)';
+
+  @override
+  String get channelMinorDesc =>
+      'Neue Funktionen (0.6.0, 1.0.0…), ohne die kleinen Korrekturen (0.6.1)';
+
+  @override
+  String get channelMajorDesc => 'Nur große Versionen (1.0.0, 2.0.0…)';
+
+  @override
+  String get channelManualDesc =>
+      'Keine automatische Prüfung: Die Schaltfläche öffnet die Versionsseite auf GitHub';
+
+  @override
+  String get upToDate => 'Osound ist auf dem neuesten Stand';
+
+  @override
+  String get checkFailed => 'Prüfung gerade nicht möglich';
+
+  @override
+  String get skippedForgotten => 'Diese Version wird wieder angeboten';
+
+  @override
+  String get updatesNoteIos =>
+      'Wird beim Start der App geprüft (einmal, nicht dauerhaft), nur aus dem offiziellen Repository On55db-F/Osound. Auf dem iPhone übergibt „Aktualisieren“ die neue Version an SideStore, das sie über die aktuelle App installiert und deine Daten behält.';
+
+  @override
+  String get updatesNoteAndroid =>
+      'Wird beim Start der App geprüft (einmal, nicht dauerhaft), nur aus dem offiziellen Repository On55db-F/Osound. Vor der Installation wird die Datei geprüft: SHA-256-Fingerabdruck, Paketname, Version und derselbe Signaturschlüssel wie bei der installierten App. Deine Favoriten, Playlists und Einstellungen bleiben erhalten.';
+
+  @override
+  String get openReleasesOnGitHub => 'Versionen auf GitHub öffnen';
+
+  @override
+  String get checkForUpdate => 'Nach Updates suchen';
+
+  @override
+  String signatureValidUntil(String date, String delay) {
+    return 'Signatur gültig bis $date ($delay)';
+  }
+
+  @override
+  String get signatureRenewHint =>
+      'SideStore erneuert sie vor Ablauf selbst (LocalDevVPN verbunden). Tippe, um SideStore zu öffnen und sie zu erneuern.';
+
+  @override
+  String get addSideStoreSource => 'Osound-Quelle zu SideStore hinzufügen';
+
+  @override
+  String get addSideStoreSourceDesc =>
+      'SideStore zeigt Osound und seine Updates an und erneuert die Signatur der App alle 7 Tage.';
+
+  @override
+  String get unskipVersion => 'Übersprungene Version wieder anbieten';
+
+  @override
+  String unskipVersionDesc(String version) {
+    return 'Version $version: wird wieder angeboten';
+  }
+
+  @override
+  String get audioSource => 'Audioquelle';
+
+  @override
+  String get sourceAutoLabel => 'Automatisch (öffentliche Instanzen)';
+
+  @override
+  String get sourceManualUnset => 'Mein Server (noch nicht gewählt)';
+
+  @override
+  String sourceManualHost(String host) {
+    return 'Mein Server: $host';
+  }
+
+  @override
+  String get sourceOffLabel => 'Direkt über YouTube';
+
+  @override
+  String get serverAddressRefused =>
+      'Adresse abgelehnt. Sie muss mit https:// beginnen (http:// nur für einen Server in deinem lokalen Netzwerk), ohne Benutzername oder Passwort. Beispiel: https://invidious.example.org';
+
+  @override
+  String serverSaved(String name) {
+    return 'Server gespeichert: $name';
+  }
+
+  @override
+  String serverNotRecognized(String detail) {
+    return 'Server nicht erkannt: $detail';
+  }
+
+  @override
+  String get instancesFetchFailed => 'Liste kann gerade nicht abgerufen werden';
+
+  @override
+  String instancesAvailable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Instanzen verfügbar',
+      one: '$count Instanz verfügbar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get audioSourceNote =>
+      'Suche und Cover kommen von YouTube Music. Der Ton kann über einen Invidious- oder Piped-Server laufen, freie Projekte, die sich selbst um die Schutzmaßnahmen von YouTube kümmern. Die Audioqualität ist in jedem Fall gleich.';
+
+  @override
+  String get sourceAutoTitle => 'Automatisch';
+
+  @override
+  String get sourceAutoDesc =>
+      'Öffentliche Invidious- und Piped-Instanzen aus ihren offiziellen Listen (empfohlen)';
+
+  @override
+  String get sourceManualTitle => 'Mein Server';
+
+  @override
+  String get sourceManualDesc =>
+      'Eine Invidious- oder Piped-Instanz deiner Wahl (zum Beispiel deine eigene)';
+
+  @override
+  String get sourceOffTitle => 'Aus';
+
+  @override
+  String get sourceOffDesc => 'Direkt über YouTube, ohne Server dazwischen';
+
+  @override
+  String get instancesNotFetched => 'Liste noch nicht abgerufen';
+
+  @override
+  String instancesKnown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bekannte Instanzen',
+      one: '$count bekannte Instanz',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get instancesAutoUpdated =>
+      'Die Liste wird jeden Tag automatisch aktualisiert';
+
+  @override
+  String lastInstance(String host) {
+    return 'Zuletzt verwendete Instanz: $host';
+  }
+
+  @override
+  String get refreshList => 'Liste aktualisieren';
+
+  @override
+  String get serverAddress => 'Serveradresse';
+
+  @override
+  String get serverAddressHint => 'https://invidious.example.org';
+
+  @override
+  String get serverAddressHelper =>
+      'Für Piped die Adresse seiner API angeben (oft pipedapi.…)';
+
+  @override
+  String get testAndSave => 'Testen und speichern';
+
+  @override
+  String get audioSourcePrivacy =>
+      'Datenschutz: Der gewählte Server sieht, welche Titel du hörst, und deine IP-Adresse, wie YouTube. Osound sendet ihm sonst nichts.';
+
+  @override
+  String get decimalSeparator => ',';
+
+  @override
+  String sizeBytes(String value) {
+    return '$value B';
+  }
+
+  @override
+  String sizeKB(String value) {
+    return '$value KB';
+  }
+
+  @override
+  String sizeMB(String value) {
+    return '$value MB';
+  }
+
+  @override
+  String sizeGB(String value) {
+    return '$value GB';
+  }
+
+  @override
+  String get historySize => 'Verlaufsgröße';
+
+  @override
+  String get clearHistoryTitle => 'Verlauf löschen?';
+
+  @override
+  String get clearHistoryMessage =>
+      'Die Liste der zuletzt gehörten Titel wird gelöscht.';
+
+  @override
+  String get historyCleared => 'Verlauf gelöscht';
+
+  @override
+  String get clearAudioCacheTitle => 'Audio-Cache leeren?';
+
+  @override
+  String get clearAudioCacheMessage =>
+      'Bereits heruntergeladene Titel werden beim nächsten Abspielen erneut geladen (der aktuelle Titel bleibt erhalten).';
+
+  @override
+  String get emptyAction => 'Leeren';
+
+  @override
+  String bytesFreed(String size) {
+    return '$size freigegeben';
+  }
+
+  @override
+  String get maxAudioCacheSize => 'Maximale Größe des Audio-Caches';
+
+  @override
+  String cacheLimitChoice(String size, String count) {
+    return '$size (etwa $count Titel)';
+  }
+
+  @override
+  String get resetSettingsTitle => 'Einstellungen zurücksetzen?';
+
+  @override
+  String get resetSettingsMessage =>
+      'Alle Einstellungen werden auf ihren Standardwert zurückgesetzt. Bibliothek, Verlauf, Cache und Sprache bleiben erhalten.';
+
+  @override
+  String get resetAction => 'Zurücksetzen';
+
+  @override
+  String get settingsWereReset => 'Einstellungen zurückgesetzt';
+
+  @override
+  String get sectionPlayback => 'Wiedergabe';
+
+  @override
+  String get prefetchNext => 'Nächsten Titel vorladen';
+
+  @override
+  String get prefetchNextDesc =>
+      'Der Anfang des nächsten Titels wird zusammen mit dem aktuellen geladen: Er startet ohne Wartezeit, ohne das Funkmodul noch einmal zu wecken.';
+
+  @override
+  String get listeningHistory => 'Hörverlauf';
+
+  @override
+  String get listeningHistoryDesc =>
+      'Speichert gehörte Titel für „Zuletzt gehört“ und Empfehlungen. Er bleibt auf deinem Handy.';
+
+  @override
+  String get clearHistory => 'Verlauf löschen';
+
+  @override
+  String get sectionStorage => 'Speicher';
+
+  @override
+  String get audioCache => 'Audio-Cache';
+
+  @override
+  String audioCacheUsage(String used, String limit) {
+    return '$used von $limit belegt. Vollständig gehörte Titel laufen erneut ohne Netz.';
+  }
+
+  @override
+  String get maxCacheSize => 'Maximale Cache-Größe';
+
+  @override
+  String maxCacheSizeDesc(String size) {
+    return '$size. Größer = mehr Titel ohne Netz (weniger Akku und Daten).';
+  }
+
+  @override
+  String get sectionPrivacy => 'Datenschutz und Sicherheit';
+
+  @override
+  String get yourData => 'Deine Daten';
+
+  @override
+  String get yourDataDesc =>
+      'Was Osound speichert, wo, und was das Handy verlässt (oder nicht)';
+
+  @override
+  String get security => 'Sicherheit';
+
+  @override
+  String get securityDescOn => 'Privater Bildschirm an, Schutzmaßnahmen aktiv';
+
+  @override
+  String get securityDescOff =>
+      'Privater Bildschirm, YouTube-Sitzung, Schutzmaßnahmen aktiv';
+
+  @override
+  String get sectionGeneral => 'Allgemein';
+
+  @override
+  String get reduceAnimations => 'Animationen reduzieren';
+
+  @override
+  String get reduceAnimationsDesc =>
+      'Bildschirme wechseln ohne Animation. Die Handy-Einstellung „Animationen entfernen“ bewirkt dasselbe.';
+
+  @override
+  String get advancedMode => 'Erweiterter Modus';
+
+  @override
+  String get advancedModeDesc => 'Zeigt alle Einstellungen für volle Kontrolle';
+
+  @override
+  String get resetSettings => 'Einstellungen zurücksetzen';
+
+  @override
+  String get resetSettingsDesc =>
+      'Standardwerte, ohne deine Bibliothek anzutasten';
+
+  @override
+  String get privateScreen => 'Privater Bildschirm';
+
+  @override
+  String get privateScreenDescIos =>
+      'Verbirgt den Inhalt von Osound im App-Umschalter. iOS erlaubt nicht, Bildschirmfotos zu blockieren. Ändert nichts an der Wiedergabe.';
+
+  @override
+  String get privateScreenDescAndroid =>
+      'Verbirgt Osound in den zuletzt genutzten Apps und blockiert Bildschirmfotos. Ändert nichts an der Wiedergabe.';
+
+  @override
+  String get rememberSession => 'YouTube-Sitzung merken';
+
+  @override
+  String get rememberSessionDesc =>
+      'Behält die anonyme Besucher-ID, die YouTube jeder App gibt (max. 7 Tage). Aus: Sie wird gelöscht und bei jedem Start neu angefordert (erste Suche etwas langsamer).';
+
+  @override
+  String get alwaysOnProtections => 'Immer aktive Schutzmaßnahmen';
+
+  @override
+  String get protEncryptedTitle => 'Verschlüsselte Verbindungen';
+
+  @override
+  String get protEncrypted =>
+      'Der gesamte Internetverkehr läuft über HTTPS. Unverschlüsseltes HTTP wird nur für einen Server in deinem lokalen Netzwerk akzeptiert.';
+
+  @override
+  String get protUpdatesTitle => 'Geprüfte Updates';
+
+  @override
+  String get protUpdatesIos =>
+      'Nur aus dem offiziellen Repository angeboten und von SideStore mit deiner Bestätigung installiert.';
+
+  @override
+  String get protUpdatesAndroid =>
+      'Nur aus dem offiziellen Repository, mit Prüfung des SHA-256-Fingerabdrucks und des Signaturschlüssels. Android fragt immer nach deiner Bestätigung.';
+
+  @override
+  String get protBackupTitle => 'Keine Cloud-Sicherung';
+
+  @override
+  String get protBackupIos =>
+      'Die Daten von Osound sind von iCloud- und Computer-Backups ausgeschlossen.';
+
+  @override
+  String get protBackupAndroid =>
+      'Android sichert die Daten von Osound weder in der Cloud noch kopiert es sie auf ein neues Handy.';
+
+  @override
+  String get protTrackersTitle => 'Keine Tracker';
+
+  @override
+  String get protTrackers =>
+      'Keine Werbe-ID, keine Statistiken, kein Konto. Berechtigungen auf das Nötigste beschränkt.';
+
+  @override
+  String get protSettingsTitle => 'Geprüfte Einstellungen';
+
+  @override
+  String get protSettings =>
+      'Ein unbekannter oder beschädigter Wert wird durch seinen Standardwert ersetzt. Eine Serveradresse wird geprüft (kein Benutzername oder Passwort darin).';
+
+  @override
+  String get protLogTitle => 'Diskretes Diagnoseprotokoll';
+
+  @override
+  String get protLog =>
+      'Es bleibt auf dem Handy und speichert nur Servernamen, nie vollständige Adressen oder Tokens.';
+
+  @override
+  String get yourDataIntro =>
+      'Osound hat kein Konto, keine Werbung und keine Statistiken. Nichts wird an On55db oder an andere als die unten aufgeführten Server gesendet, und nur das, was für die Musik nötig ist.';
+
+  @override
+  String get storedOnPhone => 'Was auf deinem Handy gespeichert ist';
+
+  @override
+  String get storedOnPhoneNote =>
+      'Alles liegt im privaten Bereich der App: Andere Apps haben keinen Zugriff, nichts wird in der Cloud gesichert, und alles verschwindet, wenn du Osound deinstallierst.';
+
+  @override
+  String favoriteCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Favoriten',
+      one: '$count Favorit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String playlistCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Playlists',
+      one: '$count Playlist',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dataLibraryText(String favorites, String playlists) {
+    return '$favorites, $playlists. Privater Speicher der App.';
+  }
+
+  @override
+  String get clearLibraryTitle => 'Bibliothek löschen?';
+
+  @override
+  String get clearLibraryMessage =>
+      'Deine Favoriten, Playlists und dein Verlauf werden endgültig gelöscht.';
+
+  @override
+  String get libraryCleared => 'Bibliothek gelöscht';
+
+  @override
+  String dataHistoryText(String songs, String max, String detail) {
+    return '$songs (höchstens $max). $detail';
+  }
+
+  @override
+  String get historyUsedFor =>
+      'Wird für „Zuletzt gehört“ und Empfehlungen genutzt.';
+
+  @override
+  String get historyOff => 'Aufzeichnung aus.';
+
+  @override
+  String dataAudioCacheText(String used, String limit) {
+    return '$used von $limit. Gehörte Titel, um sie ohne Netz erneut abzuspielen. Cache-Ordner: Das System kann ihn leeren, wenn der Platz knapp wird.';
+  }
+
+  @override
+  String get audioCacheEmptied => 'Audio-Cache geleert';
+
+  @override
+  String get artwork => 'Cover';
+
+  @override
+  String dataArtworkText(String size) {
+    return '$size. Bilder der Titel, 60 Tage aufbewahrt. Cache-Ordner.';
+  }
+
+  @override
+  String get clearArtworkTitle => 'Cover-Cache leeren?';
+
+  @override
+  String get clearArtworkMessage =>
+      'Die Bilder werden erneut geladen, wenn sie angezeigt werden.';
+
+  @override
+  String get artworkCleared => 'Cover gelöscht';
+
+  @override
+  String get streamAddresses => 'Adressen der Audiostreams';
+
+  @override
+  String addressCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Adressen',
+      one: '$count Adresse',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dataStreamsText(String count) {
+    return '$count. Um einen kürzlich gehörten Titel ohne neue Suche erneut zu starten. Sie laufen nach einigen Stunden von selbst ab.';
+  }
+
+  @override
+  String get clearStreamsTitle => 'Stream-Adressen löschen?';
+
+  @override
+  String get clearStreamsMessage => 'Die nächsten Titel werden erneut gesucht.';
+
+  @override
+  String get streamsCleared => 'Adressen gelöscht';
+
+  @override
+  String get youtubeSession => 'YouTube-Sitzung';
+
+  @override
+  String get sessionPresent => 'Vorhanden';
+
+  @override
+  String get sessionNone => 'Keine';
+
+  @override
+  String dataSessionText(String state) {
+    return '$state. Anonyme Besucher-ID, die YouTube jeder App gibt, höchstens 7 Tage gespeichert. Kein Konto.';
+  }
+
+  @override
+  String get forgetSessionTitle => 'YouTube-Sitzung vergessen?';
+
+  @override
+  String get forgetSessionMessage =>
+      'Bei der nächsten Suche wird eine neue anonyme Sitzung angefordert.';
+
+  @override
+  String get sessionForgotten => 'Sitzung vergessen';
+
+  @override
+  String get diagnosticsLog => 'Diagnoseprotokoll';
+
+  @override
+  String lineCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Zeilen',
+      one: '$count Zeile',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dataLogText(String lines) {
+    return '$lines. Ladeschritte der Titel, um ein Problem zu verstehen (🐞-Schaltfläche). Nur Servernamen, keine vollständige Adresse. Es verlässt das Handy nur, wenn du es selbst kopierst.';
+  }
+
+  @override
+  String get clearLogTitle => 'Protokoll löschen?';
+
+  @override
+  String get clearLogMessage => 'Das Diagnoseprotokoll wird geleert.';
+
+  @override
+  String get logCleared => 'Protokoll gelöscht';
+
+  @override
+  String get dataSettingsText =>
+      'Deine Auswahl in den Einstellungen, einschließlich der Sprache. Privater Speicher der App. Zum Zurücksetzen: erweiterter Modus, „Einstellungen zurücksetzen“ (die Sprache bleibt).';
+
+  @override
+  String get downloadedUpdate => 'Heruntergeladenes Update';
+
+  @override
+  String get dataUpdateText =>
+      'Die Datei einer neuen Version, solange sie installiert wird. Gelöscht, sobald Android sie kopiert hat, spätestens beim nächsten Start.';
+
+  @override
+  String get leavesPhone => 'Was das Handy verlässt';
+
+  @override
+  String get leavesPhoneNote =>
+      'Wie bei jeder Verbindung sieht jeder dieser Server deine IP-Adresse. Alles läuft über HTTPS.';
+
+  @override
+  String get youtubeServers => 'YouTube und YouTube Music';
+
+  @override
+  String get dataYoutubeText =>
+      'Deine Suchen, die ID der gehörten Titel (für Infos, Vorschläge und Ton) und die anonyme Sitzung. Wenn der Ton nicht über einen Invidious- oder Piped-Server läuft, kommt er direkt von YouTube (googlevideo.com). Nie deine Bibliothek oder dein Verlauf.';
+
+  @override
+  String get streamServerTitle => 'Invidious- oder Piped-Server';
+
+  @override
+  String get dataServerAuto =>
+      'Automatischer Modus: die ID des gehörten Titels, an eine öffentliche Instanz gesendet. Die Instanzliste kommt von api.invidious.io und aus der Piped-Dokumentation auf GitHub (höchstens einmal am Tag).';
+
+  @override
+  String dataServerManual(String host) {
+    return 'Modus Mein Server: die ID des gehörten Titels, an $host gesendet.';
+  }
+
+  @override
+  String get yourServer => 'deinen Server';
+
+  @override
+  String get dataServerOff => 'Aus: Es wird kein Zwischenserver kontaktiert.';
+
+  @override
+  String get imageServers => 'Bildserver von YouTube';
+
+  @override
+  String get dataImagesText =>
+      'Die Adresse jedes angezeigten Covers (i.ytimg.com, lh3.googleusercontent.com), dank Cache nur einmal.';
+
+  @override
+  String get dataGithubManual =>
+      'Updates im manuellen Modus: nur kontaktiert, wenn du die Versionsseite öffnest.';
+
+  @override
+  String get dataGithubAuto =>
+      'Eine Abfrage der Osound-Versionsliste beim Start, dann der Download, wenn du ein Update installierst. Keine ID gesendet.';
+
+  @override
+  String get neverLeaves => 'Was das Handy nie verlässt';
+
+  @override
+  String get neverLeavesNote =>
+      'Deine Bibliothek, dein Verlauf, deine Einstellungen und das Diagnoseprotokoll bleiben auf dem Handy. Keine Cloud-Sicherung, keine Übertragung auf ein neues Handy, keine Nutzungsstatistiken, keine gesendeten Absturzberichte.';
+
+  @override
+  String get clearEverything => 'Alles löschen';
+
+  @override
+  String get clearEverythingTitle => 'Alles löschen?';
+
+  @override
+  String get clearEverythingMessage =>
+      'Bibliothek, Verlauf, Caches, Stream-Adressen, YouTube-Sitzung und Protokoll werden gelöscht. Deine Einstellungen bleiben erhalten.';
+
+  @override
+  String get everythingCleared => 'Alle Daten wurden gelöscht';
+}

@@ -1,8 +1,10 @@
 import 'dart:io';
+import 'dart:ui' show Locale;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:osound/data/settings/app_settings.dart';
+import 'package:osound/l10n/l10n.dart';
 import 'package:osound/ui/settings/settings_widgets.dart';
 
 void main() {
@@ -90,11 +92,43 @@ void main() {
     }
   });
 
+  test('language: null until chosen, only supported codes', () async {
+    expect(settings.language, isNull);
+    await settings.setLanguage('de');
+    expect(settings.language, 'de');
+    expect(() => settings.setLanguage('it'), throwsArgumentError);
+    await Hive.box<dynamic>('settings').put('language', 'xx');
+    expect(settings.language, isNull);
+    // A settings reset keeps the language (no first-launch screen again).
+    await settings.setLanguage('es');
+    await settings.resetPreferences();
+    expect(settings.language, 'es');
+  });
+
+  test('every language is translated and offered', () {
+    expect(kLanguageNames.keys.toList(), AppSettings.supportedLanguages);
+    expect(
+      AppLocalizations.supportedLocales.map((l) => l.languageCode).toSet(),
+      AppSettings.supportedLanguages.toSet(),
+    );
+    expect(deviceLanguage(const [Locale('it'), Locale('es', 'MX')]), 'es');
+    expect(deviceLanguage(const [Locale('ja')]), 'en');
+    // French uses the singular for 0 and 1.
+    expect(l10nFor('fr').songCount(0), '0 titre');
+    expect(l10nFor('fr').songCount(2), '2 titres');
+    expect(l10nFor('en').songCount(1), '1 song');
+    expect(l10nFor('de').favoriteCount(3), '3 Favoriten');
+  });
+
   test('formatBytes / formatMegabytes', () {
-    expect(formatBytes(512), '512 o');
-    expect(formatBytes(2048), '2 Ko');
-    expect(formatBytes(12 * 1024 * 1024 + 300 * 1024), '12,3 Mo');
-    expect(formatMegabytes(512), '512 Mo');
-    expect(formatMegabytes(2048), '2 Go');
+    final fr = l10nFor('fr'), en = l10nFor('en'), de = l10nFor('de');
+    expect(formatBytes(512, fr), '512 o');
+    expect(formatBytes(2048, fr), '2 Ko');
+    expect(formatBytes(12 * 1024 * 1024 + 300 * 1024, fr), '12,3 Mo');
+    expect(formatMegabytes(512, fr), '512 Mo');
+    expect(formatMegabytes(2048, fr), '2 Go');
+    expect(formatBytes(12 * 1024 * 1024 + 300 * 1024, en), '12.3 MB');
+    expect(formatMegabytes(2048, en), '2 GB');
+    expect(formatBytes(12 * 1024 * 1024 + 300 * 1024, de), '12,3 MB');
   });
 }

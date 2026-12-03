@@ -28,7 +28,8 @@ void main() {
       OsoundBoot(start: () => Future<Widget>.error(StateError('disque plein'))),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('n\'a pas pu démarrer'), findsOneWidget);
+    // Settings can't be read yet: the phone's language (English in tests).
+    expect(find.textContaining('couldn\'t start'), findsOneWidget);
     expect(find.textContaining('disque plein'), findsOneWidget);
   });
 }

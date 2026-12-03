@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
+import '../../l10n/l10n.dart';
 import '../../providers/player_providers.dart';
 import '../widgets/artwork.dart';
 
@@ -35,7 +36,7 @@ class _QueueList extends ConsumerWidget {
     final controller = ref.read(playerControllerProvider);
 
     if (queue.isEmpty) {
-      return const Center(child: Text('La file d\'attente est vide'));
+      return Center(child: Text(context.l10n.queueEmpty));
     }
 
     return ListView.builder(
@@ -47,7 +48,7 @@ class _QueueList extends ConsumerWidget {
         if (i == 0) {
           return Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: Text('File d\'attente', style: Theme.of(context).textTheme.titleLarge),
+            child: Text(context.l10n.queue, style: Theme.of(context).textTheme.titleLarge),
           );
         }
         final index = i - 1;

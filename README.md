@@ -26,20 +26,22 @@ Osound is an open-source music app for Android and iOS (iOS is a pre-release for
 - **Queue**: see and change what plays next.
 - **Background playback**, with controls on the lock screen, in notifications and on Bluetooth devices (headphones, car).
 - **Offline replay**: a song you listened to in full is kept on your phone (up to the size you choose) and plays again without the network. The start of the next song is downloaded ahead of time, so it starts instantly.
+- **4 languages**: English, French, Spanish and German. Osound asks which one you want the first time you open it (your phone's language is already selected), and you can change it any time in Settings.
 - **Settings**, simple by default, with an **advanced mode** for full control:
+  - the app language;
   - where the sound comes from: public Invidious/Piped servers (automatic), your own server, or YouTube directly;
   - listening history on or off, and how long it is;
   - audio cache size, and a button to empty it;
   - which updates you get;
   - **Your data**: a page that explains everything Osound stores on your phone, where, and what goes out (and what never does), with a button to delete each item or everything at once;
   - **Security**: private screen (hides Osound in recent apps and blocks screenshots; on iPhone it hides the app's content in the app switcher, since iOS doesn't let apps block screenshots) and the list of protections that are always on;
-  - fewer animations (**Réduire les animations**);
+  - fewer animations (**Reduce animations**);
   - the app version, at the bottom.
-- **Built-in updates**: when you open Osound, it checks the official releases and, if there is a new version, says so in a small message; tap **Voir** to read its patch notes. One tap downloads the right file for your phone and installs it over the current app, keeping all your data. In Settings you choose which updates you get: all (default), minor, major, or manual (opens this page). On iPhone, the update is installed by SideStore in one tap (see [Install on iOS](#install-on-ios-pre-release)).
-- **Smooth and light interface**: short animations that run once and stop (nothing keeps moving in the background, to save battery), a fast launch screen, and a **Réduire les animations** setting for instant screen changes.
+- **Built-in updates**: when you open Osound, it checks the official releases and, if there is a new version, says so in a small message; tap **View** to read its patch notes. One tap downloads the right file for your phone and installs it over the current app, keeping all your data. In Settings you choose which updates you get: all (default), minor, major, or manual (opens this page). On iPhone, the update is installed by SideStore in one tap (see [Install on iOS](#install-on-ios-pre-release)).
+- **Smooth and light interface**: short animations that run once and stop (nothing keeps moving in the background, to save battery), a fast launch screen, and a **Reduce animations** setting for instant screen changes.
 - **Built-in diagnostics** (🐞 button on the Now Playing screen): if a song won't play, you can copy a short report and share it to help fix the problem. It never leaves your phone unless you share it yourself.
 
-The app is in French.
+The app is available in English, French, Spanish and German. The diagnostics report (🐞) stays in French, since it is meant for bug reports.
 
 ## Screenshots
 
@@ -137,6 +139,7 @@ The `.ipa` file is also on the [Releases page](https://github.com/On55db-F/Osoun
 | Offline replay and battery savings | ✅ Works |
 | Built-in updates | ✅ Works |
 | Full Settings screen | ✅ Works |
+| English, French, Spanish, German | ✅ Works |
 | iOS version | 🧪 Pre-release, same features as Android, being tested |
 
 If a song doesn't play, open the **Now Playing** screen, tap **🐞**, copy the report and share it in an [issue](https://github.com/On55db-F/Osound/issues). It helps a lot.
@@ -161,7 +164,7 @@ Because of where the music comes from (see above), Google Play and the App Store
 - No account, no sign-in.
 - No analytics, no advertising, no crash reporting services.
 - Your favorites, history and playlists are stored only on your phone. They are not included in cloud backups (Google or iCloud), nor copied to a new phone.
-- You can turn the listening history off, and delete any stored data, in **Settings → Vos données**. That page also lists every server Osound talks to and why.
+- You can turn the listening history off, and delete any stored data, in **Settings → Your data**. That page also lists every server Osound talks to and why.
 - The only connections Osound makes are to fetch music and artwork: YouTube Music, and the Invidious/Piped server used for the sound (it sees which songs you play, like YouTube does). You can choose that server, or turn it off, in Settings.
 - When you open the app, Osound asks GitHub for the list of official releases (nothing about you is sent). Set updates to **Manuel** in Settings to turn this off.
 

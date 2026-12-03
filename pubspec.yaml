@@ -10,7 +10,7 @@
 name: osound
 description: "Osound: open source music streaming, free, ad-free and tracking-free."
 publish_to: 'none'
-version: 0.9.0+1
+version: 0.10.0+1
 
 environment:
   sdk: ^3.14.0
@@ -22,6 +22,12 @@ dependencies:
 
   # Material widgets (moved out of the Flutter SDK since 3.47).
   material_ui: 1.12.0
+
+  # --- Languages -------------------------------------------------------------
+  # English, French, Spanish, German: lib/l10n/*.arb (flutter gen-l10n).
+  flutter_localizations:
+    sdk: flutter
+  intl: 0.20.3
 
   # --- Audio -----------------------------------------------------------------
   # Player (ExoPlayer on Android, AVPlayer on iOS).
@@ -57,3 +63,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Regenerates lib/l10n/app_localizations*.dart from the .arb files.
+  generate: true

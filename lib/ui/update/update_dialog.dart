@@ -1,7 +1,7 @@
 // =============================================================================
 // Update popup: new version, its patch notes, and the install flow.
 // Android: download with progress -> checks -> Android's confirmation screen.
-// iOS: "Mettre à jour" hands the new .ipa to SideStore (release page if
+// iOS: "Update" hands the new .ipa to SideStore (release page if
 // SideStore isn't installed).
 // =============================================================================
 
@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/update/update_models.dart';
 import '../../data/update/update_service.dart';
+import '../../l10n/l10n.dart';
 import '../../providers/core_providers.dart';
 
 /// Shows the popup for [release]. [fromStartup]: offered automatically, so
@@ -53,16 +54,14 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
     super.initState();
     _results = _service.installResults.listen((outcome) {
       if (!mounted) return;
+      final l = context.l10n;
       setState(() {
         _step = _Step.error;
         _error = switch (outcome) {
-          InstallOutcome.cancelled => 'Installation annulée.',
-          InstallOutcome.conflict =>
-            'Android a refusé la mise à jour : la version installée n\'est pas '
-                'signée avec la clé officielle. Installe cette version à la main '
-                'depuis GitHub (une dernière désinstallation sera nécessaire).',
-          InstallOutcome.storage => 'Espace de stockage insuffisant.',
-          InstallOutcome.failure => 'L\'installation a échoué.',
+          InstallOutcome.cancelled => l.installCancelled,
+          InstallOutcome.conflict => l.installConflict,
+          InstallOutcome.storage => l.installStorage,
+          InstallOutcome.failure => l.installFailed,
         };
       });
     });
@@ -108,11 +107,11 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
       await _service.install(file);
     } on DioException catch (e) {
       if (CancelToken.isCancel(e)) return;
-      _fail('Téléchargement impossible (${e.message ?? e.type.name})');
+      _fail(currentL10n.downloadFailed(e.message ?? e.type.name));
     } on UpdateException catch (e) {
       _fail(e.message);
     } catch (e) {
-      _fail('Erreur inattendue : $e');
+      _fail(currentL10n.unexpectedErrorDetail(e.toString()));
     }
   }
 
@@ -136,6 +135,7 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final notes = plainReleaseNotes(widget.release.notes);
+    final l = context.l10n;
 
     final Widget body = switch (_step) {
       _Step.offer => ConstrainedBox(
@@ -149,22 +149,20 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
                   future: _service.deviceInfo(),
                   builder: (_, snap) => Text(
                     snap.hasData
-                        ? 'Version installée : ${snap.data!.version}'
+                        ? l.installedVersion(snap.data!.version.toString())
                         : '',
                     style: const TextStyle(color: Colors.white54, fontSize: 12),
                   ),
                 ),
                 const SizedBox(height: 12),
-                Text('Nouveautés', style: theme.textTheme.titleSmall),
+                Text(l.whatsNew, style: theme.textTheme.titleSmall),
                 const SizedBox(height: 6),
-                Text(notes.isEmpty ? 'Pas de notes pour cette version.' : notes),
+                Text(notes.isEmpty ? l.noReleaseNotes : notes),
                 const SizedBox(height: 12),
                 Text(
                   UpdateService.canInstallInApp
-                      ? 'Tes favoris, playlists, historique et réglages sont conservés.'
-                      : 'SideStore va s\'ouvrir et installer la nouvelle version '
-                          'par-dessus l\'app actuelle. Tes favoris, playlists, '
-                          'historique et réglages sont conservés.',
+                      ? l.updateKeepsData
+                      : l.updateSideStoreKeepsData,
                   style: const TextStyle(color: Colors.white54, fontSize: 12),
                 ),
               ],
@@ -175,20 +173,15 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Téléchargement… ${(_progress * 100).round()} %'),
+            Text(l.downloadingPercent((_progress * 100).round().toString())),
             const SizedBox(height: 12),
             LinearProgressIndicator(value: _progress > 0 ? _progress : null),
           ],
         ),
-      _Step.verifying => const _Busy('Vérification du fichier et de sa signature…'),
-      _Step.installing => const Text(
-          'Android va te demander de confirmer la mise à jour. '
-          'L\'application se fermera pendant l\'installation : rouvre-la ensuite.'),
-      _Step.needsPermission => const Text(
-          'Pour installer la mise à jour, autorise Osound à installer des '
-          'applications (« Sources inconnues »), puis reviens ici et appuie sur '
-          '« Installer ».'),
-      _Step.error => Text(_error ?? 'Erreur',
+      _Step.verifying => _Busy(l.verifyingUpdate),
+      _Step.installing => Text(l.installingUpdate),
+      _Step.needsPermission => Text(l.needsInstallPermission),
+      _Step.error => Text(_error ?? l.error,
           style: TextStyle(color: theme.colorScheme.error)),
     };
 
@@ -196,40 +189,40 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
       switch (_step) {
         _Step.offer => TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Plus tard'),
+            child: Text(l.later),
           ),
         _ => TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: Text(_step == _Step.downloading ? 'Annuler' : 'Fermer'),
+            child: Text(_step == _Step.downloading ? l.cancel : l.close),
           ),
       },
       if (_step == _Step.offer && widget.fromStartup)
-        TextButton(onPressed: _skip, child: const Text('Ignorer cette version')),
+        TextButton(onPressed: _skip, child: Text(l.skipThisVersion)),
       if (_step == _Step.needsPermission) ...[
         TextButton(
           onPressed: _service.openInstallSettings,
-          child: const Text('Autoriser'),
+          child: Text(l.allow),
         ),
-        FilledButton(onPressed: _install, child: const Text('Installer')),
+        FilledButton(onPressed: _install, child: Text(l.install)),
       ],
       if (_step == _Step.error)
         TextButton(
           onPressed: () => _service.openReleasesPage(widget.release.pageUrl),
-          child: const Text('Voir sur GitHub'),
+          child: Text(l.viewOnGitHub),
         ),
       if (_step == _Step.offer || _step == _Step.error)
         FilledButton(
           onPressed: _install,
           child: Text(_step == _Step.error
-              ? 'Réessayer'
+              ? l.retry
               : UpdateService.canInstallInApp
-                  ? 'Installer'
-                  : 'Mettre à jour'),
+                  ? l.install
+                  : l.updateAction),
         ),
     ];
 
     return AlertDialog(
-      title: Text('Osound ${widget.release.version} est disponible'),
+      title: Text(l.updateAvailable(widget.release.version.toString())),
       content: body,
       actions: actions,
     );

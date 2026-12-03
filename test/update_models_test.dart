@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:osound/data/settings/app_settings.dart';
 import 'package:osound/data/update/update_models.dart';
+import 'package:osound/l10n/l10n.dart';
 
 UpdateRelease _release(String tag, List<String> assets,
         {bool prerelease = false, String host = 'github.com'}) =>
@@ -144,13 +145,28 @@ void main() {
     });
 
     test('delay label', () {
-      expect(renewalDelayLabel(now.add(const Duration(days: 5, hours: 3)), now),
+      final fr = l10nFor('fr'), en = l10nFor('en');
+      expect(renewalDelayLabel(now.add(const Duration(days: 5, hours: 3)), now, fr),
           'dans 5 jours');
-      expect(renewalDelayLabel(now.add(const Duration(days: 1, hours: 2)), now),
+      expect(renewalDelayLabel(now.add(const Duration(days: 1, hours: 2)), now, fr),
           'dans 1 jour');
-      expect(renewalDelayLabel(now.add(const Duration(hours: 20)), now), 'dans 20 h');
-      expect(renewalDelayLabel(now.subtract(const Duration(minutes: 1)), now),
+      expect(renewalDelayLabel(now.add(const Duration(hours: 20)), now, fr), 'dans 20 h');
+      expect(renewalDelayLabel(now.subtract(const Duration(minutes: 1)), now, fr),
           'expirée');
+      expect(renewalDelayLabel(now.add(const Duration(days: 5, hours: 3)), now, en),
+          'in 5 days');
+      expect(renewalDelayLabel(now.add(const Duration(days: 1, hours: 2)), now, en),
+          'in 1 day');
+    });
+
+    test('refusal codes from the Android check', () {
+      final en = l10nFor('en');
+      expect(verifyMessage('signature', en), en.verifySignatureMismatch);
+      expect(verifyMessage('package:com.example', en),
+          'This file isn\'t Osound (com.example)');
+      expect(verifyMessage('version:0.1.0', l10nFor('fr')),
+          'Version inattendue dans le fichier (0.1.0)');
+      expect(verifyMessage('something new', en), 'something new');
     });
   });
 

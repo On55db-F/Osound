@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants.dart';
+import '../../l10n/l10n.dart';
 import '../../providers/library_providers.dart';
 import '../../providers/player_providers.dart';
 import '../widgets/async_view.dart';
@@ -60,7 +61,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               onSubmitted: _submit,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
-                hintText: 'Titres, artistes…',
+                hintText: context.l10n.searchHint,
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: ValueListenableBuilder(
                   valueListenable: _controller,
@@ -84,9 +85,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           ),
           Expanded(
             child: _query.isEmpty
-                ? const Center(
-                    child: Text('Cherche un titre ou un artiste',
-                        style: TextStyle(color: Colors.white60)),
+                ? Center(
+                    child: Text(context.l10n.searchPrompt,
+                        style: const TextStyle(color: Colors.white60)),
                   )
                 : _SearchResults(query: _query),
           ),
@@ -109,7 +110,7 @@ class _SearchResults extends ConsumerWidget {
       onRetry: () => ref.invalidate(searchResultsProvider(query)),
       data: (tracks) {
         if (tracks.isEmpty) {
-          return const Center(child: Text('Aucun résultat'));
+          return Center(child: Text(context.l10n.noResults));
         }
         return ListView.builder(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,

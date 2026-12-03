@@ -4,6 +4,7 @@
 // Pure Dart (no I/O) so it can be unit tested.
 // =============================================================================
 
+import '../../l10n/app_localizations.dart';
 import '../settings/app_settings.dart';
 
 /// Official repository: the only place updates come from.
@@ -206,13 +207,13 @@ const kRenewalReminder = Duration(days: 2);
 bool needsRenewal(DateTime expiry, DateTime now) =>
     expiry.difference(now) <= kRenewalReminder;
 
-/// iOS: "dans 5 jours", "dans 20 h", "expirée"… for [expiry] seen at [now].
-String renewalDelayLabel(DateTime expiry, DateTime now) {
+/// iOS: "in 5 days", "in 20 h", "expired"… for [expiry] seen at [now], in
+/// the language of [l].
+String renewalDelayLabel(DateTime expiry, DateTime now, AppLocalizations l) {
   final left = expiry.difference(now);
-  if (left.isNegative) return 'expirée';
-  if (left.inHours < 24) return 'dans ${left.inHours} h';
-  final days = left.inDays;
-  return days == 1 ? 'dans 1 jour' : 'dans $days jours';
+  if (left.isNegative) return l.delayExpired;
+  if (left.inHours < 24) return l.delayHours(left.inHours.toString());
+  return l.delayDays(left.inDays);
 }
 
 /// Release notes as plain text for the update dialog: Markdown emphasis
@@ -230,4 +231,24 @@ String plainReleaseNotes(String markdown) {
     lines.add(line);
   }
   return lines.join('\n').trim();
+}
+
+/// Text for a refusal code sent by the Android check of a downloaded APK
+/// (Updater.kt `verifyReason`): "missing", "corrupt", "not_an_app",
+/// `package:<name>`, `version:<version>`, "unreadable_signature",
+/// "signature". An unknown code is shown as is.
+String verifyMessage(String code, AppLocalizations l) {
+  final colon = code.indexOf(':');
+  final key = colon < 0 ? code : code.substring(0, colon);
+  final detail = colon < 0 ? '' : code.substring(colon + 1);
+  return switch (key) {
+    'missing' => l.verifyMissing,
+    'corrupt' => l.verifyCorrupt,
+    'not_an_app' => l.verifyNotAnApp,
+    'package' => l.verifyNotOsound(detail),
+    'version' => l.verifyWrongVersion(detail),
+    'unreadable_signature' => l.verifyUnreadableSignature,
+    'signature' => l.verifySignatureMismatch,
+    _ => code,
+  };
 }

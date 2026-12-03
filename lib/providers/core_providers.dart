@@ -15,6 +15,7 @@ import '../data/repositories/library_repository.dart';
 import '../data/settings/app_settings.dart';
 import '../data/sources/music_source.dart';
 import '../data/update/update_service.dart';
+import '../l10n/l10n.dart';
 
 /// The active music source. To switch provider (Jamendo, Subsonic, local
 /// files…), just pass another [MusicSource] implementation in
@@ -63,4 +64,19 @@ class ReduceMotion extends Notifier<bool> {
 
   /// After a settings reset.
   void reload() => state = ref.read(appSettingsProvider).reduceMotion;
+}
+
+/// Language chosen by the user, or null before the first-launch language
+/// screen. The app follows it right away (no restart).
+final languageProvider = NotifierProvider<LanguageChoice, String?>(LanguageChoice.new);
+
+class LanguageChoice extends Notifier<String?> {
+  @override
+  String? build() => ref.read(appSettingsProvider).language;
+
+  Future<void> set(String code) async {
+    await ref.read(appSettingsProvider).setLanguage(code);
+    currentL10n = l10nFor(code);
+    state = code;
+  }
 }

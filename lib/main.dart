@@ -37,6 +37,7 @@ import 'data/repositories/library_repository.dart';
 import 'data/settings/app_settings.dart';
 import 'data/sources/innertube/innertube_music_source.dart';
 import 'data/sources/music_source.dart';
+import 'l10n/l10n.dart';
 import 'providers/core_providers.dart';
 
 Future<void> main() async {
@@ -96,6 +97,9 @@ Future<Widget> _start(Future<void> diagnosticsReady) async {
   // Security layer: hide the app in the recent apps screen if asked.
   if (settings.privateScreen) setPrivateScreen(true).ignore();
 
+  // Texts used outside the screens (notification channel, player errors).
+  final texts = currentL10n = l10nFor(settings.language ?? deviceLanguage());
+
   // 4. Music source. ← Replace here to switch provider.
   final MusicSource source =
       InnerTubeMusicSource(settings: settings, urlStore: urlStore);
@@ -103,10 +107,10 @@ Future<Widget> _start(Future<void> diagnosticsReady) async {
   // 5. Audio handler (Android foreground service / iOS audio).
   final handler = await AudioService.init<OsoundAudioHandler>(
     builder: () => OsoundAudioHandler(source: source, cache: cache, library: library),
-    config: const AudioServiceConfig(
+    config: AudioServiceConfig(
       androidNotificationChannelId: 'org.osound.osound.channel.audio',
-      androidNotificationChannelName: 'Lecture audio',
-      androidNotificationChannelDescription: 'Contrôles de lecture Osound',
+      androidNotificationChannelName: texts.notificationChannelName,
+      androidNotificationChannelDescription: texts.notificationChannelDescription,
       // Referenced by name only: kept in release builds by
       // android/app/src/main/res/raw/keep.xml (otherwise stripped => crash).
       androidNotificationIcon: 'drawable/ic_stat_osound',

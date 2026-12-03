@@ -1,0 +1,646 @@
+{
+  "@@locale": "en",
+  "cancel": "Cancel",
+  "close": "Close",
+  "delete": "Delete",
+  "clear": "Clear",
+  "retry": "Retry",
+  "create": "Create",
+  "continueAction": "Continue",
+  "actionView": "View",
+  "actionDetails": "Details",
+  "actionRenew": "Renew",
+  "error": "Error",
+  "options": "Options",
+  "advanced": "Advanced",
+  "languageScreenTitle": "Choose your language",
+  "languageScreenNote": "You can change it later in Settings.",
+  "language": "Language",
+  "startupFailed": "Osound couldn't start.\nClose the app and open it again.",
+  "notificationChannelName": "Audio playback",
+  "notificationChannelDescription": "Osound playback controls",
+  "tabHome": "Home",
+  "tabSearch": "Search",
+  "tabLibrary": "Library",
+  "updatedTo": "Osound was updated to version {version}",
+  "@updatedTo": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateAvailable": "Osound {version} is available",
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "signatureExpiresIn": "Osound's signature expires {delay}: renew it in SideStore.",
+  "@signatureExpiresIn": {
+    "placeholders": {
+      "delay": {
+        "type": "String"
+      }
+    }
+  },
+  "signatureExpired": "Osound's signature has expired: renew it in SideStore.",
+  "delayExpired": "expired",
+  "delayHours": "in {hours} h",
+  "@delayHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "delayDays": "{days, plural, one{in {days} day} other{in {days} days}}",
+  "@delayDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "greetingNight": "Good night",
+  "greetingDay": "Hello",
+  "greetingEvening": "Good evening",
+  "settingsTitle": "Settings",
+  "recommendations": "Recommendations",
+  "recentlyPlayed": "Recently played",
+  "homeEmpty": "Search for something to get started: what you play will show up here.",
+  "searchHint": "Songs, artists…",
+  "searchPrompt": "Search for a song or an artist",
+  "noResults": "No results",
+  "newPlaylist": "New playlist",
+  "likedSongs": "Liked songs",
+  "songCount": "{count, plural, one{{count} song} other{{count} songs}}",
+  "@songCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playlist": "Playlist",
+  "deletePlaylistTitle": "Delete the playlist?",
+  "deletePlaylistMessage": "“{name}” will be deleted from this device.",
+  "@deletePlaylistMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noSongsYet": "No songs yet",
+  "playAll": "Play all",
+  "shuffle": "Shuffle",
+  "playlistNotFound": "Playlist not found",
+  "removeFromFavorites": "Remove from favorites",
+  "addToFavorites": "Add to favorites",
+  "playNext": "Play next",
+  "playingNext": "Playing next: {title}",
+  "@playingNext": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "addToQueue": "Add to queue",
+  "addedToQueue": "Added to queue",
+  "addToPlaylist": "Add to a playlist",
+  "removeFromThisPlaylist": "Remove from this playlist",
+  "addedToPlaylist": "Added to the playlist",
+  "playlistNameHint": "Playlist name",
+  "nothingPlaying": "Nothing playing",
+  "nowPlaying": "NOW PLAYING",
+  "queue": "Queue",
+  "queueEmpty": "The queue is empty",
+  "play": "Play",
+  "pause": "Pause",
+  "repeat": "Repeat",
+  "previous": "Previous",
+  "next": "Next",
+  "playbackDiagnostics": "Playback diagnostics",
+  "copy": "Copy",
+  "diagnosticsCopied": "Diagnostics copied",
+  "diagnosticsNote": "Stays on your phone: nothing is saved or sent. Copy it to report a problem. The log lines are in French, the developer's language.",
+  "diagnosticsEmpty": "Nothing yet. Play a song.",
+  "loading": "Loading…",
+  "playbackFailed": "Playback failed. Tap for details.",
+  "errorNetwork": "Can't connect. Check your network and try again.",
+  "errorServer": "The music service isn't responding properly. Try again later.",
+  "errorServerCode": "The music service isn't responding properly ({code}). Try again later.",
+  "@errorServerCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "errorParse": "Unexpected response from the service. An app update may be needed.",
+  "errorUnavailable": "This song can't be played ({detail}).",
+  "@errorUnavailable": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errorUnexpected": "An unexpected error occurred.",
+  "playerError": "“{title}”: {message}",
+  "@playerError": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "installCancelled": "Installation cancelled.",
+  "installConflict": "Android refused the update: the installed version isn't signed with the official key. Install this version manually from GitHub (one last uninstall will be needed).",
+  "installStorage": "Not enough storage space.",
+  "installFailed": "Installation failed.",
+  "downloadFailed": "Download failed ({detail})",
+  "@downloadFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "unexpectedErrorDetail": "Unexpected error: {detail}",
+  "@unexpectedErrorDetail": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "installedVersion": "Installed version: {version}",
+  "@installedVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "whatsNew": "What's new",
+  "noReleaseNotes": "No notes for this version.",
+  "updateKeepsData": "Your favorites, playlists, history and settings are kept.",
+  "updateSideStoreKeepsData": "SideStore will open and install the new version over the current app. Your favorites, playlists, history and settings are kept.",
+  "downloadingPercent": "Downloading… {percent} %",
+  "@downloadingPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyingUpdate": "Checking the file and its signature…",
+  "installingUpdate": "Android will ask you to confirm the update. The app will close during the installation: open it again afterwards.",
+  "needsInstallPermission": "To install the update, allow Osound to install apps (“Unknown sources”), then come back here and tap “Install”.",
+  "later": "Later",
+  "skipThisVersion": "Skip this version",
+  "allow": "Allow",
+  "install": "Install",
+  "viewOnGitHub": "View on GitHub",
+  "updateAction": "Update",
+  "updateErrorVersion": "Can't read the app's version",
+  "updateErrorNoFile": "No file for this device in this version",
+  "updateErrorDownload": "Download interrupted ({detail})",
+  "@updateErrorDownload": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "updateErrorInstall": "Can't install ({detail})",
+  "@updateErrorInstall": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyMissing": "Downloaded file not found",
+  "verifyCorrupt": "The downloaded file is corrupted (different SHA-256 fingerprint)",
+  "verifyNotAnApp": "This file isn't a valid Android app",
+  "verifyNotOsound": "This file isn't Osound ({name})",
+  "@verifyNotOsound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyWrongVersion": "Unexpected version in the file ({version})",
+  "@verifyWrongVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyUnreadableSignature": "Can't read the app's signature",
+  "verifySignatureMismatch": "Signature differs from the installed app: update refused",
+  "updatesTitle": "Updates",
+  "channelAllShort": "All versions",
+  "channelMinorShort": "New features only",
+  "channelMajorShort": "Major versions only",
+  "channelManualShort": "Manual (no automatic check)",
+  "channelAll": "All",
+  "channelMinor": "Minor",
+  "channelMajor": "Major",
+  "channelManual": "Manual",
+  "channelAllDesc": "Every new version, small fixes included (default)",
+  "channelMinorDesc": "New features (0.6.0, 1.0.0…), without the small fixes (0.6.1)",
+  "channelMajorDesc": "Only major versions (1.0.0, 2.0.0…)",
+  "channelManualDesc": "No automatic check: the button opens the releases page on GitHub",
+  "upToDate": "Osound is up to date",
+  "checkFailed": "Can't check right now",
+  "skippedForgotten": "This version will be offered again",
+  "updatesNoteIos": "Checked when the app starts (once, not continuously), only from the official On55db-F/Osound repository. On iPhone, “Update” hands the new version to SideStore, which installs it over the current app and keeps your data.",
+  "updatesNoteAndroid": "Checked when the app starts (once, not continuously), only from the official On55db-F/Osound repository. Before installing, the file is checked: SHA-256 fingerprint, package name, version and the same signing key as the installed app. Your favorites, playlists and settings are kept.",
+  "openReleasesOnGitHub": "Open the releases on GitHub",
+  "checkForUpdate": "Check for updates",
+  "signatureValidUntil": "Signature valid until {date} ({delay})",
+  "@signatureValidUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "delay": {
+        "type": "String"
+      }
+    }
+  },
+  "signatureRenewHint": "SideStore renews it on its own before it ends (LocalDevVPN connected). Tap to open SideStore and renew it.",
+  "addSideStoreSource": "Add the Osound source to SideStore",
+  "addSideStoreSourceDesc": "SideStore will show Osound and its updates, and renews the app's signature every 7 days.",
+  "unskipVersion": "Stop skipping the skipped version",
+  "unskipVersionDesc": "Version {version}: it will be offered again",
+  "@unskipVersionDesc": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "audioSource": "Audio source",
+  "sourceAutoLabel": "Automatic (public instances)",
+  "sourceManualUnset": "My server (not chosen yet)",
+  "sourceManualHost": "My server: {host}",
+  "@sourceManualHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceOffLabel": "YouTube directly",
+  "serverAddressRefused": "Address refused. It must start with https:// (http:// only for a server on your local network), with no username or password. Example: https://invidious.example.org",
+  "serverSaved": "Server saved: {name}",
+  "@serverSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "serverNotRecognized": "Server not recognized: {detail}",
+  "@serverNotRecognized": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "instancesFetchFailed": "Can't get the list right now",
+  "instancesAvailable": "{count, plural, one{{count} instance available} other{{count} instances available}}",
+  "@instancesAvailable": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "audioSourceNote": "Search and artwork come from YouTube Music. The sound can go through an Invidious or Piped server, free projects that handle YouTube's protections on their side. Audio quality is the same either way.",
+  "sourceAutoTitle": "Automatic",
+  "sourceAutoDesc": "Public Invidious and Piped instances, picked from their official lists (recommended)",
+  "sourceManualTitle": "My server",
+  "sourceManualDesc": "An Invidious or Piped instance you choose (your own, for example)",
+  "sourceOffTitle": "Off",
+  "sourceOffDesc": "YouTube directly, no server in between",
+  "instancesNotFetched": "List not fetched yet",
+  "instancesKnown": "{count, plural, one{{count} known instance} other{{count} known instances}}",
+  "@instancesKnown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "instancesAutoUpdated": "The list is updated automatically every day",
+  "lastInstance": "Last instance used: {host}",
+  "@lastInstance": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "refreshList": "Refresh the list",
+  "serverAddress": "Server address",
+  "serverAddressHint": "https://invidious.example.org",
+  "serverAddressHelper": "For Piped, use its API address (often pipedapi.…)",
+  "testAndSave": "Test and save",
+  "audioSourcePrivacy": "Privacy: the chosen server sees which songs you play and your IP address, like YouTube. Osound sends it nothing else.",
+  "decimalSeparator": ".",
+  "sizeBytes": "{value} B",
+  "@sizeBytes": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeKB": "{value} KB",
+  "@sizeKB": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeMB": "{value} MB",
+  "@sizeMB": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeGB": "{value} GB",
+  "@sizeGB": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "historySize": "History size",
+  "clearHistoryTitle": "Clear the history?",
+  "clearHistoryMessage": "The list of recently played songs will be deleted.",
+  "historyCleared": "History cleared",
+  "clearAudioCacheTitle": "Empty the audio cache?",
+  "clearAudioCacheMessage": "Songs already downloaded will be downloaded again next time you play them (the current song is kept).",
+  "emptyAction": "Empty",
+  "bytesFreed": "{size} freed",
+  "@bytesFreed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "maxAudioCacheSize": "Maximum audio cache size",
+  "cacheLimitChoice": "{size} (about {count} songs)",
+  "@cacheLimitChoice": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "resetSettingsTitle": "Reset settings?",
+  "resetSettingsMessage": "All settings go back to their default value. Your library, history, cache and language are kept.",
+  "resetAction": "Reset",
+  "settingsWereReset": "Settings reset",
+  "sectionPlayback": "Playback",
+  "prefetchNext": "Preload the next song",
+  "prefetchNextDesc": "The start of the next song is downloaded along with the current one: it starts without waiting, without waking the radio once more.",
+  "listeningHistory": "Listening history",
+  "listeningHistoryDesc": "Keeps played songs for “Recently played” and recommendations. It stays on your phone.",
+  "clearHistory": "Clear history",
+  "sectionStorage": "Storage",
+  "audioCache": "Audio cache",
+  "audioCacheUsage": "{used} used of {limit}. Songs played to the end replay without network.",
+  "@audioCacheUsage": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "maxCacheSize": "Maximum cache size",
+  "maxCacheSizeDesc": "{size}. Bigger = more songs replayed without network (less battery and data).",
+  "@maxCacheSizeDesc": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "sectionPrivacy": "Privacy and security",
+  "yourData": "Your data",
+  "yourDataDesc": "What Osound stores, where, and what leaves (or not)",
+  "security": "Security",
+  "securityDescOn": "Private screen on, protections active",
+  "securityDescOff": "Private screen, YouTube session, protections active",
+  "sectionGeneral": "General",
+  "reduceAnimations": "Reduce animations",
+  "reduceAnimationsDesc": "Screens change without animation. The phone's “Remove animations” setting does the same.",
+  "advancedMode": "Advanced mode",
+  "advancedModeDesc": "Shows every setting, for full control",
+  "resetSettings": "Reset settings",
+  "resetSettingsDesc": "Default values, without touching your library",
+  "privateScreen": "Private screen",
+  "privateScreenDescIos": "Hides Osound's content in the app switcher. iOS doesn't allow blocking screenshots. Doesn't change playback.",
+  "privateScreenDescAndroid": "Hides Osound in recent apps and blocks screenshots. Doesn't change playback.",
+  "rememberSession": "Remember the YouTube session",
+  "rememberSessionDesc": "Keeps the anonymous visitor ID YouTube gives every app (7 days max). Off: it is deleted and a new one is requested at each launch (first search a bit slower).",
+  "alwaysOnProtections": "Protections always on",
+  "protEncryptedTitle": "Encrypted connections",
+  "protEncrypted": "All Internet traffic goes over HTTPS. Unencrypted HTTP is only accepted for a server on your local network.",
+  "protUpdatesTitle": "Verified updates",
+  "protUpdatesIos": "Offered only from the official repository, and installed by SideStore with your confirmation.",
+  "protUpdatesAndroid": "Only from the official repository, with a check of the SHA-256 fingerprint and the signing key. Android always asks for your confirmation.",
+  "protBackupTitle": "No cloud backup",
+  "protBackupIos": "Osound's data is excluded from iCloud and computer backups.",
+  "protBackupAndroid": "Android neither backs up Osound's data to the cloud nor copies it to a new phone.",
+  "protTrackersTitle": "No trackers",
+  "protTrackers": "No advertising ID, no statistics, no account. Permissions kept to the bare minimum.",
+  "protSettingsTitle": "Checked settings",
+  "protSettings": "An unknown or damaged value is replaced with its default. A server address is checked (no username or password in it).",
+  "protLogTitle": "Discreet diagnostics log",
+  "protLog": "It stays on the phone and only keeps server names, never full addresses or tokens.",
+  "yourDataIntro": "Osound has no account, no ads and no statistics. Nothing is sent to On55db or to anyone other than the servers listed below, and only what music needs.",
+  "storedOnPhone": "What is stored on your phone",
+  "storedOnPhoneNote": "Everything is in the app's private space: other apps can't access it, nothing is backed up to the cloud, and it all disappears if you uninstall Osound.",
+  "favoriteCount": "{count, plural, one{{count} favorite} other{{count} favorites}}",
+  "@favoriteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playlistCount": "{count, plural, one{{count} playlist} other{{count} playlists}}",
+  "@playlistCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dataLibraryText": "{favorites}, {playlists}. App private storage.",
+  "@dataLibraryText": {
+    "placeholders": {
+      "favorites": {
+        "type": "String"
+      },
+      "playlists": {
+        "type": "String"
+      }
+    }
+  },
+  "clearLibraryTitle": "Clear the library?",
+  "clearLibraryMessage": "Your favorites, playlists and history will be deleted for good.",
+  "libraryCleared": "Library cleared",
+  "dataHistoryText": "{songs} ({max} at most). {detail}",
+  "@dataHistoryText": {
+    "placeholders": {
+      "songs": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "historyUsedFor": "Used for “Recently played” and recommendations.",
+  "historyOff": "Recording off.",
+  "dataAudioCacheText": "{used} of {limit}. Played songs, to replay them without network. Cache folder: the system may empty it if space runs low.",
+  "@dataAudioCacheText": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "audioCacheEmptied": "Audio cache emptied",
+  "artwork": "Artwork",
+  "dataArtworkText": "{size}. Song images, kept for 60 days. Cache folder.",
+  "@dataArtworkText": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clearArtworkTitle": "Empty the artwork cache?",
+  "clearArtworkMessage": "Images will be downloaded again when they are shown.",
+  "artworkCleared": "Artwork cleared",
+  "streamAddresses": "Audio stream addresses",
+  "addressCount": "{count, plural, one{{count} address} other{{count} addresses}}",
+  "@addressCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dataStreamsText": "{count}. To restart a recent song without a new search. They expire on their own after a few hours.",
+  "@dataStreamsText": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "clearStreamsTitle": "Clear the stream addresses?",
+  "clearStreamsMessage": "The next songs will be looked up again.",
+  "streamsCleared": "Addresses cleared",
+  "youtubeSession": "YouTube session",
+  "sessionPresent": "Present",
+  "sessionNone": "None",
+  "dataSessionText": "{state}. Anonymous visitor ID YouTube gives every app, kept 7 days at most. No account.",
+  "@dataSessionText": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "forgetSessionTitle": "Forget the YouTube session?",
+  "forgetSessionMessage": "A new anonymous session will be requested at the next search.",
+  "sessionForgotten": "Session forgotten",
+  "diagnosticsLog": "Diagnostics log",
+  "lineCount": "{count, plural, one{{count} line} other{{count} lines}}",
+  "@lineCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dataLogText": "{lines}. Song loading steps, to understand a problem (🐞 button). Server names only, no full address. It only leaves the phone if you copy it yourself.",
+  "@dataLogText": {
+    "placeholders": {
+      "lines": {
+        "type": "String"
+      }
+    }
+  },
+  "clearLogTitle": "Clear the log?",
+  "clearLogMessage": "The diagnostics log will be emptied.",
+  "logCleared": "Log cleared",
+  "dataSettingsText": "Your choices in Settings, including the language. App private storage. To reset them: advanced mode, “Reset settings” (the language is kept).",
+  "downloadedUpdate": "Downloaded update",
+  "dataUpdateText": "The file of a new version, while it is installed. Deleted as soon as Android has copied it, and at the next launch at the latest.",
+  "leavesPhone": "What leaves the phone",
+  "leavesPhoneNote": "As with any connection, each of these servers sees your IP address. Everything goes over HTTPS.",
+  "youtubeServers": "YouTube and YouTube Music",
+  "dataYoutubeText": "Your searches, the ID of the songs you play (for info, suggestions and sound) and the anonymous session. When the sound doesn't go through an Invidious or Piped server, it comes straight from YouTube (googlevideo.com). Never your library or your history.",
+  "streamServerTitle": "Invidious or Piped server",
+  "dataServerAuto": "Automatic mode: the ID of the song you play, sent to a public instance. The list of instances comes from api.invidious.io and the Piped documentation on GitHub (once a day at most).",
+  "dataServerManual": "My server mode: the ID of the song you play, sent to {host}.",
+  "@dataServerManual": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "yourServer": "your server",
+  "dataServerOff": "Off: no server in between is contacted.",
+  "imageServers": "YouTube image servers",
+  "dataImagesText": "The address of each artwork shown (i.ytimg.com, lh3.googleusercontent.com), only once thanks to the cache.",
+  "dataGithubManual": "Updates in Manual mode: contacted only when you open the releases page.",
+  "dataGithubAuto": "One request for the list of Osound versions at startup, then the download if you install an update. No ID sent.",
+  "neverLeaves": "What never leaves",
+  "neverLeavesNote": "Your library, history, settings and diagnostics log stay on the phone. No cloud backup, no transfer to a new phone, no usage statistics, no crash report sent.",
+  "clearEverything": "Clear everything",
+  "clearEverythingTitle": "Clear everything?",
+  "clearEverythingMessage": "Library, history, caches, stream addresses, YouTube session and log will be deleted. Your settings are kept.",
+  "everythingCleared": "All data has been cleared"
+}

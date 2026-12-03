@@ -24,6 +24,7 @@ import '../../core/app_version.dart';
 import '../../core/diagnostics.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
+import '../../l10n/l10n.dart';
 import 'osound_logo.dart';
 
 /// Shortest time the splash is shown, counted from Flutter's first frame.
@@ -165,8 +166,10 @@ class SplashScreen extends StatelessWidget {
                         Text(
                           error == null
                               ? 'v$kAppVersion'
-                              : 'Osound n\'a pas pu démarrer.\n'
-                                    'Ferme l\'application et rouvre-la.\n\n$error',
+                              // Settings may not be readable here: the
+                              // phone's language is used.
+                              : '${l10nFor(deviceLanguage()).startupFailed}'
+                                    '\n\n$error',
                           style: TextStyle(
                             color: error == null
                                 ? const Color(0x61FFFFFF)
