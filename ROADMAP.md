@@ -30,19 +30,39 @@ What's planned for Osound, in order of priority. Details of each release are in 
 
 ## Next
 
-Ordered by priority. Items that others depend on come first: the desktop version reuses the local player and the backup file. Anything that sends data outside Osound is off by default and explained before it is turned on.
+Ordered by priority. Fixes to how playback behaves come first (infinite play, then crossfade), then the look of the app (themes). Among the rest, items that others depend on come first: the desktop version reuses the local player and the backup file. Anything that sends data outside Osound is off by default and explained before it is turned on.
 
-### 1. Desktop version (Windows, Linux, macOS)
+### 1. Infinite play
+
+- Playback never stops and never goes round in circles: when the queue ends, Osound keeps going with similar songs (same genre, mood and artists), fetched from the radio of the last tracks played.
+- Fixes today's behavior: starting from Recommendations or Recently played loops back over that same list instead of moving on to new songs.
+- Works from anywhere: a single searched song, an album, a playlist, Recommendations, Recently played. Songs already heard in the session are skipped, and the queue is topped up a few songs at a time (no network use until it is needed).
+- "Repeat all" and "Repeat one" keep their meaning; a setting can turn infinite play off.
+
+### 2. Smooth transitions (crossfade)
+
+- Fade between songs: the end of one track blends into the next, with an adjustable length.
+- Gentle fade in and out on play, pause and skip, instead of an abrupt cut.
+- Configurable in Settings → Audio (on by default, can be turned off, durations adjustable). Turned off automatically for gapless albums where a fade would break the music.
+
+### 3. Themes
+
+- Color themes: a choice of accent and background colors covering the whole palette, plus the current dark theme and one that follows the playing song's artwork.
+- Image themes: a background picture with the app's colors taken from the picture itself, so text, buttons and the player always match it.
+- Built-in pictures (cherry blossoms / sakura, a starry night sky, and more), and your own photo from the phone (kept on the device only).
+- Readable in every case: the colors are checked for contrast, and the picture is dimmed or blurred behind lists. Images are drawn once and cached, so themes cost no extra battery.
+
+### 4. Desktop version (Windows, Linux, macOS)
 
 - Osound on computers, with the same features, settings and presets as on phones; the backup file moves a library between phone and computer.
 - Media keys and the system's media controls (Windows media overlay, MPRIS on Linux, Now Playing on macOS), and the close behavior settings applied to the window.
 - Built and published in the same release as Android and iOS: installer and portable version for Windows, AppImage for Linux, `.dmg` for macOS (not signed by Apple at first, with honest install steps).
 
-### 2. Podcasts
+### 5. Podcasts
 
 - Search, subscribe and listen to podcasts (public RSS feeds), with resume where you stopped.
 
-### 3. Privacy proxy
+### 6. Privacy proxy
 
 - Hide the user's real IP address from YouTube Music and the Invidious/Piped servers, without slowing loading or costing battery.
 - Automatic: a community proxy (Piped/Invidious proxies or volunteer-run servers), chosen by availability, speed and latency.
@@ -50,21 +70,21 @@ Ordered by priority. Items that others depend on come first: the desktop version
 - Direct connection: no extra protection (today's behavior).
 - The "Your data" page will say who sees what in each mode.
 
-### 4. YouTube account sync
+### 7. YouTube account sync
 
 - Optional sign-in with a YouTube account to sync playlists, recent plays and more, both ways.
 - Off by default, with a clear notice before sign-in: more data (account, listening activity) goes to YouTube.
 
-### 5. Discord Rich Presence
+### 8. Discord Rich Presence
 
 - Show what you're listening to on Discord.
 - Off by default; turning it on shows a notice and asks for confirmation, because the track and artist then leave Osound and are sent to Discord.
 
-### 6. Jam
+### 9. Jam
 
 - Listen together: several people share one queue in real time.
 
-### 7. MCP
+### 10. MCP
 
 - An MCP server so an AI assistant can control Osound (search, play, queue, playlists) on the user's request.
 

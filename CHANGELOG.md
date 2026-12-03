@@ -8,6 +8,16 @@ Format: `MAJOR.MINOR.PATCH`
 To bump the version: `./tool/version.sh major|minor|patch`.
 Each version merged into `main` produces a `vX.Y.Z` release with the Android APKs and the iOS `.ipa`.
 
+## [1.2.1] - 2026-12-03
+
+Mini player fixes, and the next steps on the roadmap.
+
+- **Mini player** (the full-screen player is unchanged):
+  - **Like button**: tap to like or unlike the song; **press and hold** to choose which playlist to save it to (or create a new one).
+  - **Repeat button**: now in its own fixed-size slot, so it can no longer be squeezed out of the bar, and set apart from play/pause by a clear gap to avoid hitting the wrong one.
+- Roadmap: new items, first in line: **infinite play** (playback keeps going with similar songs instead of looping over Recommendations or Recently played), **smooth transitions** (crossfade between songs and gentle fades on play, pause and skip; configurable, on by default) and **themes** (every color, background pictures with matching colors, built-in pictures like cherry blossoms and a starry sky).
+- Tests: the mini player shows like, repeat and play/pause on small and regular phone widths.
+
 ## [1.2.0] - 2026-12-03
 
 Playlists that travel: share yours, bring the ones you made elsewhere, and play your own music files. No account, no server, no new permission.
