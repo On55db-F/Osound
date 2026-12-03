@@ -34,6 +34,8 @@ class UpdatesScreen extends ConsumerStatefulWidget {
 class _UpdatesScreenState extends ConsumerState<UpdatesScreen> {
   late final AppSettings _settings = ref.read(appSettingsProvider);
   late UpdateChannel _channel = _settings.updateChannel;
+  late final Future<DateTime?> _signatureExpiry =
+      ref.read(updateServiceProvider).signatureExpiry();
   bool _checking = false;
   String? _status;
 
@@ -147,6 +149,28 @@ class _UpdatesScreenState extends ConsumerState<UpdatesScreen> {
           if (_status != null) SettingsNote(_status!),
           if (Platform.isIOS) ...[
             const SettingsSection('SideStore'),
+            FutureBuilder<DateTime?>(
+              future: _signatureExpiry,
+              builder: (context, snap) {
+                final expiry = snap.data;
+                if (expiry == null) return const SizedBox.shrink();
+                final now = DateTime.now();
+                final date = '${expiry.day.toString().padLeft(2, '0')}/'
+                    '${expiry.month.toString().padLeft(2, '0')}';
+                return ListTile(
+                  leading: Icon(needsRenewal(expiry, now)
+                      ? Icons.warning_amber_rounded
+                      : Icons.verified_outlined),
+                  title: Text('Signature valable jusqu\'au $date '
+                      '(${renewalDelayLabel(expiry, now)})'),
+                  subtitle: const Text(
+                    'SideStore la renouvelle tout seul avant la fin (LocalDevVPN '
+                    'connecté). Touche pour ouvrir SideStore et la renouveler.',
+                  ),
+                  onTap: () => ref.read(updateServiceProvider).openSideStore(),
+                );
+              },
+            ),
             ListTile(
               leading: const Icon(Icons.add_link),
               title: const Text('Ajouter la source Osound à SideStore'),

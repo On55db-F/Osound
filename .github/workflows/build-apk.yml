@@ -188,6 +188,10 @@ jobs:
           mkdir -p dist Payload
           cp -R build/ios/iphoneos/Runner.app Payload/
           zip -qry "dist/osound-v$V-ios.ipa" Payload
+          # Same file under a fixed name, so
+          # .../releases/latest/download/osound-ios.ipa always serves the
+          # latest one (one-tap install button on the install page).
+          cp "dist/osound-v$V-ios.ipa" dist/osound-ios.ipa
           ls -l dist
 
       - name: Get the release notes

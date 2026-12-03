@@ -55,6 +55,7 @@ iOS specifics (minimum iOS 15, bundle id `org.osound.osound`):
 - `ios/Runner/AppDelegate.swift` holds the native side of two channels: `org.osound/security` (private screen = blur in the app switcher; iOS can't block screenshots) and `org.osound/updater` (`openUrl` only). It also excludes the app's folders from iCloud/computer backups.
 - Updater on iOS: a sideloaded app can't replace itself. The check and the popup are the same as on Android (releases without an `.ipa` are skipped); "Mettre à jour" calls `openSideStore` (`sidestore://install?url=<ipa>`), falling back to the release page when SideStore isn't installed. No download, no `deviceInfo` channel call: the version is `kAppVersion`.
 - SideStore source: `tool/make_sidestore_source.py` writes `osound-sidestore.json` (AltStore source v2 format, plus legacy top-level fields) in the iOS job; it is attached to each release, so `releases/latest/download/osound-sidestore.json` is a stable source address. Its `version` must equal the app's `CFBundleShortVersionString` (the pubspec version) and `bundleIdentifier` must stay `org.osound.osound`.
+- Signature expiry (iOS): `signatureExpiry` on `org.osound/updater` reads `ExpirationDate` from the app's `embedded.mobileprovision` (null without a profile, e.g. TrollStore). The app shows it in Settings → Mises à jour and warns at startup within 2 days (`needsRenewal`, `kRenewalReminder` in update_models.dart); `openSideStore` with action `open` launches SideStore.
 - Diagnostics: the "last exit reason" report is Android-only.
 
 ---
@@ -62,7 +63,8 @@ iOS specifics (minimum iOS 15, bundle id `org.osound.osound`):
 ## Branches and releases
 
 - Work happens on the `dev` branch. Changes reach `main` through a pull request from `dev`, reviewed and merged by the maintainer.
-- On each push to `main`, GitHub Actions (`.github/workflows/build-apk.yml`) builds the Android APKs (Ubuntu runner) and the unsigned iOS `.ipa` (macOS 15 Intel runner) from the same commit. A new version's release `vX.Y.Z` gets both, and is published only if both builds succeed, so Android and iOS always ship together. Asset names: `osound-vX.Y.Z[-<abi>].apk`, `osound-vX.Y.Z-ios.ipa` and `osound-sidestore.json`.
+- On each push to `main`, GitHub Actions (`.github/workflows/build-apk.yml`) builds the Android APKs (Ubuntu runner) and the unsigned iOS `.ipa` (macOS 15 Intel runner) from the same commit. A new version's release `vX.Y.Z` gets both, and is published only if both builds succeed, so Android and iOS always ship together. Asset names: `osound-vX.Y.Z[-<abi>].apk`, `osound-vX.Y.Z-ios.ipa`, `osound-ios.ipa` (same file, fixed name for the install page) and `osound-sidestore.json`.
+- Install page: `docs/index.html`, served by GitHub Pages (Settings → Pages → Deploy from a branch → `main`, folder `/docs`) at https://on55db-f.github.io/Osound/. Static, no external script; the `sidestore://` buttons only work there (GitHub strips them from Markdown).
 - Running the workflow by hand on `dev` (Actions → Build apps → Run workflow) builds both as artifacts, without a release.
 
 ## Built-in updater
