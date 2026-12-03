@@ -905,7 +905,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String dataAudioCacheText(String used, String limit) {
-    return '$used of $limit. Played songs, to replay them without network. Cache folder: the system may empty it if space runs low.';
+    return '$used of $limit. Played songs, to replay them without network. Cache folder: the system may empty it if space runs low. The loudness of each played song is kept too (a few bytes, for volume normalization).';
   }
 
   @override
@@ -1086,4 +1086,308 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get everythingCleared => 'All data has been cleared';
+
+  @override
+  String get sectionSound => 'Sound';
+
+  @override
+  String get sectionBattery => 'Battery';
+
+  @override
+  String get audioQuality => 'Audio quality';
+
+  @override
+  String get qualityAuto => 'Automatic';
+
+  @override
+  String get qualityMax => 'Max';
+
+  @override
+  String get qualityHigh => 'High';
+
+  @override
+  String get qualityMedium => 'Medium';
+
+  @override
+  String get qualityLow => 'Low';
+
+  @override
+  String get qualityAutoDesc =>
+      'Follows the measured connection speed (Low to High)';
+
+  @override
+  String get qualityMaxDesc =>
+      'Best stream available (Opus 160 kbit/s on Android)';
+
+  @override
+  String get qualityHighDesc => 'AAC 128 kbit/s, decoded by the phone\'s chip';
+
+  @override
+  String get qualityMediumDesc => 'About 70 kbit/s';
+
+  @override
+  String get qualityLowDesc => 'About 50 kbit/s, the smallest download';
+
+  @override
+  String get qualityNote =>
+      'Songs already saved on the phone replay in the quality they were saved in.';
+
+  @override
+  String get volumeNormalization => 'Volume normalization';
+
+  @override
+  String get volumeNormalizationDesc =>
+      'Every song at the same loudness, no jump between a quiet and a loud one';
+
+  @override
+  String get equalizer => 'Equalizer';
+
+  @override
+  String get equalizerOff => 'Off';
+
+  @override
+  String equalizerOnPreset(String preset) {
+    return 'On · $preset';
+  }
+
+  @override
+  String get equalizerUnsupported => 'Android only for now';
+
+  @override
+  String get useEqualizer => 'Use the equalizer';
+
+  @override
+  String get equalizerPresets => 'Presets';
+
+  @override
+  String get equalizerBands => 'Bands';
+
+  @override
+  String get equalizerResetFlat => 'Reset to flat';
+
+  @override
+  String get equalizerNote =>
+      'Applied on the phone by Android\'s audio effects, to Osound only. The bands depend on your phone.';
+
+  @override
+  String get equalizerIosNote =>
+      'The equalizer works on Android only for now: on iPhone, the system player Osound uses doesn\'t accept audio effects.';
+
+  @override
+  String get equalizerRestartNote =>
+      'Restart Osound to turn on the audio effects (they were off at launch).';
+
+  @override
+  String get eqPresetFlat => 'Flat';
+
+  @override
+  String get eqPresetBassBoost => 'Bass boost';
+
+  @override
+  String get eqPresetTrebleBoost => 'Treble boost';
+
+  @override
+  String get eqPresetVocal => 'Vocals';
+
+  @override
+  String get eqPresetRock => 'Rock';
+
+  @override
+  String get eqPresetPop => 'Pop';
+
+  @override
+  String get eqPresetElectronic => 'Electronic';
+
+  @override
+  String get eqPresetClassical => 'Classical';
+
+  @override
+  String get eqPresetAcoustic => 'Acoustic';
+
+  @override
+  String get eqPresetCustom => 'Custom';
+
+  @override
+  String get volumeLimiter => 'Volume limiter';
+
+  @override
+  String get limiterOff => 'Off';
+
+  @override
+  String limiterValue(String db) {
+    return 'Max $db dBFS';
+  }
+
+  @override
+  String get limiterLevel => 'Maximum output level';
+
+  @override
+  String get limiterNone => 'No limit';
+
+  @override
+  String limiterChoice(String db) {
+    return '$db dBFS';
+  }
+
+  @override
+  String get limiterExplain =>
+      'Osound keeps its own digital output at or below this level, the same on every phone, pair of headphones or speaker. 0 dBFS is the loudest a digital signal can be; each −6 dB halves it.';
+
+  @override
+  String get limiterHonest =>
+      'What it can\'t do: an app can\'t measure the real loudness in your ears (dB SPL). That depends on your headphones and the system volume, and needs calibrated hardware (like Pixel Buds or the system \"sound dose\" feature of some phones).';
+
+  @override
+  String get hearingProtection => 'Hearing protection (system)';
+
+  @override
+  String get soundDoseAndroid =>
+      'On phones that support it, Android warns you when listening has been too loud for too long (sound dose) and can lower the volume. Osound\'s playback counts toward it like any music app.';
+
+  @override
+  String get soundDoseIos =>
+      'On iPhone: Settings → Sounds & Haptics → Headphone Safety, to reduce loud audio and get headphone notifications. Osound\'s playback counts toward it like any music app.';
+
+  @override
+  String get openSoundSettings => 'Open sound settings';
+
+  @override
+  String get closeBehavior => 'In the background';
+
+  @override
+  String get closeIdle => 'Stop after 5 min with nothing playing';
+
+  @override
+  String get closeIdleDesc => 'Default. Music keeps playing in the background';
+
+  @override
+  String get closeWindow => 'Stop when its window is closed';
+
+  @override
+  String get closeWindowDesc =>
+      'Swiped away from recent apps: everything stops, music too';
+
+  @override
+  String get closeLeave => 'Stop as soon as it leaves the screen';
+
+  @override
+  String get closeLeaveDesc =>
+      'Home button, other app or screen off: music stops too';
+
+  @override
+  String get settingsPresets => 'Settings presets';
+
+  @override
+  String get settingsPresetsDesc =>
+      'Battery saver, performance, compatibility, your own';
+
+  @override
+  String get readyPresets => 'Ready-made presets';
+
+  @override
+  String get presetBattery => 'Battery saver';
+
+  @override
+  String get presetBatteryDesc =>
+      'Medium quality, no equalizer, fewer animations, bigger cache';
+
+  @override
+  String get presetPerformance => 'Performance';
+
+  @override
+  String get presetPerformanceDesc =>
+      'Max quality, biggest cache, app kept ready in the background';
+
+  @override
+  String get presetCompatibility => 'Compatibility';
+
+  @override
+  String get presetCompatibilityDesc =>
+      'AAC 128 kbit/s and no audio effects, for phones where playback has trouble';
+
+  @override
+  String get yourPresets => 'Your presets';
+
+  @override
+  String customPresetName(int number) {
+    return 'Custom #$number';
+  }
+
+  @override
+  String get presetEmpty => 'Empty';
+
+  @override
+  String get presetSaveCurrent => 'Save current settings here';
+
+  @override
+  String get presetApply => 'Apply';
+
+  @override
+  String get presetRename => 'Rename';
+
+  @override
+  String get presetNameTitle => 'Preset name';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String presetApplied(String name) {
+    return '“$name” applied';
+  }
+
+  @override
+  String presetSaved(String name) {
+    return 'Saved in “$name”';
+  }
+
+  @override
+  String get presetDeleted => 'Preset deleted';
+
+  @override
+  String get presetsExportImport => 'Export and import';
+
+  @override
+  String get presetsExport => 'Export to a file';
+
+  @override
+  String get presetsImport => 'Import a file';
+
+  @override
+  String get presetsShareNote =>
+      'Nothing is stored on a server: a file is how to move your presets to a new phone or share them with the community. Language, audio source, history and privacy settings are never part of a preset.';
+
+  @override
+  String get presetsExported => 'Presets exported';
+
+  @override
+  String get presetsNothingToExport => 'Save a preset first';
+
+  @override
+  String presetsImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count presets imported',
+      one: '1 preset imported',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get presetsImportInvalid => 'This file isn\'t an Osound presets file';
+
+  @override
+  String get presetsImportTitle => 'Import presets?';
+
+  @override
+  String presetsImportMessage(String slots) {
+    return 'The file\'s presets replace yours in the same slots: $slots.';
+  }
+
+  @override
+  String get importAction => 'Import';
+
+  @override
+  String get presetsFileError => 'Couldn\'t use the file';
 }

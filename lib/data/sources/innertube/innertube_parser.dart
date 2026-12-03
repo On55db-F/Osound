@@ -14,6 +14,7 @@
 import 'dart:convert';
 
 import '../../../core/errors.dart';
+import '../../../audio/audio_quality.dart';
 import '../../models/track.dart';
 
 /// Parsing result that can be sent between isolates (simple types).
@@ -236,12 +237,17 @@ class AudioFormatInfo {
     required this.mimeType,
     required this.bitrate,
     this.expiresAt,
+    this.loudnessDb,
   });
 
   final String url;
   final String mimeType;
   final int bitrate;
   final DateTime? expiresAt;
+  final double? loudnessDb;
+
+  AudioFormatInfo withLoudness(double? db) => AudioFormatInfo(
+      url: url, mimeType: mimeType, bitrate: bitrate, expiresAt: expiresAt, loudnessDb: db);
 }
 
 /// Player parsing result: either a format, or a failure reason.
@@ -253,13 +259,18 @@ class PlayerParseResult {
   final String? visitorData;
 }
 
-/// Picks the best audio stream.
+/// Picks the audio stream for [quality] (audio/audio_quality.dart).
 ///
-/// [preferMp4]: AAC/MP4 (itag 140…) is preferred because:
-///  - iOS (AVPlayer) does NOT play WebM/Opus;
+/// AAC/MP4 (itag 140…) is preferred at equal quality because:
+///  - iOS (AVPlayer) does NOT play WebM/Opus ([allowWebm] false there);
 ///  - AAC is hardware-decoded on almost every phone
 ///    (less CPU = less battery).
-PlayerParseResult parsePlayerResponse(String body, {bool preferMp4 = true}) {
+/// Also reads the track's loudness (volume normalization).
+PlayerParseResult parsePlayerResponse(
+  String body, {
+  AudioQuality quality = AudioQuality.high,
+  bool allowWebm = false,
+}) {
   final json = _decode(body);
   final visitorData = _path(json, 'responseContext.visitorData') as String?;
 
@@ -288,6 +299,7 @@ PlayerParseResult parsePlayerResponse(String body, {bool preferMp4 = true}) {
       url: url,
       mimeType: mime,
       bitrate: (f['bitrate'] as num?)?.toInt() ?? 0,
+      loudnessDb: (f['loudnessDb'] as num?)?.toDouble(),
       expiresAt: expire != null
           ? DateTime.fromMillisecondsSinceEpoch(expire * 1000)
           : null,
@@ -298,12 +310,26 @@ PlayerParseResult parsePlayerResponse(String body, {bool preferMp4 = true}) {
     return PlayerParseResult(failureReason: 'Aucun format audio direct', visitorData: visitorData);
   }
 
-  final mp4 = candidates.where((c) => c.mimeType.startsWith('audio/mp4')).toList();
-  final pool = preferMp4 && mp4.isNotEmpty ? mp4 : candidates;
-  // Best bitrate in the selected pool (usually 128 kb/s AAC).
-  pool.sort((a, b) => b.bitrate.compareTo(a.bitrate));
-  return PlayerParseResult(format: pool.first, visitorData: visitorData);
+  final picked = pickAudioFormat(
+    candidates,
+    mime: (c) => c.mimeType,
+    bitrate: (c) => c.bitrate,
+    quality: quality,
+    allowWebm: allowWebm,
+  );
+  final trackLoudness =
+      (_path(json, 'playerConfig.audioConfig.loudnessDb') as num?)?.toDouble();
+  return PlayerParseResult(
+    format: picked.withLoudness(picked.loudnessDb ?? trackLoudness),
+    visitorData: visitorData,
+  );
 }
+
+/// Parser of /player for [choice], sendable to an isolate (captures only the
+/// choice).
+PlayerParseResult Function(String) playerParserFor(FormatChoice choice) =>
+    (body) => parsePlayerResponse(body,
+        quality: choice.quality, allowWebm: choice.allowWebm);
 
 /// Reads `responseContext.visitorData` from any InnerTube response
 /// (used with the `visitor_id` endpoint). Null if absent.

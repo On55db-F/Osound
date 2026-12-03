@@ -3,8 +3,10 @@ package org.osound.osound
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.WindowManager
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -52,6 +54,23 @@ class MainActivity : AudioServiceActivity() {
                             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                         } else {
                             window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        }
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        // Volume limiter screen (lib/core/system_sound.dart): opens the
+        // system sound settings, where Android shows its hearing protection.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SYSTEM_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "openSoundSettings" -> {
+                        try {
+                            startActivity(Intent(Settings.ACTION_SOUND_SETTINGS))
+                        } catch (_: Exception) {
+                            // No settings app answering this intent: ignore.
                         }
                         result.success(null)
                     }
@@ -138,6 +157,7 @@ class MainActivity : AudioServiceActivity() {
     companion object {
         private const val CHANNEL = "org.osound/diagnostics"
         private const val SECURITY_CHANNEL = "org.osound/security"
+        private const val SYSTEM_CHANNEL = "org.osound/system"
         private const val CRASH_FILE = "last_crash.txt"
         private const val PREFS = "osound_diagnostics"
         private const val KEY_LAST_EXIT = "last_exit_timestamp"

@@ -22,6 +22,7 @@ class ResolvedStream {
     this.expiresAt,
     this.contentLength,
     this.strategy = '',
+    this.loudnessDb,
   });
 
   final Uri url;
@@ -43,6 +44,11 @@ class ResolvedStream {
   /// it if the player ends up unable to play it).
   final String strategy;
 
+  /// Loudness of the track relative to YouTube's reference level, in dB
+  /// (positive = louder), when the source reports it. Used by volume
+  /// normalization (audio/sound_settings.dart).
+  final double? loudnessDb;
+
   ResolvedStream copyWith(
           {Map<String, String>? headers, int? contentLength, String? strategy}) =>
       ResolvedStream(
@@ -53,6 +59,7 @@ class ResolvedStream {
         expiresAt: expiresAt,
         contentLength: contentLength ?? this.contentLength,
         strategy: strategy ?? this.strategy,
+        loudnessDb: loudnessDb,
       );
 
   /// The URL is treated as stale 5 min before the real expiry (margin).
@@ -79,6 +86,10 @@ abstract interface class MusicSource {
   /// With [failedStrategy], the next resolution of this track tries the
   /// OTHER strategies first (this one produced an unplayable stream).
   void invalidate(String trackId, {String? failedStrategy});
+
+  /// Forgets every resolved URL (the audio quality changed: the next
+  /// resolution picks a format again).
+  Future<void> forgetResolvedStreams();
 
   /// Releases resources (HTTP clients…).
   void dispose();

@@ -46,6 +46,7 @@ class StreamUrlStore {
       'expires': stream.expiresAt!.millisecondsSinceEpoch,
       'length': stream.contentLength,
       'strategy': stream.strategy,
+      'loudness': stream.loudnessDb,
     }).ignore();
     if (_box.length > _maxEntries) _dropExpired(keep: _maxEntries);
   }
@@ -72,6 +73,7 @@ class StreamUrlStore {
       expiresAt: DateTime.fromMillisecondsSinceEpoch(expires),
       contentLength: raw['length'] as int?,
       strategy: raw['strategy'] as String? ?? '',
+      loudnessDb: (raw['loudness'] as num?)?.toDouble(),
     );
   }
 

@@ -4,7 +4,7 @@
 
 Osound is an open-source music app for Android and iOS (iOS is a pre-release for testing). Search for any song, build your playlists and listen in the background, without an account, without ads and without anyone watching what you listen to.
 
-> **Early version.** Osound is a young project (version 0.9). Search, playback, the library, settings and built-in updates work. The iOS version is a first pre-release: same features as Android, but still being tested. The music comes from YouTube, which regularly changes the way it serves it, so a track may sometimes fail to play. See [Current status](#current-status).
+> **Version 1.0.** Search, playback, the library, sound settings (quality, normalization, equalizer, volume limiter), battery settings, presets and built-in updates work. The iOS version is a first pre-release: same features as Android, but still being tested. The music comes from YouTube, which regularly changes the way it serves it, so a track may sometimes fail to play. See [Current status](#current-status).
 
 ---
 
@@ -13,7 +13,7 @@ Osound is an open-source music app for Android and iOS (iOS is a pre-release for
 - **100% free.** No subscription, no premium tier, no in-app purchases.
 - **No ads.** Ever.
 - **No data collected.** No account, no analytics, no crash reporting sent anywhere. Your favorites, history and playlists stay on your phone.
-- **Easy on your battery.** Osound downloads each song in one short burst, then lets your phone's network rest. Songs you have already heard play again from your phone, with no network at all. It uses a near-black theme that saves power on OLED screens, and it stops using resources as soon as you pause.
+- **Easy on your battery.** Osound downloads each song in one short burst, then lets your phone's network rest. Songs you have already heard play again from your phone, with no network at all. It uses a near-black theme that saves power on OLED screens, it stops using resources as soon as you pause, and it closes itself after 5 minutes in the background with nothing playing.
 - **Open source.** Anyone can read the code, check what it does and improve it.
 
 ## Features
@@ -26,6 +26,13 @@ Osound is an open-source music app for Android and iOS (iOS is a pre-release for
 - **Queue**: see and change what plays next.
 - **Background playback**, with controls on the lock screen, in notifications and on Bluetooth devices (headphones, car).
 - **Offline replay**: a song you listened to in full is kept on your phone (up to the size you choose) and plays again without the network. The start of the next song is downloaded ahead of time, so it starts instantly.
+- **Sound settings**:
+  - **Audio quality**: Automatic (follows your connection speed), Max, High, Medium or Low;
+  - **Volume normalization**: every song at the same loudness, no jump between a quiet and a loud one;
+  - **Equalizer** with presets and your own curve (Android; not possible yet with the iPhone player);
+  - **Volume limiter**: a cap on Osound's output level, plus where to find your phone's own hearing protection.
+- **Battery settings**: choose when Osound stops once it's out of sight: after 5 minutes with nothing playing (default), when you close its window, or as soon as it leaves the screen.
+- **Settings presets**: Battery saver, Performance and Compatibility in one tap, three presets of your own, and export / import as a file to move them to a new phone or share them. Nothing goes through a server.
 - **4 languages**: English, French, Spanish and German. Osound asks which one you want the first time you open it (your phone's language is already selected), and you can change it any time in Settings.
 - **Settings**, simple by default, with an **advanced mode** for full control:
   - the app language;
@@ -140,6 +147,8 @@ The `.ipa` file is also on the [Releases page](https://github.com/On55db-F/Osoun
 | Built-in updates | ✅ Works |
 | Full Settings screen | ✅ Works |
 | English, French, Spanish, German | ✅ Works |
+| Audio quality, normalization, volume limiter, close behavior, presets | ✅ Works |
+| Equalizer | ✅ Works on Android; not available on iPhone yet |
 | iOS version | 🧪 Pre-release, same features as Android, being tested |
 
 If a song doesn't play, open the **Now Playing** screen, tap **🐞**, copy the report and share it in an [issue](https://github.com/On55db-F/Osound/issues). It helps a lot.
@@ -166,6 +175,7 @@ Because of where the music comes from (see above), Google Play and the App Store
 - Your favorites, history and playlists are stored only on your phone. They are not included in cloud backups (Google or iCloud), nor copied to a new phone.
 - You can turn the listening history off, and delete any stored data, in **Settings → Your data**. That page also lists every server Osound talks to and why.
 - The only connections Osound makes are to fetch music and artwork: YouTube Music, and the Invidious/Piped server used for the sound (it sees which songs you play, like YouTube does). You can choose that server, or turn it off, in Settings.
+- Settings presets are exported to a file that you save yourself; Osound never uploads them.
 - When you open the app, Osound asks GitHub for the list of official releases (nothing about you is sent). Set updates to **Manuel** in Settings to turn this off.
 
 ---

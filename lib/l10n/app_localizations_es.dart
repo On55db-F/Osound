@@ -914,7 +914,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String dataAudioCacheText(String used, String limit) {
-    return '$used de $limit. Las canciones escuchadas, para volver a reproducirlas sin red. Carpeta de caché: el sistema puede vaciarla si falta espacio.';
+    return '$used de $limit. Las canciones escuchadas, para volver a reproducirlas sin red. Carpeta de caché: el sistema puede vaciarla si falta espacio. También se guarda el volumen medido de cada canción escuchada (unos bytes, para la normalización del volumen).';
   }
 
   @override
@@ -1097,4 +1097,311 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get everythingCleared => 'Se han borrado todos los datos';
+
+  @override
+  String get sectionSound => 'Sonido';
+
+  @override
+  String get sectionBattery => 'Batería';
+
+  @override
+  String get audioQuality => 'Calidad de audio';
+
+  @override
+  String get qualityAuto => 'Automática';
+
+  @override
+  String get qualityMax => 'Máxima';
+
+  @override
+  String get qualityHigh => 'Alta';
+
+  @override
+  String get qualityMedium => 'Media';
+
+  @override
+  String get qualityLow => 'Baja';
+
+  @override
+  String get qualityAutoDesc =>
+      'Sigue la velocidad de conexión medida (de Baja a Alta)';
+
+  @override
+  String get qualityMaxDesc =>
+      'Mejor flujo disponible (Opus 160 kbit/s en Android)';
+
+  @override
+  String get qualityHighDesc =>
+      'AAC 128 kbit/s, decodificado por el chip del teléfono';
+
+  @override
+  String get qualityMediumDesc => 'Unos 70 kbit/s';
+
+  @override
+  String get qualityLowDesc => 'Unos 50 kbit/s, la descarga más pequeña';
+
+  @override
+  String get qualityNote =>
+      'Las canciones ya guardadas en el teléfono se reproducen en la calidad en que se guardaron.';
+
+  @override
+  String get volumeNormalization => 'Normalización del volumen';
+
+  @override
+  String get volumeNormalizationDesc =>
+      'Todas las canciones al mismo volumen, sin saltos entre una suave y una fuerte';
+
+  @override
+  String get equalizer => 'Ecualizador';
+
+  @override
+  String get equalizerOff => 'Desactivado';
+
+  @override
+  String equalizerOnPreset(String preset) {
+    return 'Activado · $preset';
+  }
+
+  @override
+  String get equalizerUnsupported => 'Solo Android por ahora';
+
+  @override
+  String get useEqualizer => 'Usar el ecualizador';
+
+  @override
+  String get equalizerPresets => 'Preajustes';
+
+  @override
+  String get equalizerBands => 'Bandas';
+
+  @override
+  String get equalizerResetFlat => 'Restablecer a plano';
+
+  @override
+  String get equalizerNote =>
+      'Aplicado en el teléfono por los efectos de audio de Android, solo a Osound. Las bandas dependen de tu teléfono.';
+
+  @override
+  String get equalizerIosNote =>
+      'El ecualizador solo funciona en Android por ahora: en iPhone, el reproductor del sistema que usa Osound no acepta efectos de audio.';
+
+  @override
+  String get equalizerRestartNote =>
+      'Reinicia Osound para activar los efectos de audio (estaban desactivados al iniciar).';
+
+  @override
+  String get eqPresetFlat => 'Plano';
+
+  @override
+  String get eqPresetBassBoost => 'Graves potenciados';
+
+  @override
+  String get eqPresetTrebleBoost => 'Agudos potenciados';
+
+  @override
+  String get eqPresetVocal => 'Voces';
+
+  @override
+  String get eqPresetRock => 'Rock';
+
+  @override
+  String get eqPresetPop => 'Pop';
+
+  @override
+  String get eqPresetElectronic => 'Electrónica';
+
+  @override
+  String get eqPresetClassical => 'Clásica';
+
+  @override
+  String get eqPresetAcoustic => 'Acústica';
+
+  @override
+  String get eqPresetCustom => 'Personalizado';
+
+  @override
+  String get volumeLimiter => 'Limitador de volumen';
+
+  @override
+  String get limiterOff => 'Desactivado';
+
+  @override
+  String limiterValue(String db) {
+    return 'Máx. $db dBFS';
+  }
+
+  @override
+  String get limiterLevel => 'Nivel de salida máximo';
+
+  @override
+  String get limiterNone => 'Sin límite';
+
+  @override
+  String limiterChoice(String db) {
+    return '$db dBFS';
+  }
+
+  @override
+  String get limiterExplain =>
+      'Osound mantiene su propia salida digital en este nivel o por debajo, igual en cada teléfono, auriculares o altavoz. 0 dBFS es lo más fuerte que puede ser una señal digital; cada −6 dB la reduce a la mitad.';
+
+  @override
+  String get limiterHonest =>
+      'Lo que no puede hacer: una app no puede medir el volumen real en tus oídos (dB SPL). Depende de tus auriculares y del volumen del sistema, y requiere hardware calibrado (como los Pixel Buds o la función «dosis de sonido» de algunos teléfonos).';
+
+  @override
+  String get hearingProtection => 'Protección auditiva (sistema)';
+
+  @override
+  String get soundDoseAndroid =>
+      'En los teléfonos compatibles, Android te avisa cuando has escuchado demasiado alto durante demasiado tiempo (dosis de sonido) y puede bajar el volumen. La reproducción de Osound cuenta como la de cualquier app de música.';
+
+  @override
+  String get soundDoseIos =>
+      'En iPhone: Ajustes → Sonidos y vibraciones → Seguridad de los auriculares, para reducir el audio fuerte y recibir avisos. La reproducción de Osound cuenta como la de cualquier app de música.';
+
+  @override
+  String get openSoundSettings => 'Abrir ajustes de sonido';
+
+  @override
+  String get closeBehavior => 'En segundo plano';
+
+  @override
+  String get closeIdle => 'Detenerse tras 5 min sin reproducir';
+
+  @override
+  String get closeIdleDesc =>
+      'Por defecto. La música sigue sonando en segundo plano';
+
+  @override
+  String get closeWindow => 'Detenerse al cerrar su ventana';
+
+  @override
+  String get closeWindowDesc =>
+      'Quitada de las apps recientes: todo se detiene, también la música';
+
+  @override
+  String get closeLeave => 'Detenerse en cuanto sale de la pantalla';
+
+  @override
+  String get closeLeaveDesc =>
+      'Botón de inicio, otra app o pantalla apagada: la música también se detiene';
+
+  @override
+  String get settingsPresets => 'Preajustes de ajustes';
+
+  @override
+  String get settingsPresetsDesc =>
+      'Ahorro de batería, rendimiento, compatibilidad, los tuyos';
+
+  @override
+  String get readyPresets => 'Preajustes listos';
+
+  @override
+  String get presetBattery => 'Ahorro de batería';
+
+  @override
+  String get presetBatteryDesc =>
+      'Calidad media, sin ecualizador, menos animaciones, caché más grande';
+
+  @override
+  String get presetPerformance => 'Rendimiento';
+
+  @override
+  String get presetPerformanceDesc =>
+      'Calidad máxima, caché más grande, app lista en segundo plano';
+
+  @override
+  String get presetCompatibility => 'Compatibilidad';
+
+  @override
+  String get presetCompatibilityDesc =>
+      'AAC 128 kbit/s y sin efectos de audio, para teléfonos con problemas de reproducción';
+
+  @override
+  String get yourPresets => 'Tus preajustes';
+
+  @override
+  String customPresetName(int number) {
+    return 'Personalizado n.º $number';
+  }
+
+  @override
+  String get presetEmpty => 'Vacío';
+
+  @override
+  String get presetSaveCurrent => 'Guardar aquí los ajustes actuales';
+
+  @override
+  String get presetApply => 'Aplicar';
+
+  @override
+  String get presetRename => 'Cambiar nombre';
+
+  @override
+  String get presetNameTitle => 'Nombre del preajuste';
+
+  @override
+  String get save => 'Guardar';
+
+  @override
+  String presetApplied(String name) {
+    return '«$name» aplicado';
+  }
+
+  @override
+  String presetSaved(String name) {
+    return 'Guardado en «$name»';
+  }
+
+  @override
+  String get presetDeleted => 'Preajuste eliminado';
+
+  @override
+  String get presetsExportImport => 'Exportar e importar';
+
+  @override
+  String get presetsExport => 'Exportar a un archivo';
+
+  @override
+  String get presetsImport => 'Importar un archivo';
+
+  @override
+  String get presetsShareNote =>
+      'Nada se guarda en un servidor: un archivo sirve para pasar tus preajustes a un teléfono nuevo o compartirlos con la comunidad. El idioma, la fuente de audio, el historial y los ajustes de privacidad nunca forman parte de un preajuste.';
+
+  @override
+  String get presetsExported => 'Preajustes exportados';
+
+  @override
+  String get presetsNothingToExport => 'Guarda primero un preajuste';
+
+  @override
+  String presetsImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count preajustes importados',
+      one: '1 preajuste importado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get presetsImportInvalid =>
+      'Este archivo no es un archivo de preajustes de Osound';
+
+  @override
+  String get presetsImportTitle => '¿Importar preajustes?';
+
+  @override
+  String presetsImportMessage(String slots) {
+    return 'Los preajustes del archivo reemplazan los tuyos en las mismas posiciones: $slots.';
+  }
+
+  @override
+  String get importAction => 'Importar';
+
+  @override
+  String get presetsFileError => 'No se pudo usar el archivo';
 }

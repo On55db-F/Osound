@@ -16,7 +16,15 @@
 //    the DSP, the CPU can sleep with the screen off;
 //  - when paused, the service leaves the foreground
 //    (androidStopForegroundOnPause in main.dart): Android can then suspend the app;
-//  - app removed from recents while paused => everything is released.
+//  - app removed from recents while paused => everything is released
+//    (or even while playing, if the user chose "stop when the window is
+//    closed", see core/app_close.dart).
+//
+// Sound (audio/sound_settings.dart): volume normalization and the volume
+// limiter go through the player volume (every platform); raising a quiet
+// track and the equalizer use Android's audio effects, attached to this
+// player only. iOS: just_audio's iOS player has no audio effects, so there
+// is no equalizer and normalization only lowers loud tracks.
 // =============================================================================
 
 import 'dart:async';
@@ -31,18 +39,26 @@ import '../core/constants.dart';
 import '../core/diagnostics.dart';
 import '../core/errors.dart';
 import '../data/cache/audio_cache.dart';
+import '../data/cache/loudness_store.dart';
 import '../data/models/track.dart';
 import '../data/repositories/library_repository.dart';
+import '../data/settings/app_settings.dart';
 import '../data/sources/music_source.dart';
 import '../l10n/l10n.dart';
 import 'chunked_audio_source.dart';
+import 'sound_settings.dart';
 
 class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   OsoundAudioHandler({
     required this._source,
     required this._cache,
     required this._library,
-  }) {
+    this._loudness,
+    this._sound = const SoundConfig(),
+    bool attachEffects = true,
+  })  : _equalizer = attachEffects && _effectsPlatform ? AndroidEqualizer() : null,
+        _enhancer = attachEffects && _effectsPlatform ? AndroidLoudnessEnhancer() : null {
+    _player = _createPlayer();
     _init();
   }
 
@@ -50,11 +66,42 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   final AudioCache _cache;
   final LibraryRepository _library;
 
+  /// Loudness of tracks already played (normalization of disk replays).
+  final LoudnessStore? _loudness;
+
+  /// Android only: just_audio has no audio effects on iOS.
+  static bool get _effectsPlatform =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  /// Android's audio effects, attached to this player only. Null when not
+  /// attached: iOS, or both normalization and the equalizer were off at
+  /// launch (Compatibility preset: nothing device-specific in the audio
+  /// path; turning them back on applies at the next launch).
+  final AndroidEqualizer? _equalizer;
+  final AndroidLoudnessEnhancer? _enhancer;
+
+  /// Whether the equalizer can work right now.
+  bool get equalizerAvailable => _equalizer != null;
+
+  SoundConfig _sound;
+
+  /// Loudness of the current track (null = unknown).
+  double? _trackLoudness;
+
+  /// What Osound does once out of sight (Settings > Battery).
+  CloseBehavior closeBehavior = CloseBehavior.idle;
+
   /// Download the start of the next track ahead of time (Settings screen,
   /// on by default).
   bool prefetchNextHead = true;
 
-  final AudioPlayer _player = AudioPlayer(
+  late final AudioPlayer _player;
+
+  AudioPlayer _createPlayer() => AudioPlayer(
+    audioPipeline: AudioPipeline(androidAudioEffects: [
+      if (_equalizer != null) _equalizer,
+      if (_enhancer != null) _enhancer,
+    ]),
     // HTTP headers sent NATIVELY (ExoPlayer / AVURLAsset) instead of going
     // through just_audio's local HTTP proxy: one less middleman between the
     // player and the video servers, hence less blocking.
@@ -129,6 +176,11 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
 
   void _init() {
     queue.add(const []);
+
+    // Equalizer: on/off now, band gains once the phone's bands are known
+    // (when the player opens its first track).
+    unawaited(_applyEqualizer());
+    _equalizer?.parameters.then((_) => _applyEqualizer()).ignore();
 
     // Player events -> PlaybackState broadcast to the OS and the UI.
     _subscriptions.add(_player.playbackEventStream.listen(
@@ -433,6 +485,13 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
               onTimeout: () => throw StreamUnavailableException(
                   'aucun flux prêt après ${_buildSourceTimeout.inSeconds} s'));
       if (token != _loadToken) return; // a newer load won
+
+      // Volume for this track (normalization + limiter), set before the
+      // first sample plays.
+      final reported = _currentStream?.loudnessDb;
+      if (reported != null) _loudness?.put(item.id, reported);
+      _trackLoudness = reported ?? _loudness?.get(item.id);
+      await _applyGain(log: true);
 
       diag.log('Ouverture du flux par le lecteur…');
       final watch = Stopwatch()..start();
@@ -788,15 +847,94 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   // ---------------------------------------------------------------------------
+  // Sound: normalization, equalizer, limiter
+  // ---------------------------------------------------------------------------
+
+  /// New sound settings (Settings screen, presets).
+  Future<void> setSound(SoundConfig sound) async {
+    _sound = sound;
+    await _applyGain();
+    await _applyEqualizer();
+  }
+
+  Future<void> _applyGain({bool log = false}) async {
+    final gain = computeOutputGain(
+      normalizationDb: _sound.normalization ? normalizationGainDb(_trackLoudness) : 0,
+      eqPeakDb: _equalizer == null ? 0 : _sound.activeEqPeakDb,
+      limiterDb: _sound.limiterDb,
+      canBoost: _enhancer != null,
+    );
+    if (log && (_sound.normalization || _sound.limiterDb < 0)) {
+      diag.log('Volume : ${_trackLoudness == null ? 'volume du titre inconnu' : 'titre à ${_trackLoudness!.toStringAsFixed(1)} dB'}'
+          ' → $gain');
+    }
+    try {
+      await _player.setVolume(gain.volume);
+      final enhancer = _enhancer;
+      if (enhancer != null) {
+        if (gain.boostDb > 0) {
+          await enhancer.setTargetGain(gain.boostDb);
+          if (!enhancer.enabled) await enhancer.setEnabled(true);
+        } else if (enhancer.enabled) {
+          await enhancer.setEnabled(false);
+        }
+      }
+    } catch (e) {
+      // An audio effect the phone refuses must never stop the music.
+      diag.error('Réglage du volume impossible : $e');
+    }
+  }
+
+  Future<void> _applyEqualizer() async {
+    final eq = _equalizer;
+    if (eq == null) return;
+    try {
+      if (eq.enabled != _sound.eqEnabled) await eq.setEnabled(_sound.eqEnabled);
+      if (!_sound.eqEnabled) return;
+      // Known once the player has opened its first track.
+      final params = await eq.parameters.timeout(const Duration(seconds: 2));
+      final curve = _sound.curve;
+      for (final band in params.bands) {
+        final gain = eqGainAt(curve, band.centerFrequency)
+            .clamp(params.minDecibels, params.maxDecibels);
+        if (band.gain != gain) await band.setGain(gain);
+      }
+    } on TimeoutException {
+      // No track opened yet: applied when the first one is (see _init).
+    } catch (e) {
+      diag.error('Égaliseur indisponible : $e');
+    }
+  }
+
+  /// The phone's equalizer bands (center frequency, Hz) and gain range, or
+  /// null if not known yet (no track opened since launch) or unavailable.
+  Future<({List<double> frequencies, double min, double max})?> equalizerBands() async {
+    final eq = _equalizer;
+    if (eq == null) return null;
+    try {
+      final p = await eq.parameters.timeout(const Duration(milliseconds: 800));
+      return (
+        frequencies: [for (final b in p.bands) b.centerFrequency],
+        min: p.minDecibels,
+        max: p.maxDecibels,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // Lifecycle
   // ---------------------------------------------------------------------------
 
-  /// App removed from recents (Android): if nothing is playing, release
-  /// everything. If music is playing, keep going (the foreground service
-  /// keeps it alive and controls stay available on the lock screen).
+  /// App removed from recents (Android): by default, release everything if
+  /// nothing is playing, and keep going if music is playing (the foreground
+  /// service keeps it alive, controls stay on the lock screen). With "stop
+  /// when the window is closed" (or "as soon as it leaves the screen"),
+  /// everything stops, music included.
   @override
   Future<void> onTaskRemoved() async {
-    if (!_player.playing) await stop();
+    if (closeBehavior != CloseBehavior.idle || !_player.playing) await stop();
   }
 
   /// Notification swiped away (Android, paused): full stop.

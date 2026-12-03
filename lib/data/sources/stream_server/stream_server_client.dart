@@ -15,6 +15,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
+import '../../../audio/audio_quality.dart';
 import '../../../core/errors.dart';
 import '../../../core/http.dart';
 import '../music_source.dart';
@@ -36,17 +37,19 @@ class StreamServerClient {
   final _kinds = <String, StreamServerKind>{};
 
   /// Resolves the audio stream of [videoId] on the server [base].
-  Future<ResolvedStream> resolve(Uri base, String videoId) async {
+  /// [choice]: which audio format to pick (Settings > Audio quality).
+  Future<ResolvedStream> resolve(Uri base, String videoId,
+      {FormatChoice choice = kDefaultFormatChoice}) async {
     final known = _kinds[base.toString()];
-    if (known == StreamServerKind.piped) return _piped(base, videoId);
-    if (known == StreamServerKind.invidious) return _invidious(base, videoId);
+    if (known == StreamServerKind.piped) return _piped(base, videoId, choice);
+    if (known == StreamServerKind.invidious) return _invidious(base, videoId, choice);
     // Unknown type: try Invidious, then Piped.
     try {
-      final stream = await _invidious(base, videoId);
+      final stream = await _invidious(base, videoId, choice);
       _kinds[base.toString()] = StreamServerKind.invidious;
       return stream;
     } on _NotThisKind {
-      final stream = await _piped(base, videoId);
+      final stream = await _piped(base, videoId, choice);
       _kinds[base.toString()] = StreamServerKind.piped;
       return stream;
     }
@@ -80,7 +83,7 @@ class StreamServerClient {
         "ce n'est pas un serveur Invidious ni une API Piped");
   }
 
-  Future<ResolvedStream> _invidious(Uri base, String videoId) async {
+  Future<ResolvedStream> _invidious(Uri base, String videoId, FormatChoice choice) async {
     final Map<String, dynamic> json;
     try {
       json = await _getJson(base.replace(
@@ -91,12 +94,12 @@ class StreamServerClient {
       if (e.statusCode == 404 || e.statusCode == null) throw const _NotThisKind();
       rethrow;
     }
-    return parseInvidiousAudio(json, base);
+    return parseInvidiousAudio(json, base, choice: choice);
   }
 
-  Future<ResolvedStream> _piped(Uri base, String videoId) async {
+  Future<ResolvedStream> _piped(Uri base, String videoId, FormatChoice choice) async {
     final json = await _getJson(base.replace(path: '${base.path}/streams/$videoId'));
-    return parsePipedAudio(json);
+    return parsePipedAudio(json, choice: choice);
   }
 
   Future<Map<String, dynamic>> _getJson(Uri url) async {
@@ -126,10 +129,11 @@ class _NotThisKind implements Exception {
   const _NotThisKind();
 }
 
-/// Picks the best audio format of an Invidious `/api/v1/videos` answer:
-/// AAC/MP4 first (hardware decoding, plays on iOS too), then the highest
-/// bitrate. Relative URLs (local=true) are resolved against [base].
-ResolvedStream parseInvidiousAudio(Map<String, dynamic> json, Uri base) {
+/// Picks the audio format of an Invidious `/api/v1/videos` answer for
+/// [choice] (AAC/MP4 first at equal quality: hardware decoding, plays on iOS
+/// too). Relative URLs (local=true) are resolved against [base].
+ResolvedStream parseInvidiousAudio(Map<String, dynamic> json, Uri base,
+    {FormatChoice choice = kDefaultFormatChoice}) {
   final error = json['error'];
   if (error != null) throw StreamUnavailableException('serveur : $error');
   final formats = (json['adaptiveFormats'] as List? ?? const [])
@@ -143,6 +147,7 @@ ResolvedStream parseInvidiousAudio(Map<String, dynamic> json, Uri base) {
     formats,
     mime: (f) => '${f['type']}',
     bitrate: (f) => int.tryParse('${f['bitrate'] ?? ''}') ?? 0,
+    choice: choice,
   );
   final url = base.resolve('${best['url']}');
   return ResolvedStream(
@@ -155,8 +160,9 @@ ResolvedStream parseInvidiousAudio(Map<String, dynamic> json, Uri base) {
   );
 }
 
-/// Picks the best audio stream of a Piped `/streams` answer (same rules).
-ResolvedStream parsePipedAudio(Map<String, dynamic> json) {
+/// Picks the audio stream of a Piped `/streams` answer (same rules).
+ResolvedStream parsePipedAudio(Map<String, dynamic> json,
+    {FormatChoice choice = kDefaultFormatChoice}) {
   final error = json['error'] ?? json['message'];
   final streams = (json['audioStreams'] as List? ?? const [])
       .whereType<Map>()
@@ -170,6 +176,7 @@ ResolvedStream parsePipedAudio(Map<String, dynamic> json) {
     streams,
     mime: (s) => '${s['mimeType'] ?? ''}',
     bitrate: (s) => (s['bitrate'] as num?)?.toInt() ?? 0,
+    choice: choice,
   );
   final url = Uri.parse('${best['url']}');
   final length = best['contentLength'];
@@ -185,11 +192,14 @@ ResolvedStream parsePipedAudio(Map<String, dynamic> json) {
 }
 
 Map _best(List<Map> items,
-    {required String Function(Map) mime, required int Function(Map) bitrate}) {
-  final mp4 = items.where((i) => mime(i).startsWith('audio/mp4')).toList();
-  final pool = mp4.isNotEmpty ? mp4 : items;
-  return pool.reduce((a, b) => bitrate(a) >= bitrate(b) ? a : b);
-}
+        {required String Function(Map) mime,
+        required int Function(Map) bitrate,
+        required FormatChoice choice}) =>
+    pickAudioFormat(items,
+        mime: mime,
+        bitrate: bitrate,
+        quality: choice.quality,
+        allowWebm: choice.allowWebm);
 
 DateTime _expiry(Uri url) {
   final expire = int.tryParse(url.queryParameters['expire'] ?? '');
