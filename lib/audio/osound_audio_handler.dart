@@ -222,6 +222,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     queue.add(items);
     _currentIndex = startIndex.clamp(0, items.length - 1);
     _rebuildOrder();
+    _consecutiveErrors = 0; // the user picked a track: fresh start
     await _loadCurrent(autoplay: true);
   }
 
@@ -247,9 +248,12 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> play() async {
-    if (_player.processingState == ProcessingState.idle &&
+    final failed = playbackState.value.processingState == AudioProcessingState.error;
+    if ((_player.processingState == ProcessingState.idle || failed) &&
         _currentIndex != null) {
-      // After an error or a stop: reload the current track.
+      // After an error or a stop: reload the current track. The user asked
+      // for it, so the "failures in a row" count starts again.
+      _consecutiveErrors = 0;
       return _loadCurrent(autoplay: true);
     }
     // Don't await: play()'s Future only completes on pause.
@@ -276,6 +280,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     if (next == null) return;
     _orderPos = next.$1;
     _currentIndex = next.$2;
+    _consecutiveErrors = 0;
     await _loadCurrent(autoplay: true);
   }
 
@@ -293,6 +298,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
       return seek(Duration.zero);
     }
     _currentIndex = _order[_orderPos];
+    _consecutiveErrors = 0;
     await _loadCurrent(autoplay: true);
   }
 
@@ -301,6 +307,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     if (index < 0 || index >= queue.value.length) return;
     _currentIndex = index;
     _orderPos = max(0, _order.indexOf(index));
+    _consecutiveErrors = 0;
     await _loadCurrent(autoplay: true);
   }
 
@@ -644,17 +651,26 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
         },
       );
 
+  /// Log prefix of everything done in the background for the next track,
+  /// so these lines are not mistaken for the current track's.
+  static const _nextTag = '[titre suivant] ';
+
   /// Resolves the next track's URL ahead of time (1 small request) so that
-  /// "next" starts instantly. The audio is NOT downloaded here.
+  /// "next" starts instantly. The audio is NOT downloaded here. Only the
+  /// first, cheap strategy is tried (resolveStream's prefetch mode): if it
+  /// fails, the full search runs when the track starts.
   void _prefetchNext() {
     final next = _peekNext();
     if (next == null) return;
-    final id = queue.value[next.$2].id;
-    if (_cache.cachedFile(id) != null) {
+    final item = queue.value[next.$2];
+    if (_cache.cachedFile(item.id) != null) {
       // Current track AND next one from disk: nothing to download.
       return;
     }
-    _source.resolveStream(id).then((_) {
+    diag.tagged(_nextTag, () {
+      diag.log('Préchargement : ${item.title} (${item.id})');
+      return _source.resolveStream(item.id, prefetch: true);
+    }).then((_) {
       // Current track already on disk: the network is free now.
       if (_currentChunked == null) _prefetchNextHead();
     }, onError: (_) {});
@@ -677,7 +693,8 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     if (next == null) return;
     final id = queue.value[next.$2].id;
     if (_cache.cachedFile(id) != null) return;
-    _source.resolveStream(id).then((stream) async {
+    diag.tagged(_nextTag, () => _source.resolveStream(id, prefetch: true))
+        .then((stream) => diag.tagged(_nextTag, () async {
       if (_headPrefetch != null) return;
       final source = ChunkedAudioSource(
         stream,
@@ -690,7 +707,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
       } finally {
         _headPrefetch = null;
       }
-    }, onError: (_) {});
+    }), onError: (_) {});
   }
 
   Future<void> _handleLoadError(MediaItem item, Object error,
@@ -698,7 +715,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     if (token != _loadToken || _handledFailureToken == token) return;
     _handledFailureToken = token;
     _stallWatchdog?.cancel();
-    diag.error('Échec : ${_describe(error)}');
+    diag.error('Échec (essai $attempt/$_maxAttemptsPerTrack) : ${_describe(error)}');
 
     // Stream found but unplayable: skip this strategy and retry.
     // (Pointless if resolution itself failed: every strategy has already

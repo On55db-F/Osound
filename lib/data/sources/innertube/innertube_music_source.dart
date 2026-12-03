@@ -27,6 +27,7 @@ import '../music_source.dart';
 import '../../cache/stream_url_store.dart';
 import '../../settings/app_settings.dart';
 import '../stream_server/instance_directory.dart';
+import '../stream_server/instance_health.dart';
 import '../stream_server/stream_server_client.dart';
 import 'innertube_client.dart';
 import 'innertube_parser.dart';
@@ -62,8 +63,8 @@ class InnerTubeMusicSource implements MusicSource {
   final StreamServerClient _streamServer;
   final InstanceDirectory? _directory;
 
-  /// Public instances that failed during this session: tried last.
-  final _badInstances = <String>{};
+  /// How public instances behaved this session (which to try first).
+  final instanceHealth = InstanceHealth();
 
   /// Public instances tried per track (each one costs up to a few seconds).
   static const _maxInstancesPerTrack = 3;
@@ -83,6 +84,10 @@ class InnerTubeMusicSource implements MusicSource {
   /// Resolutions in flight: if the UI and the prefetch ask for the same
   /// track at the same time, only one request goes out.
   final _inFlight = InFlight<String, ResolvedStream>();
+
+  /// Background (prefetch) resolutions in flight, kept apart: a failed
+  /// prefetch must not make the real start of the track fail too.
+  final _prefetching = InFlight<String, ResolvedStream>();
 
   @override
   String get name => 'YouTube Music (InnerTube)';
@@ -135,7 +140,7 @@ class InnerTubeMusicSource implements MusicSource {
   static const resolveTimeout = Duration(seconds: 50);
 
   @override
-  Future<ResolvedStream> resolveStream(String trackId) {
+  Future<ResolvedStream> resolveStream(String trackId, {bool prefetch = false}) {
     final cached = _streamCache[trackId];
     if (cached != null && !cached.isExpired) {
       // Re-insertion = mark as "recently used" (LRU).
@@ -151,12 +156,36 @@ class InnerTubeMusicSource implements MusicSource {
       _streamCache[trackId] = stored;
       return SynchronousFuture(stored);
     }
-    return _inFlight.run(
-      trackId,
-      () => _resolveUncached(trackId).timeout(resolveTimeout,
-          onTimeout: () => throw const StreamUnavailableException(
-              'délai dépassé pour trouver un flux')),
-    );
+    if (prefetch) {
+      // The real start is already looking for it: nothing to do.
+      final running = _inFlight.current(trackId);
+      if (running != null) return running;
+      return _prefetching.run(
+        trackId,
+        () => _resolveUncached(trackId, prefetch: true).timeout(resolveTimeout,
+            onTimeout: () => throw const StreamUnavailableException(
+                'délai dépassé pour trouver un flux')),
+      );
+    }
+    return _inFlight.run(trackId, () => _resolveForPlayback(trackId));
+  }
+
+  /// Full resolution, for a track that is starting. If the background
+  /// prefetch of this track is still running, its result is reused; if it
+  /// failed, the full search runs (the prefetch only tried one strategy).
+  Future<ResolvedStream> _resolveForPlayback(String trackId) async {
+    final prefetch = _prefetching.current(trackId);
+    if (prefetch != null) {
+      diag.log('Préchargement de ce titre en cours : attente de son résultat');
+      try {
+        return await prefetch;
+      } catch (_) {
+        diag.log('Le préchargement n\'a rien trouvé : recherche complète');
+      }
+    }
+    return _resolveUncached(trackId).timeout(resolveTimeout,
+        onTimeout: () => throw const StreamUnavailableException(
+            'délai dépassé pour trouver un flux'));
   }
 
   /// Strategies that, for a given track, produced a stream the player could
@@ -180,10 +209,12 @@ class InnerTubeMusicSource implements MusicSource {
   /// Direct requests carry a persistent visitor session (visitorData +
   /// YouTube's visitor cookies), see [InnerTubeClient.ensureVisitorData].
   /// IOS clients increasingly require a PoToken: they come last.
-  Future<ResolvedStream> _resolveUncached(String trackId) async {
+  ///
+  /// [prefetch]: only the first strategy is tried (see [resolveStream]).
+  Future<ResolvedStream> _resolveUncached(String trackId, {bool prefetch = false}) async {
     final failures = <String>[];
     final choice = _formatChoice();
-    diag.log('Qualité audio : ${choice.quality.name}');
+    if (!prefetch) diag.log('Qualité audio : ${choice.quality.name}');
 
     final mode = _settings?.streamServerMode ?? StreamServerMode.off;
     final server = _settings?.streamServer;
@@ -193,7 +224,8 @@ class InnerTubeMusicSource implements MusicSource {
       if (mode == StreamServerMode.manual && server != null)
         ('serveur ${server.host}', () => _resolveWithServer(server, trackId, choice)),
       if (mode == StreamServerMode.auto && _directory != null)
-        (_publicLabel, () => _resolveWithPublicInstances(trackId, choice)),
+        (_publicLabel,
+            () => _resolveWithPublicInstances(trackId, choice, prefetch: prefetch)),
       ('direct ANDROID_VR',
           () => _resolveDirect(trackId, InnerTubeClientProfile.androidVr, choice)),
       ('explode ANDROID_VR',
@@ -208,7 +240,7 @@ class InnerTubeMusicSource implements MusicSource {
     final strategies = [
       ...all.where((s) => !failed.contains(s.$1)),
       ...all.where((s) => failed.contains(s.$1)),
-    ];
+    ].take(prefetch ? 1 : all.length);
 
     for (final (label, run) in strategies) {
       final watch = Stopwatch()..start();
@@ -234,6 +266,12 @@ class InnerTubeMusicSource implements MusicSource {
         failures.add('$label: ${_short(e)}');
       }
       diag.error('${failures.last} (${watch.elapsedMilliseconds} ms)');
+    }
+
+    if (prefetch) {
+      diag.log('Pas de flux trouvé à l\'avance : la recherche complète se fera '
+          'au lancement du titre');
+      throw StreamUnavailableException(failures.join(' | '));
     }
 
     // Every strategy hit one of YouTube's anti-bot protections: say so first,
@@ -351,42 +389,59 @@ class InnerTubeMusicSource implements MusicSource {
   }
 
   /// Tries up to [_maxInstancesPerTrack] public instances (the last one
-  /// that worked first, the ones that failed this session last) and returns
-  /// the first stream that passes [_verify].
+  /// that worked first, see [InstanceHealth.order]) and returns the first
+  /// stream that passes [_verify].
+  ///
+  /// [prefetch]: a failure during a background prefetch only sets an
+  /// instance aside if the instance itself is down; a track-specific error
+  /// (often temporary, like an HTTP 500) is not remembered, so the real
+  /// start of the track tries the same instance again.
   Future<ResolvedStream> _resolveWithPublicInstances(
-      String trackId, FormatChoice choice) async {
+      String trackId, FormatChoice choice, {bool prefetch = false}) async {
     final all = await _directory!.instances();
     if (all.isEmpty) {
       throw const StreamUnavailableException('aucune instance publique disponible');
     }
-    final ordered = [
-      ...all.where((u) => !_badInstances.contains(u)),
-      ...all.where(_badInstances.contains),
-    ];
+    final ordered = instanceHealth.order(all, trackId);
+    final tried = ordered.take(_maxInstancesPerTrack).toList();
+    final benched = all.where(instanceHealth.isBenched).length;
+    diag.log('Instances essayées : ${tried.map((u) => Uri.parse(u).host).join(', ')}'
+        '${benched > 0 ? ' ($benched sur ${all.length} mises de côté)' : ''}');
     final errors = <String>[];
-    for (final url in ordered.take(_maxInstancesPerTrack)) {
+    for (final url in tried) {
       final base = Uri.parse(url);
+      Object error;
       try {
         final candidate = await _resolveWithServer(base, trackId, choice)
             .timeout(const Duration(seconds: 10));
         final verified = await _verify(candidate);
         if (verified != null) {
-          _badInstances.remove(url);
+          instanceHealth.recordSuccess(url, trackId);
           if (_settings!.lastWorkingInstance != url) {
             await _settings.setLastWorkingInstance(url);
           }
           diag.log('Instance utilisée : ${base.host}');
           return verified;
         }
+        error = const StreamUnavailableException('URL refusée');
         errors.add('${base.host}: URL refusée');
       } catch (e) {
+        error = e;
         errors.add('${base.host}: ${_short(e)}');
       }
-      _badInstances.add(url);
+      final bench = instanceHealth.recordFailure(url, trackId, error,
+          rememberForTrack: !prefetch);
       diag.error('Instance ${errors.last}');
+      diag.log(bench != null
+          ? '${base.host} semble hors service : mise de côté ${_duration(bench)}'
+          : '${base.host} : erreur propre à ce titre, l\'instance reste prioritaire '
+              'pour les autres titres');
     }
     throw StreamUnavailableException(errors.join(' ; '));
   }
+
+  static String _duration(Duration d) =>
+      d.inMinutes >= 1 ? '${d.inMinutes} min' : '${d.inSeconds} s';
 
   Future<ResolvedStream> _resolveWithServer(
       Uri server, String trackId, FormatChoice choice) async {
