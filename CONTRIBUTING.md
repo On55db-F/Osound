@@ -53,6 +53,41 @@ flutter build ios --release      # needs a Mac + Xcode + a developer account to 
 - Work happens on the `dev` branch. Changes reach `main` through a pull request from `dev`, reviewed and merged by the maintainer.
 - On each push to `main`, GitHub Actions builds the APK (`.github/workflows/build-apk.yml`).
 
+## Built-in updater
+
+`lib/data/update/` (Dart) and `android/app/src/main/kotlin/org/osound/osound/Updater.kt` (native).
+
+- **When**: once per launch, 3 s after the first screen (`AppShell`), never while the app runs. In "Manuel" mode, no request at all.
+- **Channels** (Settings): `all` = any newer release (default); `minor` = only when MAJOR or MINOR goes up (skips patches); `major` = only when MAJOR goes up; `manual` = the button opens the GitHub releases page.
+- **Source**: `api.github.com/repos/On55db-F/Osound/releases`, drafts and pre-releases ignored. Asset URLs must be under `github.com/On55db-F/Osound/releases/download/`.
+- **Asset choice**: `osound-vX.Y.Z-<abi>.apk` for the first ABI in `Build.SUPPORTED_ABIS` that has one, otherwise the universal `osound-vX.Y.Z.apk`.
+- **Checks before installing** (native): SHA-256 against GitHub's asset `digest`, package name, version name, and the APK's signing certificates must equal the installed app's. Android enforces the signature too.
+- **Install**: `PackageInstaller` session (needs `REQUEST_INSTALL_PACKAGES` and the user's "install unknown apps" permission); Android shows its own confirmation and keeps the app data.
+- **Cleanup**: the APK is deleted once copied into the install session; at each launch the `cache/updates/` folder and unfinished install sessions are removed.
+
+## Release signing key
+
+Every release must be signed with **the same key**: Android only installs an update signed with the key of the installed app. The key is never in the repository; GitHub Actions reads it from 4 repository secrets (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+|---|---|
+| `OSOUND_KEYSTORE_BASE64` | the `.jks` keystore file, base64-encoded |
+| `OSOUND_KEYSTORE_PASSWORD` | keystore password |
+| `OSOUND_KEY_ALIAS` | key alias (e.g. `osound`) |
+| `OSOUND_KEY_PASSWORD` | key password |
+
+Create the key once (keytool ships with any JDK and with Android Studio):
+
+```bash
+keytool -genkeypair -v -keystore osound-release.jks -alias osound \
+  -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=Osound"
+base64 -w0 osound-release.jks > osound-release.jks.b64   # macOS: base64 -i osound-release.jks
+```
+
+Keep `osound-release.jks` and its passwords in a safe place (password manager + an offline copy): **if the key is lost, no update can ever be installed over the existing app again.** Without the secrets, the workflow still builds APKs (debug key) but publishes no release.
+
+Locally, the same variables (`OSOUND_KEYSTORE_PATH`, `OSOUND_KEYSTORE_PASSWORD`, `OSOUND_KEY_ALIAS`, `OSOUND_KEY_PASSWORD`) make `flutter build apk --release` use the release key.
+
 ## Versioning
 
 The version follows `MAJOR.MINOR.PATCH` and lives in `pubspec.yaml`.
@@ -68,7 +103,7 @@ The version follows `MAJOR.MINOR.PATCH` and lives in `pubspec.yaml`.
 # describe the changes in CHANGELOG.md, then commit on dev and open a PR to main
 ```
 
-A `vX.Y.Z` release (with `osound-vX.Y.Z.apk` and the CHANGELOG notes) is only published if that version has no release yet: without a version bump, the APK is still available as a build artifact, but no new release is created. The Android build number (`versionCode`) is the GitHub Actions run number, so it always increases.
+A `vX.Y.Z` release (with the universal `osound-vX.Y.Z.apk`, the per-ABI `osound-vX.Y.Z-arm64-v8a.apk`, `-armeabi-v7a.apk`, `-x86_64.apk`, and the CHANGELOG notes) is only published from `main`, when the release signing key is set, and if that version has no release yet: without a version bump, the APK is still available as a build artifact, but no new release is created. The Android build number (`versionCode`) is the GitHub Actions run number, so it always increases; it is the same for every APK of a build (`-P force-version-code-ignoring-abi=true`), so any of them can update any other.
 
 ## Architecture
 
@@ -92,7 +127,8 @@ lib/
 │   │   └── stream_server/
 │   │       ├── stream_server_client.dart  Invidious / Piped API client (audio streams)
 │   │       └── instance_directory.dart    Public instance lists, fetched dynamically
-│   ├── settings/app_settings.dart    User settings (audio source mode, server)
+│   ├── settings/app_settings.dart    User settings (audio source mode, server, update channel)
+│   ├── update/                       Built-in updater: release check, APK choice, download
 │   ├── repositories/library_repository.dart  Favorites, recents, playlists (Hive CE)
 │   └── cache/
 │       ├── audio_cache.dart          On-disk cache of played tracks (512 MB LRU)
@@ -107,7 +143,8 @@ lib/
     ├── search/search_screen.dart     Search (debounce)
     ├── library/library_screen.dart   Favorites, playlists
     ├── player/                       Now Playing, mini-player, controls, queue, diagnostics
-    ├── settings/settings_screen.dart Audio source settings
+    ├── settings/settings_screen.dart Audio source and update settings
+    ├── update/update_dialog.dart     Update popup: patch notes, download, install
     └── widgets/                      Artwork (cache), track row, async states
 ```
 
@@ -153,14 +190,14 @@ lib/
 - `AD_ID` permission explicitly removed from the manifest.
 - Favorites, history and playlists stay on the device (Hive), `allowBackup=false`.
 - The playback diagnostics log stays on the phone (in memory and in a small file in the app's private storage, so it survives a crash) and is never sent.
-- The only network requests: the music source and artwork, the public instance lists (api.invidious.io, TeamPiped documentation on GitHub) and the Invidious/Piped server used for audio (configurable in Settings, can be turned off).
+- The only network requests: the music source and artwork, the public instance lists (api.invidious.io, TeamPiped documentation on GitHub), the Invidious/Piped server used for audio (configurable in Settings, can be turned off), and once per launch the GitHub releases API of the official repository for updates (off in "Manuel" mode).
 
 ---
 
 ## What has been verified
 
 - `flutter analyze`: no issues.
-- `flutter test`: 23 tests pass (InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download and its disk cache against a local HTTP server, Invidious/Piped parsers, and request sharing).
+- `flutter test`: 37 tests pass (InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download and its disk cache against a local HTTP server, Invidious/Piped parsers, request sharing, and the updater's version channels and APK choice).
 - The release APK builds on GitHub Actions.
 
 Not verified yet: real InnerTube calls and playback on a device, iOS build. Top priority: test on a real phone and share the 🐞 diagnostics log if playback fails.

@@ -41,7 +41,21 @@ class MainActivity : AudioServiceActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        // Built-in updater (see Updater.kt).
+        val updaterChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, Updater.CHANNEL)
+        updater = Updater(this, updaterChannel).also { u ->
+            updaterChannel.setMethodCallHandler { call, result -> u.handle(call, result) }
+        }
     }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        updater?.dispose()
+        updater = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    private var updater: Updater? = null
 
     /** Report of the last abnormal exit not shown yet, or null. */
     private fun lastExitReport(): String? {

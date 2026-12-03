@@ -4,6 +4,17 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Release signing key (official builds only). GitHub Actions decodes the
+// keystore from the repository secrets and passes its path and passwords
+// through these environment variables. The same key must sign every release:
+// Android only installs an update signed with the key of the installed app,
+// and the built-in updater checks it too. Without these variables (local
+// builds, forks), release builds are signed with the debug key.
+val releaseKeystore = System.getenv("OSOUND_KEYSTORE_PATH")
+    ?.takeIf { it.isNotBlank() }
+    ?.let { file(it) }
+    ?.takeIf { it.exists() }
+
 android {
     namespace = "org.osound.osound"
     compileSdk = flutter.compileSdkVersion
@@ -29,17 +40,32 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("OSOUND_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("OSOUND_KEY_ALIAS")
+                keyPassword = System.getenv("OSOUND_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             // No release key in the repository (open source project).
-            //  - By default: signed with the DEBUG key => the APK produced by
+            //  - Official builds: the release key from the environment (above).
+            //  - Otherwise: signed with the DEBUG key => the APK produced by
             //    `flutter build apk --release` installs directly.
             //  - Truly UNSIGNED APK (to sign yourself with apksigner,
             //    or for F-Droid):
             //      cd android && ./gradlew assembleRelease -Punsigned=true
             //    -> build/app/outputs/apk/release/app-release-unsigned.apk
-            signingConfig = if (project.hasProperty("unsigned")) null
-                            else signingConfigs.getByName("debug")
+            signingConfig = when {
+                project.hasProperty("unsigned") -> null
+                releaseKeystore != null -> signingConfigs.getByName("release")
+                else -> signingConfigs.getByName("debug")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

@@ -13,6 +13,7 @@ import '../data/cache/audio_cache.dart';
 import '../data/repositories/library_repository.dart';
 import '../data/settings/app_settings.dart';
 import '../data/sources/music_source.dart';
+import '../data/update/update_service.dart';
 
 /// The active music source. To switch provider (Jamendo, Subsonic, local
 /// files…), just pass another [MusicSource] implementation in
@@ -35,4 +36,9 @@ final audioCacheProvider = Provider<AudioCache>(
 
 final appSettingsProvider = Provider<AppSettings>(
   (ref) => throw UnimplementedError('appSettingsProvider must be overridden'),
+);
+
+/// Built-in updater (Android). Created on first use.
+final updateServiceProvider = Provider<UpdateService>(
+  (ref) => UpdateService(ref.read(appSettingsProvider)),
 );
