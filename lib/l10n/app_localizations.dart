@@ -1558,7 +1558,7 @@ abstract class AppLocalizations {
   /// No description provided for @dataAudioCacheText.
   ///
   /// In en, this message translates to:
-  /// **'{used} of {limit}. Played songs, to replay them without network. Cache folder: the system may empty it if space runs low.'**
+  /// **'{used} of {limit}. Played songs, to replay them without network. Cache folder: the system may empty it if space runs low. The loudness of each played song is kept too (a few bytes, for volume normalization).'**
   String dataAudioCacheText(String used, String limit);
 
   /// No description provided for @audioCacheEmptied.
@@ -1842,6 +1842,534 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All data has been cleared'**
   String get everythingCleared;
+
+  /// No description provided for @sectionSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get sectionSound;
+
+  /// No description provided for @sectionBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery'**
+  String get sectionBattery;
+
+  /// No description provided for @audioQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio quality'**
+  String get audioQuality;
+
+  /// No description provided for @qualityAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get qualityAuto;
+
+  /// No description provided for @qualityMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Max'**
+  String get qualityMax;
+
+  /// No description provided for @qualityHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get qualityHigh;
+
+  /// No description provided for @qualityMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get qualityMedium;
+
+  /// No description provided for @qualityLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get qualityLow;
+
+  /// No description provided for @qualityAutoDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows the measured connection speed (Low to High)'**
+  String get qualityAutoDesc;
+
+  /// No description provided for @qualityMaxDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Best stream available (Opus 160 kbit/s on Android)'**
+  String get qualityMaxDesc;
+
+  /// No description provided for @qualityHighDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'AAC 128 kbit/s, decoded by the phone\'s chip'**
+  String get qualityHighDesc;
+
+  /// No description provided for @qualityMediumDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'About 70 kbit/s'**
+  String get qualityMediumDesc;
+
+  /// No description provided for @qualityLowDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'About 50 kbit/s, the smallest download'**
+  String get qualityLowDesc;
+
+  /// No description provided for @qualityNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs already saved on the phone replay in the quality they were saved in.'**
+  String get qualityNote;
+
+  /// No description provided for @volumeNormalization.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume normalization'**
+  String get volumeNormalization;
+
+  /// No description provided for @volumeNormalizationDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Every song at the same loudness, no jump between a quiet and a loud one'**
+  String get volumeNormalizationDesc;
+
+  /// No description provided for @equalizer.
+  ///
+  /// In en, this message translates to:
+  /// **'Equalizer'**
+  String get equalizer;
+
+  /// No description provided for @equalizerOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get equalizerOff;
+
+  /// No description provided for @equalizerOnPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'On · {preset}'**
+  String equalizerOnPreset(String preset);
+
+  /// No description provided for @equalizerUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Android only for now'**
+  String get equalizerUnsupported;
+
+  /// No description provided for @useEqualizer.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the equalizer'**
+  String get useEqualizer;
+
+  /// No description provided for @equalizerPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Presets'**
+  String get equalizerPresets;
+
+  /// No description provided for @equalizerBands.
+  ///
+  /// In en, this message translates to:
+  /// **'Bands'**
+  String get equalizerBands;
+
+  /// No description provided for @equalizerResetFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to flat'**
+  String get equalizerResetFlat;
+
+  /// No description provided for @equalizerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied on the phone by Android\'s audio effects, to Osound only. The bands depend on your phone.'**
+  String get equalizerNote;
+
+  /// No description provided for @equalizerIosNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The equalizer works on Android only for now: on iPhone, the system player Osound uses doesn\'t accept audio effects.'**
+  String get equalizerIosNote;
+
+  /// No description provided for @equalizerRestartNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart Osound to turn on the audio effects (they were off at launch).'**
+  String get equalizerRestartNote;
+
+  /// No description provided for @eqPresetFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat'**
+  String get eqPresetFlat;
+
+  /// No description provided for @eqPresetBassBoost.
+  ///
+  /// In en, this message translates to:
+  /// **'Bass boost'**
+  String get eqPresetBassBoost;
+
+  /// No description provided for @eqPresetTrebleBoost.
+  ///
+  /// In en, this message translates to:
+  /// **'Treble boost'**
+  String get eqPresetTrebleBoost;
+
+  /// No description provided for @eqPresetVocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocals'**
+  String get eqPresetVocal;
+
+  /// No description provided for @eqPresetRock.
+  ///
+  /// In en, this message translates to:
+  /// **'Rock'**
+  String get eqPresetRock;
+
+  /// No description provided for @eqPresetPop.
+  ///
+  /// In en, this message translates to:
+  /// **'Pop'**
+  String get eqPresetPop;
+
+  /// No description provided for @eqPresetElectronic.
+  ///
+  /// In en, this message translates to:
+  /// **'Electronic'**
+  String get eqPresetElectronic;
+
+  /// No description provided for @eqPresetClassical.
+  ///
+  /// In en, this message translates to:
+  /// **'Classical'**
+  String get eqPresetClassical;
+
+  /// No description provided for @eqPresetAcoustic.
+  ///
+  /// In en, this message translates to:
+  /// **'Acoustic'**
+  String get eqPresetAcoustic;
+
+  /// No description provided for @eqPresetCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get eqPresetCustom;
+
+  /// No description provided for @volumeLimiter.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume limiter'**
+  String get volumeLimiter;
+
+  /// No description provided for @limiterOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get limiterOff;
+
+  /// No description provided for @limiterValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Max {db} dBFS'**
+  String limiterValue(String db);
+
+  /// No description provided for @limiterLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum output level'**
+  String get limiterLevel;
+
+  /// No description provided for @limiterNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit'**
+  String get limiterNone;
+
+  /// No description provided for @limiterChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'{db} dBFS'**
+  String limiterChoice(String db);
+
+  /// No description provided for @limiterExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Osound keeps its own digital output at or below this level, the same on every phone, pair of headphones or speaker. 0 dBFS is the loudest a digital signal can be; each −6 dB halves it.'**
+  String get limiterExplain;
+
+  /// No description provided for @limiterHonest.
+  ///
+  /// In en, this message translates to:
+  /// **'What it can\'t do: an app can\'t measure the real loudness in your ears (dB SPL). That depends on your headphones and the system volume, and needs calibrated hardware (like Pixel Buds or the system \"sound dose\" feature of some phones).'**
+  String get limiterHonest;
+
+  /// No description provided for @hearingProtection.
+  ///
+  /// In en, this message translates to:
+  /// **'Hearing protection (system)'**
+  String get hearingProtection;
+
+  /// No description provided for @soundDoseAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'On phones that support it, Android warns you when listening has been too loud for too long (sound dose) and can lower the volume. Osound\'s playback counts toward it like any music app.'**
+  String get soundDoseAndroid;
+
+  /// No description provided for @soundDoseIos.
+  ///
+  /// In en, this message translates to:
+  /// **'On iPhone: Settings → Sounds & Haptics → Headphone Safety, to reduce loud audio and get headphone notifications. Osound\'s playback counts toward it like any music app.'**
+  String get soundDoseIos;
+
+  /// No description provided for @openSoundSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open sound settings'**
+  String get openSoundSettings;
+
+  /// No description provided for @closeBehavior.
+  ///
+  /// In en, this message translates to:
+  /// **'In the background'**
+  String get closeBehavior;
+
+  /// No description provided for @closeIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop after 5 min with nothing playing'**
+  String get closeIdle;
+
+  /// No description provided for @closeIdleDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Default. Music keeps playing in the background'**
+  String get closeIdleDesc;
+
+  /// No description provided for @closeWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop when its window is closed'**
+  String get closeWindow;
+
+  /// No description provided for @closeWindowDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Swiped away from recent apps: everything stops, music too'**
+  String get closeWindowDesc;
+
+  /// No description provided for @closeLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop as soon as it leaves the screen'**
+  String get closeLeave;
+
+  /// No description provided for @closeLeaveDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Home button, other app or screen off: music stops too'**
+  String get closeLeaveDesc;
+
+  /// No description provided for @settingsPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings presets'**
+  String get settingsPresets;
+
+  /// No description provided for @settingsPresetsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery saver, performance, compatibility, your own'**
+  String get settingsPresetsDesc;
+
+  /// No description provided for @readyPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready-made presets'**
+  String get readyPresets;
+
+  /// No description provided for @presetBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery saver'**
+  String get presetBattery;
+
+  /// No description provided for @presetBatteryDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium quality, no equalizer, fewer animations, bigger cache'**
+  String get presetBatteryDesc;
+
+  /// No description provided for @presetPerformance.
+  ///
+  /// In en, this message translates to:
+  /// **'Performance'**
+  String get presetPerformance;
+
+  /// No description provided for @presetPerformanceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Max quality, biggest cache, app kept ready in the background'**
+  String get presetPerformanceDesc;
+
+  /// No description provided for @presetCompatibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Compatibility'**
+  String get presetCompatibility;
+
+  /// No description provided for @presetCompatibilityDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'AAC 128 kbit/s and no audio effects, for phones where playback has trouble'**
+  String get presetCompatibilityDesc;
+
+  /// No description provided for @yourPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Your presets'**
+  String get yourPresets;
+
+  /// No description provided for @customPresetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom #{number}'**
+  String customPresetName(int number);
+
+  /// No description provided for @presetEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get presetEmpty;
+
+  /// No description provided for @presetSaveCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Save current settings here'**
+  String get presetSaveCurrent;
+
+  /// No description provided for @presetApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get presetApply;
+
+  /// No description provided for @presetRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get presetRename;
+
+  /// No description provided for @presetNameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset name'**
+  String get presetNameTitle;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @presetApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” applied'**
+  String presetApplied(String name);
+
+  /// No description provided for @presetSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved in “{name}”'**
+  String presetSaved(String name);
+
+  /// No description provided for @presetDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset deleted'**
+  String get presetDeleted;
+
+  /// No description provided for @presetsExportImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export and import'**
+  String get presetsExportImport;
+
+  /// No description provided for @presetsExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export to a file'**
+  String get presetsExport;
+
+  /// No description provided for @presetsImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a file'**
+  String get presetsImport;
+
+  /// No description provided for @presetsShareNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is stored on a server: a file is how to move your presets to a new phone or share them with the community. Language, audio source, history and privacy settings are never part of a preset.'**
+  String get presetsShareNote;
+
+  /// No description provided for @presetsExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Presets exported'**
+  String get presetsExported;
+
+  /// No description provided for @presetsNothingToExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a preset first'**
+  String get presetsNothingToExport;
+
+  /// No description provided for @presetsImported.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 preset imported} other{{count} presets imported}}'**
+  String presetsImported(int count);
+
+  /// No description provided for @presetsImportInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This file isn\'t an Osound presets file'**
+  String get presetsImportInvalid;
+
+  /// No description provided for @presetsImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import presets?'**
+  String get presetsImportTitle;
+
+  /// No description provided for @presetsImportMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The file\'s presets replace yours in the same slots: {slots}.'**
+  String presetsImportMessage(String slots);
+
+  /// No description provided for @importAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get importAction;
+
+  /// No description provided for @presetsFileError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t use the file'**
+  String get presetsFileError;
 }
 
 class _AppLocalizationsDelegate

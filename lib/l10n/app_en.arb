@@ -536,7 +536,7 @@
   },
   "historyUsedFor": "Used for “Recently played” and recommendations.",
   "historyOff": "Recording off.",
-  "dataAudioCacheText": "{used} of {limit}. Played songs, to replay them without network. Cache folder: the system may empty it if space runs low.",
+  "dataAudioCacheText": "{used} of {limit}. Played songs, to replay them without network. Cache folder: the system may empty it if space runs low. The loudness of each played song is kept too (a few bytes, for volume normalization).",
   "@dataAudioCacheText": {
     "placeholders": {
       "used": {
@@ -642,5 +642,149 @@
   "clearEverything": "Clear everything",
   "clearEverythingTitle": "Clear everything?",
   "clearEverythingMessage": "Library, history, caches, stream addresses, YouTube session and log will be deleted. Your settings are kept.",
-  "everythingCleared": "All data has been cleared"
+  "everythingCleared": "All data has been cleared",
+  "sectionSound": "Sound",
+  "sectionBattery": "Battery",
+  "audioQuality": "Audio quality",
+  "qualityAuto": "Automatic",
+  "qualityMax": "Max",
+  "qualityHigh": "High",
+  "qualityMedium": "Medium",
+  "qualityLow": "Low",
+  "qualityAutoDesc": "Follows the measured connection speed (Low to High)",
+  "qualityMaxDesc": "Best stream available (Opus 160 kbit/s on Android)",
+  "qualityHighDesc": "AAC 128 kbit/s, decoded by the phone's chip",
+  "qualityMediumDesc": "About 70 kbit/s",
+  "qualityLowDesc": "About 50 kbit/s, the smallest download",
+  "qualityNote": "Songs already saved on the phone replay in the quality they were saved in.",
+  "volumeNormalization": "Volume normalization",
+  "volumeNormalizationDesc": "Every song at the same loudness, no jump between a quiet and a loud one",
+  "equalizer": "Equalizer",
+  "equalizerOff": "Off",
+  "equalizerOnPreset": "On · {preset}",
+  "@equalizerOnPreset": {
+    "placeholders": {
+      "preset": {
+        "type": "String"
+      }
+    }
+  },
+  "equalizerUnsupported": "Android only for now",
+  "useEqualizer": "Use the equalizer",
+  "equalizerPresets": "Presets",
+  "equalizerBands": "Bands",
+  "equalizerResetFlat": "Reset to flat",
+  "equalizerNote": "Applied on the phone by Android's audio effects, to Osound only. The bands depend on your phone.",
+  "equalizerIosNote": "The equalizer works on Android only for now: on iPhone, the system player Osound uses doesn't accept audio effects.",
+  "equalizerRestartNote": "Restart Osound to turn on the audio effects (they were off at launch).",
+  "eqPresetFlat": "Flat",
+  "eqPresetBassBoost": "Bass boost",
+  "eqPresetTrebleBoost": "Treble boost",
+  "eqPresetVocal": "Vocals",
+  "eqPresetRock": "Rock",
+  "eqPresetPop": "Pop",
+  "eqPresetElectronic": "Electronic",
+  "eqPresetClassical": "Classical",
+  "eqPresetAcoustic": "Acoustic",
+  "eqPresetCustom": "Custom",
+  "volumeLimiter": "Volume limiter",
+  "limiterOff": "Off",
+  "limiterValue": "Max {db} dBFS",
+  "@limiterValue": {
+    "placeholders": {
+      "db": {
+        "type": "String"
+      }
+    }
+  },
+  "limiterLevel": "Maximum output level",
+  "limiterNone": "No limit",
+  "limiterChoice": "{db} dBFS",
+  "@limiterChoice": {
+    "placeholders": {
+      "db": {
+        "type": "String"
+      }
+    }
+  },
+  "limiterExplain": "Osound keeps its own digital output at or below this level, the same on every phone, pair of headphones or speaker. 0 dBFS is the loudest a digital signal can be; each −6 dB halves it.",
+  "limiterHonest": "What it can't do: an app can't measure the real loudness in your ears (dB SPL). That depends on your headphones and the system volume, and needs calibrated hardware (like Pixel Buds or the system \"sound dose\" feature of some phones).",
+  "hearingProtection": "Hearing protection (system)",
+  "soundDoseAndroid": "On phones that support it, Android warns you when listening has been too loud for too long (sound dose) and can lower the volume. Osound's playback counts toward it like any music app.",
+  "soundDoseIos": "On iPhone: Settings → Sounds & Haptics → Headphone Safety, to reduce loud audio and get headphone notifications. Osound's playback counts toward it like any music app.",
+  "openSoundSettings": "Open sound settings",
+  "closeBehavior": "In the background",
+  "closeIdle": "Stop after 5 min with nothing playing",
+  "closeIdleDesc": "Default. Music keeps playing in the background",
+  "closeWindow": "Stop when its window is closed",
+  "closeWindowDesc": "Swiped away from recent apps: everything stops, music too",
+  "closeLeave": "Stop as soon as it leaves the screen",
+  "closeLeaveDesc": "Home button, other app or screen off: music stops too",
+  "settingsPresets": "Settings presets",
+  "settingsPresetsDesc": "Battery saver, performance, compatibility, your own",
+  "readyPresets": "Ready-made presets",
+  "presetBattery": "Battery saver",
+  "presetBatteryDesc": "Medium quality, no equalizer, fewer animations, bigger cache",
+  "presetPerformance": "Performance",
+  "presetPerformanceDesc": "Max quality, biggest cache, app kept ready in the background",
+  "presetCompatibility": "Compatibility",
+  "presetCompatibilityDesc": "AAC 128 kbit/s and no audio effects, for phones where playback has trouble",
+  "yourPresets": "Your presets",
+  "customPresetName": "Custom #{number}",
+  "@customPresetName": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "presetEmpty": "Empty",
+  "presetSaveCurrent": "Save current settings here",
+  "presetApply": "Apply",
+  "presetRename": "Rename",
+  "presetNameTitle": "Preset name",
+  "save": "Save",
+  "presetApplied": "“{name}” applied",
+  "@presetApplied": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "presetSaved": "Saved in “{name}”",
+  "@presetSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "presetDeleted": "Preset deleted",
+  "presetsExportImport": "Export and import",
+  "presetsExport": "Export to a file",
+  "presetsImport": "Import a file",
+  "presetsShareNote": "Nothing is stored on a server: a file is how to move your presets to a new phone or share them with the community. Language, audio source, history and privacy settings are never part of a preset.",
+  "presetsExported": "Presets exported",
+  "presetsNothingToExport": "Save a preset first",
+  "presetsImported": "{count, plural, one{1 preset imported} other{{count} presets imported}}",
+  "@presetsImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "presetsImportInvalid": "This file isn't an Osound presets file",
+  "presetsImportTitle": "Import presets?",
+  "presetsImportMessage": "The file's presets replace yours in the same slots: {slots}.",
+  "@presetsImportMessage": {
+    "placeholders": {
+      "slots": {
+        "type": "String"
+      }
+    }
+  },
+  "importAction": "Import",
+  "presetsFileError": "Couldn't use the file"
 }

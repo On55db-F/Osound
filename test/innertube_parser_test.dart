@@ -8,6 +8,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:osound/audio/audio_quality.dart';
 import 'package:osound/core/errors.dart';
 import 'package:osound/data/models/track.dart';
 import 'package:osound/data/sources/innertube/innertube_parser.dart';
@@ -134,6 +135,20 @@ void main() {
       expect(result.format?.url, startsWith('https://aac'));
       expect(result.format?.expiresAt, DateTime.fromMillisecondsSinceEpoch(2000000000 * 1000));
       expect(result.visitorData, 'VD');
+    });
+
+    test('Max on Android takes Opus 160; loudness is read for normalization', () {
+      final body = jsonDecode(player([
+        {'mimeType': 'audio/webm; codecs="opus"', 'url': 'https://opus', 'bitrate': 160000},
+        {'mimeType': 'audio/mp4; codecs="mp4a.40.2"', 'url': 'https://aac', 'bitrate': 130000},
+      ])) as Map<String, dynamic>;
+      body['playerConfig'] = {
+        'audioConfig': {'loudnessDb': 5.25},
+      };
+      final result =
+          playerParserFor((quality: AudioQuality.max, allowWebm: true))(jsonEncode(body));
+      expect(result.format?.url, 'https://opus');
+      expect(result.format?.loudnessDb, 5.25);
     });
 
     test('non-OK status -> reason returned', () {

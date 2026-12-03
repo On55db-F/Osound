@@ -8,16 +8,18 @@
 //  - Your data         (your_data_screen.dart): what is stored, where, and
 //                      where it goes
 //  - Security          (security_screen.dart): the security layer
+//  - Equalizer         (equalizer_screen.dart)
+//  - Volume limiter    (limiter_screen.dart)
+//  - Settings presets  (presets_screen.dart): ready-made and custom
+//                      presets, export / import as a file
 // The language is a basic setting (first tile of "General").
 // At the bottom: the app version and "By On55db".
-//
-// No setting here changes the audio quality: it is always the best stream
-// the source offers.
 // =============================================================================
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../audio/audio_quality.dart';
 import '../../core/app_version.dart';
 import '../../core/constants.dart';
 import '../../core/security.dart';
@@ -26,9 +28,14 @@ import '../../data/sources/innertube/innertube_music_source.dart';
 import '../../data/update/update_service.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/core_providers.dart';
+import '../../providers/settings_apply.dart';
 import 'audio_source_screen.dart';
+import 'equalizer_screen.dart';
+import 'limiter_screen.dart';
+import 'presets_screen.dart';
 import 'security_screen.dart';
 import 'settings_widgets.dart';
+import 'sound_labels.dart';
 import 'updates_screen.dart';
 import 'your_data_screen.dart';
 
@@ -129,6 +136,45 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     setState(() {});
   }
 
+  Future<void> _pickAudioQuality() async {
+    final l = context.l10n;
+    final quality = await pickChoice<AudioQuality>(
+      context,
+      title: l.audioQuality,
+      values: AudioQuality.values,
+      current: _settings.audioQuality,
+      label: (q) => audioQualityLabel(q, l),
+      description: (q) => audioQualityDesc(q, l),
+    );
+    if (quality == null || quality == _settings.audioQuality) return;
+    await _settings.setAudioQuality(quality);
+    await applyAudioQuality(ref);
+    if (mounted) showSettingsSnack(context, l.qualityNote);
+    setState(() {});
+  }
+
+  Future<void> _setNormalization(bool value) async {
+    await _settings.setNormalization(value);
+    await applySoundSettings(ref);
+    setState(() {});
+  }
+
+  Future<void> _pickCloseBehavior() async {
+    final l = context.l10n;
+    final behavior = await pickChoice<CloseBehavior>(
+      context,
+      title: l.closeBehavior,
+      values: CloseBehavior.values,
+      current: _settings.closeBehavior,
+      label: (b) => closeBehaviorLabel(b, l),
+      description: (b) => closeBehaviorDesc(b, l),
+    );
+    if (behavior == null) return;
+    await _settings.setCloseBehavior(behavior);
+    applyCloseBehavior(ref);
+    setState(() {});
+  }
+
   Future<void> _setAdvanced(bool value) async {
     await _settings.setAdvancedMode(value);
     setState(() {});
@@ -164,7 +210,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ref.read(audioCacheProvider).maxBytes = _settings.audioCacheLimitMb * 1024 * 1024;
     ref.read(audioHandlerProvider).prefetchNextHead = _settings.prefetchNext;
     await setPrivateScreen(_settings.privateScreen);
-    ref.read(reduceMotionProvider.notifier).reload();
+    await applyPresetSettings(ref);
     final source = ref.read(musicSourceProvider);
     if (source is InnerTubeMusicSource) {
       await source.setRememberSession(_settings.rememberYouTubeSession);
@@ -204,6 +250,49 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               title: Text(l.prefetchNext),
               subtitle: Text(l.prefetchNextDesc),
             ),
+
+          // ---------------------------------------------------------------
+          SettingsSection(l.sectionSound),
+          ListTile(
+            leading: const Icon(Icons.high_quality_outlined),
+            title: Text(l.audioQuality),
+            subtitle: Text(audioQualityLabel(_settings.audioQuality, l)),
+            onTap: _pickAudioQuality,
+          ),
+          SwitchListTile(
+            value: _settings.normalization,
+            onChanged: _setNormalization,
+            secondary: const Icon(Icons.volume_down_alt),
+            title: Text(l.volumeNormalization),
+            subtitle: Text(l.volumeNormalizationDesc),
+          ),
+          ListTile(
+            leading: const Icon(Icons.equalizer),
+            title: Text(l.equalizer),
+            subtitle: Text(!EqualizerScreen.supported
+                ? l.equalizerUnsupported
+                : _settings.equalizerEnabled
+                    ? l.equalizerOnPreset(eqPresetLabel(_settings.equalizerPreset, l))
+                    : l.equalizerOff),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _open(const EqualizerScreen()),
+          ),
+          ListTile(
+            leading: const Icon(Icons.hearing_outlined),
+            title: Text(l.volumeLimiter),
+            subtitle: Text(limiterLabel(_settings.limiterDb, l)),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _open(const LimiterScreen()),
+          ),
+
+          // ---------------------------------------------------------------
+          SettingsSection(l.sectionBattery),
+          ListTile(
+            leading: const Icon(Icons.battery_saver_outlined),
+            title: Text(l.closeBehavior),
+            subtitle: Text(closeBehaviorLabel(_settings.closeBehavior, l)),
+            onTap: _pickCloseBehavior,
+          ),
 
           // ---------------------------------------------------------------
           SettingsSection(l.tabLibrary),
@@ -284,6 +373,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           // ---------------------------------------------------------------
           SettingsSection(l.sectionGeneral),
+          ListTile(
+            leading: const Icon(Icons.tune_outlined),
+            title: Text(l.settingsPresets),
+            subtitle: Text(l.settingsPresetsDesc),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _open(const PresetsScreen()),
+          ),
           ListTile(
             leading: const Icon(Icons.language),
             title: Text(l.language),

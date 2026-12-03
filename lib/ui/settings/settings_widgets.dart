@@ -86,6 +86,7 @@ Future<T?> pickChoice<T>(
   required List<T> values,
   required T current,
   required String Function(T) label,
+  String Function(T)? description,
 }) {
   return showDialog<T>(
     context: context,
@@ -95,6 +96,7 @@ Future<T?> pickChoice<T>(
         for (final value in values)
           ChoiceTile(
             title: label(value),
+            subtitle: description?.call(value),
             selected: value == current,
             onTap: () => Navigator.pop(context, value),
           ),

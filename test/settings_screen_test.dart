@@ -14,6 +14,8 @@ import 'package:osound/data/settings/app_settings.dart';
 import 'package:osound/l10n/l10n.dart';
 import 'package:osound/providers/core_providers.dart';
 import 'package:osound/ui/language/language_screen.dart';
+import 'package:osound/ui/settings/limiter_screen.dart';
+import 'package:osound/ui/settings/presets_screen.dart';
 import 'package:osound/ui/settings/security_screen.dart';
 import 'package:osound/ui/settings/settings_screen.dart';
 import 'package:osound/ui/settings/your_data_screen.dart';
@@ -75,9 +77,30 @@ void main() {
     await tester.runAsync(() => settings.setAdvancedMode(true));
     await tester.pumpWidget(app(const SettingsScreen()));
     expect(find.text('Précharger le titre suivant'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Taille de l\'historique'), 200);
     expect(find.text('Taille de l\'historique'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Réinitialiser les réglages'), 200);
     expect(find.text('Réinitialiser les réglages'), findsOneWidget);
+  });
+
+  testWidgets('sound and battery settings are shown', (tester) async {
+    await tester.pumpWidget(app(const SettingsScreen()));
+    expect(find.text('Qualité audio'), findsOneWidget);
+    expect(find.text('Haute'), findsOneWidget);
+    expect(find.text('Normalisation du volume'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('En arrière-plan'), 200);
+    expect(find.text('S\'arrêter après 5 min sans lecture'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Préréglages des réglages'), 200);
+    expect(find.text('Préréglages des réglages'), findsOneWidget);
+  });
+
+  testWidgets('presets and limiter screens render', (tester) async {
+    await tester.pumpWidget(app(const PresetsScreen()));
+    expect(find.text('Économie de batterie'), findsOneWidget);
+    expect(find.text('Personnalisé n°1'), findsOneWidget);
+    await tester.pumpWidget(app(const LimiterScreen()));
+    expect(find.text('Aucune limite'), findsOneWidget);
+    expect(find.text('−6 dBFS'), findsOneWidget);
   });
 
   testWidgets('your data screen renders', (tester) async {

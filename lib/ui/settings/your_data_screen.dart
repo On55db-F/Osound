@@ -15,6 +15,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../core/diagnostics.dart';
 import '../../data/cache/audio_cache.dart';
+import '../../data/cache/loudness_store.dart';
 import '../../data/settings/app_settings.dart';
 import '../../data/sources/innertube/innertube_client.dart';
 import '../../data/sources/innertube/innertube_music_source.dart';
@@ -100,6 +101,7 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
       _clearAudio(),
       _clearArtwork(),
       ref.read(streamUrlStoreProvider).clear(),
+      LoudnessStore.clearIfOpen(),
       _forgetSession(),
     ]);
     diag.clear();
