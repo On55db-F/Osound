@@ -7,6 +7,8 @@
   the resource shrinker (isShrinkResources = true) cannot see it and strips
   it. audio_service then posts a notification without a valid small icon, and
   Android kills the app as soon as playback starts (v0.1.2 bug).
+  The notification's like and repeat buttons (ic_notif_*) are named the same
+  way, so they are kept too.
 -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/ic_stat_osound" />
+    tools:keep="@drawable/ic_stat_osound,@drawable/ic_notif_*" />

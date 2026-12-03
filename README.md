@@ -30,11 +30,11 @@ Osound is an open-source music app for Android and iOS (iOS is a pre-release for
   Osound finds each song with its search and shows the ones it couldn't find, with a button to copy that list. You can stop at any time and keep what was found.
 - **Your own music files**: **Library → On this phone** plays songs stored on your phone, offline, together with everything else (favorites, playlists, queue, lock screen). Pick them in your phone's file picker: Osound keeps its own copy, so it needs no permission to read your storage. Removing a song from Osound never touches the original file.
 - **Backup and transfer**: save your favorites, playlists, history and settings to one file, and restore it on this phone or a new one (Settings → Library). The file stays with you: no account, no server. What's restored is added to what's already there; nothing is deleted.
-- **Now Playing** screen with large artwork, progress bar, shuffle and repeat. Swipe it down to close it.
-- **Mini-player** that stays at the bottom of every screen, with play/pause and a **repeat** button (off → repeat all → repeat one). Swipe it left or right to change song, tap or swipe it up to open the full player.
+- **Now Playing** screen with large artwork, progress bar, shuffle and repeat, a like button and an **add to playlist** button. Swipe it down to close it.
+- **Mini-player** that stays at the bottom of every screen, with a **like** button (press and hold it to save the song to a playlist), a **repeat** button (off → repeat all → repeat one) and play/pause. Swipe it left or right to change song, tap or swipe it up to open the full player.
 - **Easy navigation**: Home, Search, Library and Settings in the bottom bar. Swipe left or right to move between them; each one keeps its place. Tap the current tab to go back to its first screen, then to the top.
 - **Queue**: see and change what plays next.
-- **Background playback**, with controls on the lock screen, in notifications and on Bluetooth devices (headphones, car).
+- **Background playback**, with controls on the lock screen, in notifications and on Bluetooth devices (headphones, car). On Android, the notification also has a **like** button and a **repeat** button.
 - **Offline replay**: a song you listened to in full is kept on your phone (up to the size you choose) and plays again without the network. The start of the next song is downloaded ahead of time, so it starts instantly.
 - **Sound settings**:
   - **Audio quality**: Automatic (follows your connection speed), Max, High, Medium or Low;
@@ -62,7 +62,22 @@ The app is available in English, French, Spanish and German. The diagnostics rep
 
 ## Screenshots
 
-_Screenshots coming soon._
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/home.png" width="200" alt="Home screen with recently played songs and recommendations"><br><sub><b>Home</b></sub></td>
+    <td align="center"><img src="docs/screenshots/search.png" width="200" alt="Search results"><br><sub><b>Search</b></sub></td>
+    <td align="center"><img src="docs/screenshots/now-playing.png" width="200" alt="Now Playing screen with artwork and controls"><br><sub><b>Now Playing</b></sub></td>
+    <td align="center"><img src="docs/screenshots/playlist.png" width="200" alt="A playlist in the library"><br><sub><b>Playlist</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/settings-1.png" width="200" alt="Settings, first part"><br><sub><b>Settings</b></sub></td>
+    <td align="center"><img src="docs/screenshots/settings-2.png" width="200" alt="Settings, second part"><br><sub><b>Settings</b></sub></td>
+    <td align="center"><img src="docs/screenshots/settings-3.png" width="200" alt="Settings, third part"><br><sub><b>Settings</b></sub></td>
+    <td align="center"><img src="docs/screenshots/settings-4.png" width="200" alt="Settings, fourth part"><br><sub><b>Settings</b></sub></td>
+  </tr>
+</table>
+
+<sub>Screenshots taken on Android with version 1.2.0, in English.</sub>
 
 ---
 

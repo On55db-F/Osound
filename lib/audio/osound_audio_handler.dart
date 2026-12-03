@@ -194,6 +194,12 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     ));
     _subscriptions.add(_player.playingStream.listen((_) => _broadcastState()));
 
+    // The notification's heart follows likes made anywhere (app, other
+    // device restored from a backup…), and switches with the track.
+    _subscriptions.add(_library.watchFavoriteIds().skip(1).listen((_) => _broadcastState()));
+    _subscriptions.add(mediaItem.map((item) => item?.id).distinct().skip(1)
+        .listen((_) => _broadcastState()));
+
     // Each player state change goes to the diagnostics log, so a log shows
     // exactly which step playback stopped at (loading, buffering, ready…).
     _subscriptions.add(_player.processingStateStream
@@ -399,6 +405,54 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
         ? AudioServiceRepeatMode.all
         : repeatMode;
     _broadcastState();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Notification buttons (like, repeat)
+  // ---------------------------------------------------------------------------
+
+  static const _likeAction = 'osound.like';
+  static const _repeatAction = 'osound.repeat';
+
+  @override
+  Future<dynamic> customAction(String name, [Map<String, dynamic>? extras]) async {
+    switch (name) {
+      case _likeAction:
+        final item = mediaItem.value;
+        if (item != null) await _library.toggleFavorite(Track.fromMediaItem(item));
+      case _repeatAction:
+        // Same cycle as the app's button: off -> all -> one -> off.
+        await setRepeatMode(switch (_repeatMode) {
+          AudioServiceRepeatMode.none => AudioServiceRepeatMode.all,
+          AudioServiceRepeatMode.all || AudioServiceRepeatMode.group => AudioServiceRepeatMode.one,
+          AudioServiceRepeatMode.one => AudioServiceRepeatMode.none,
+        });
+      default:
+        return super.customAction(name, extras);
+    }
+  }
+
+  /// Heart in the notification: filled when the current track is liked.
+  /// Icons are drawables in android/app/src/main/res/drawable (kept in
+  /// release builds by res/raw/keep.xml, as they are only named here).
+  MediaControl _likeControl() {
+    final id = mediaItem.value?.id;
+    final liked = id != null && _library.isFavorite(id);
+    return MediaControl.custom(
+      androidIcon: liked ? 'drawable/ic_notif_favorite' : 'drawable/ic_notif_favorite_border',
+      label: liked ? currentL10n.removeFromFavorites : currentL10n.addToFavorites,
+      name: _likeAction,
+    );
+  }
+
+  /// Repeat in the notification: dimmed when off, "1" for repeat one.
+  MediaControl _repeatControl() {
+    final (icon, label) = switch (_repeatMode) {
+      AudioServiceRepeatMode.none => ('drawable/ic_notif_repeat_off', currentL10n.repeatOff),
+      AudioServiceRepeatMode.one => ('drawable/ic_notif_repeat_one', currentL10n.repeatOne),
+      _ => ('drawable/ic_notif_repeat', currentL10n.repeatAll),
+    };
+    return MediaControl.custom(androidIcon: icon, label: label, name: _repeatAction);
   }
 
   /// Builds [_order]: identity, or shuffled with the current track first
@@ -845,10 +899,17 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
         _player.processingState == ProcessingState.idle;
 
     playbackState.add(current.copyWith(
+      // Previous, play/pause, next, then like and repeat. The heart sits
+      // between "next" and repeat, so repeat is not right next to "next"
+      // and a tap meant for one doesn't land on the other. Android 13+
+      // shows the last two as the media controls' extra buttons; the
+      // compact view (and older lock screens) keep the first three.
       controls: [
         MediaControl.skipToPrevious,
         if (playing) MediaControl.pause else MediaControl.play,
         MediaControl.skipToNext,
+        _likeControl(),
+        _repeatControl(),
       ],
       systemActions: const {
         MediaAction.seek,
