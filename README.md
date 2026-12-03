@@ -26,6 +26,7 @@ Osound is an open-source music app for Android (iOS planned). Search for any son
 - **Queue**: see and change what plays next.
 - **Background playback**, with controls on the lock screen, in notifications and on Bluetooth devices (headphones, car).
 - **Settings** to choose where the sound comes from: public Invidious/Piped servers (automatic), your own server, or YouTube directly.
+- **Built-in updates**: when you open Osound, it checks the official releases and offers the new version with its patch notes. One tap downloads the right file for your phone and installs it over the current app, keeping all your data. In Settings you choose which updates you get: all (default), minor, major, or manual (opens this page).
 - **Built-in diagnostics** (🐞 button on the Now Playing screen): if a song won't play, you can copy a short report and share it to help fix the problem. It never leaves your phone unless you share it yourself.
 
 The app is in French.
@@ -53,12 +54,14 @@ Osound works on phones and tablets, on all common Android processors (ARM 32-bit
 Osound is not on the Google Play Store (see [Why not on the Play Store?](#why-not-on-the-play-store)). You install it directly from this page:
 
 1. On your Android phone, open the **[Releases page](https://github.com/On55db-F/Osound/releases/latest)**.
-2. Under **Assets**, tap the file named **`osound-vX.Y.Z.apk`** to download it.
+2. Under **Assets**, tap the file named **`osound-vX.Y.Z.apk`** to download it. (The files ending in `-arm64-v8a`, `-armeabi-v7a` or `-x86_64` are smaller versions for one type of processor; the app uses them for its own updates. If unsure, take the one without a suffix.)
 3. Open the downloaded file (from your notifications or your **Downloads** folder).
 4. If Android asks, allow your browser or file manager to **install unknown apps**, then go back and tap **Install**.
 5. Open **Osound** from your home screen. That's it.
 
-**To update**, download the latest APK from the same page and install it over the old one. Your favorites and playlists are kept.
+**To update**, nothing to do: when a new version is out, Osound offers it when you open the app. Tap **Installer**, confirm, and the new version replaces the old one. Your favorites, playlists, history and settings are kept. The first time, Android asks you to allow Osound to **install unknown apps**.
+
+**Coming from version 0.4.0 or older?** Those versions were each signed with a different key, so Android can't update them in place. Uninstall the old version once, then install the latest one from this page. From then on, updates happen inside the app.
 
 **To uninstall**, remove it like any other app. Everything Osound stored is removed with it.
 
@@ -96,6 +99,7 @@ Because of where the music comes from (see above), Google Play and the App Store
 - No analytics, no advertising, no crash reporting services.
 - Your favorites, history and playlists are stored only on your phone and are not included in cloud backups.
 - The only connections Osound makes are to fetch music and artwork: YouTube Music, and the Invidious/Piped server used for the sound (it sees which songs you play, like YouTube does). You can choose that server, or turn it off, in Settings.
+- When you open the app, Osound asks GitHub for the list of official releases (nothing about you is sent). Set updates to **Manuel** in Settings to turn this off.
 
 ---
 

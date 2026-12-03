@@ -8,6 +8,19 @@ Format: `MAJOR.MINOR.PATCH`
 To bump the version: `./tool/version.sh major|minor|patch`.
 Each version merged into `main` produces a `vX.Y.Z` release with the APK.
 
+## [0.5.0] - 2026-12-03
+
+Built-in updater: Osound updates itself from the official releases, keeping all your data.
+
+- Updates: when the app starts (once, not continuously), Osound checks the official releases of On55db-F/Osound and shows a popup with the new version and its patch notes: **Installer**, **Plus tard** or **Ignorer cette version**.
+- Updates: the APK matching the phone's processor is picked automatically (ARM 64-bit, ARM 32-bit or x86_64, universal APK as a fallback), downloaded with a progress bar, then installed over the current app through Android's normal update flow. Favorites, playlists, history, settings and cache are kept.
+- Updates: before installing, the file is checked: SHA-256 published by GitHub, package name, version, and same signing key as the installed app. Only files from the official repository are accepted.
+- Updates: cleanup: the downloaded APK is deleted as soon as Android has copied it; leftovers (download folder, unfinished installs) are removed at the next launch. A message confirms the new version after an update.
+- Settings: new "Mises à jour" section: **Toutes** (default), **Mineures** (no small fixes), **Majeures** (only 1.0.0, 2.0.0…) or **Manuel** (no automatic check, the button opens the GitHub releases page), plus a "Rechercher une mise à jour" button and the installed version.
+- Releases: each release now has one APK per processor type (`-arm64-v8a`, `-armeabi-v7a`, `-x86_64`) plus the universal APK, all signed with a single official key (GitHub secrets). Releases are no longer published without that key.
+- **One-time step**: versions 0.4.0 and older were each signed with a different temporary key, so Android can't update them in place. Uninstall the old version once and install 0.5.0; later updates happen inside the app.
+- Tests: version channels, release parsing and APK choice.
+
 ## [0.4.0] - 2026-12-02
 
 Second (and last) basic optimization pass. No change to audio quality, features or compatibility (Android 7.0+).

@@ -14,12 +14,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../providers/core_providers.dart';
 import '../../providers/player_providers.dart';
 import '../home/home_screen.dart';
 import '../library/library_screen.dart';
 import '../player/diagnostics_sheet.dart';
 import '../player/mini_player.dart';
 import '../search/search_screen.dart';
+import '../update/update_dialog.dart';
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
@@ -37,6 +39,31 @@ class _AppShellState extends ConsumerState<AppShell> {
   final _navigatorKeys = List.generate(3, (_) => GlobalKey<NavigatorState>());
 
   static const _roots = <Widget>[HomeScreen(), SearchScreen(), LibraryScreen()];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _startupUpdate());
+  }
+
+  /// Once per launch, after the first screen is shown: clean up after a
+  /// previous update, then check the official releases (not in manual mode).
+  /// Never repeated while the app is running.
+  Future<void> _startupUpdate() async {
+    final updater = ref.read(updateServiceProvider);
+    final updatedTo = await updater.onLaunch();
+    if (updatedTo != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Osound a été mis à jour en version $updatedTo')),
+      );
+    }
+    // Let the app settle first: startup stays as fast as before.
+    await Future<void>.delayed(const Duration(seconds: 3));
+    final release = await updater.checkAtStartup();
+    if (release != null && mounted) {
+      await showUpdateDialog(context, release, fromStartup: true);
+    }
+  }
 
   void _select(int i) {
     if (i == _index) {

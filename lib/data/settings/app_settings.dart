@@ -17,6 +17,22 @@ enum StreamServerMode {
   off,
 }
 
+/// Which new releases the built-in updater offers at startup.
+enum UpdateChannel {
+  /// Every newer release, small fixes included (default).
+  all,
+
+  /// Only when the second number changes or more (0.5.0, 1.0.0), not the
+  /// small fixes (0.5.1).
+  minor,
+
+  /// Only when the first number changes (1.0.0, 2.0.0).
+  major,
+
+  /// No automatic check: the Settings button opens the GitHub releases page.
+  manual,
+}
+
 class AppSettings {
   AppSettings._(this._box);
 
@@ -27,6 +43,9 @@ class AppSettings {
   static const _instancesKey = 'publicInstances';
   static const _instancesAtKey = 'publicInstancesAt';
   static const _lastWorkingKey = 'lastWorkingInstance';
+  static const _updateChannelKey = 'updateChannel';
+  static const _skippedVersionKey = 'skippedUpdateVersion';
+  static const _lastRunVersionKey = 'lastRunVersion';
 
   /// Call once at startup (after Hive.initFlutter()).
   static Future<AppSettings> open() async =>
@@ -71,6 +90,28 @@ class AppSettings {
   Future<void> setLastWorkingInstance(String? url) => url == null
       ? _box.delete(_lastWorkingKey)
       : _box.put(_lastWorkingKey, url);
+
+  UpdateChannel get updateChannel => UpdateChannel.values.firstWhere(
+        (c) => c.name == _box.get(_updateChannelKey),
+        orElse: () => UpdateChannel.all,
+      );
+
+  Future<void> setUpdateChannel(UpdateChannel channel) =>
+      _box.put(_updateChannelKey, channel.name);
+
+  /// Release the user chose to ignore ("Ignorer cette version"): not offered
+  /// again at startup. A later release is offered as usual.
+  String? get skippedUpdateVersion => _box.get(_skippedVersionKey) as String?;
+
+  Future<void> setSkippedUpdateVersion(String? version) => version == null
+      ? _box.delete(_skippedVersionKey)
+      : _box.put(_skippedVersionKey, version);
+
+  /// App version of the previous launch, to notice that an update happened.
+  String? get lastRunVersion => _box.get(_lastRunVersionKey) as String?;
+
+  Future<void> setLastRunVersion(String version) =>
+      _box.put(_lastRunVersionKey, version);
 }
 
 /// Normalizes what the user typed into a server address: adds https:// if

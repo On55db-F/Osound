@@ -44,12 +44,23 @@ jobs:
         id: version
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HAS_KEY: ${{ secrets.OSOUND_KEYSTORE_BASE64 != '' }}
         run: |
           VERSION=$(sed -n 's/^version:[[:space:]]*\([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' pubspec.yaml)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          if [ "${GITHUB_REF_NAME}" != "main" ] && [ "${GITHUB_REF_NAME}" != "master" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "Built from ${GITHUB_REF_NAME}: APKs kept as an artifact, releases are only published from main." >> "$GITHUB_STEP_SUMMARY"
+          elif gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "publish=false" >> "$GITHUB_OUTPUT"
             echo "Release v$VERSION already exists: APK built, no new release. Run ./tool/version.sh to bump the version." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$HAS_KEY" != "true" ]; then
+            # Every release must be signed with the same key, otherwise the
+            # built-in updater (and Android) refuse to install it over the
+            # previous one.
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No release signing key (OSOUND_KEYSTORE_BASE64 secret): APK signed with a throwaway debug key, no release published. See CONTRIBUTING.md, 'Release signing key'."
+            echo "No release signing key: no release published. See CONTRIBUTING.md, 'Release signing key'." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
@@ -60,19 +71,44 @@ jobs:
             on { print }
           ' CHANGELOG.md > release-notes.md 2>/dev/null || true
 
-      - name: Build the APK
+      - name: Decode the release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.OSOUND_KEYSTORE_BASE64 }}
         run: |
-          flutter build apk --release \
-            --build-name=${{ steps.version.outputs.version }} \
-            --build-number=${{ github.run_number }}
-          mv build/app/outputs/flutter-apk/app-release.apk \
-             build/app/outputs/flutter-apk/osound-v${{ steps.version.outputs.version }}.apk
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/osound-release.jks"
+            echo "OSOUND_KEYSTORE_PATH=$RUNNER_TEMP/osound-release.jks" >> "$GITHUB_ENV"
+          fi
 
-      - name: Keep the APK as an artifact
+      # One APK per architecture (smaller download, picked automatically by
+      # the built-in updater) + a universal APK for manual installs. All have
+      # the same versionCode (no per-ABI offset), so any of them can update
+      # any other.
+      - name: Build the APKs
+        env:
+          OSOUND_KEYSTORE_PASSWORD: ${{ secrets.OSOUND_KEYSTORE_PASSWORD }}
+          OSOUND_KEY_ALIAS: ${{ secrets.OSOUND_KEY_ALIAS }}
+          OSOUND_KEY_PASSWORD: ${{ secrets.OSOUND_KEY_PASSWORD }}
+        run: |
+          V=${{ steps.version.outputs.version }}
+          OUT=build/app/outputs/flutter-apk
+          mkdir -p dist
+          flutter build apk --release --split-per-abi \
+            -P force-version-code-ignoring-abi=true \
+            --build-name=$V --build-number=${{ github.run_number }}
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            mv "$OUT/app-$abi-release.apk" "dist/osound-v$V-$abi.apk"
+          done
+          flutter build apk --release \
+            --build-name=$V --build-number=${{ github.run_number }}
+          mv "$OUT/app-release.apk" "dist/osound-v$V.apk"
+          ls -l dist
+
+      - name: Keep the APKs as an artifact
         uses: actions/upload-artifact@v4
         with:
           name: osound-v${{ steps.version.outputs.version }}-build${{ github.run_number }}
-          path: build/app/outputs/flutter-apk/osound-v${{ steps.version.outputs.version }}.apk
+          path: dist/*.apk
 
       - name: Publish release vX.Y.Z
         if: steps.version.outputs.publish == 'true'
@@ -81,7 +117,7 @@ jobs:
           tag_name: v${{ steps.version.outputs.version }}
           name: Osound v${{ steps.version.outputs.version }}
           body_path: release-notes.md
-          files: build/app/outputs/flutter-apk/osound-v${{ steps.version.outputs.version }}.apk
+          files: dist/*.apk
 
       - name: Notify Discord on release
         if: success() && steps.version.outputs.publish == 'true'
