@@ -8,6 +8,16 @@ Format: `MAJOR.MINOR.PATCH`
 To bump the version: `./tool/version.sh major|minor|patch`.
 Each version merged into `main` produces a `vX.Y.Z` release with the Android APKs and the iOS `.ipa`.
 
+## [0.9.0] - 2026-12-03
+
+Simpler iOS install: no computer on iOS 27 or newer, and the 7-day signature renewed automatically. No change for Android users.
+
+- iOS install guide (README) rewritten: a table tells which setup fits your iOS version. On iOS 27+, SideInstaller installs SideStore directly on the iPhone, with no computer; on iOS 17.4 to 26.x a computer is needed once (iloader).
+- Automatic renewal: a one-minute Shortcuts automation (every night, SideStore "Refresh All Apps") keeps Osound signed, so the 7-day limit of a free Apple ID never shows up.
+- iOS: Osound reads when its signature expires. **Réglages → Mises à jour** shows the date ("Signature valable jusqu'au…"), and at startup a message warns when it expires within 2 days, with a **Renouveler** button that opens SideStore.
+- README: comparison of every way to install on iPhone (SideStore, TrollStore, AltStore, Sideloadly, AltStore PAL, paid signing services, web app), with why SideStore is the default.
+- Tests: renewal reminder and its delay text.
+
 ## [0.8.0] - 2026-12-03
 
 A smoother, calmer interface and a real launch screen, with the same lightness as before: every animation is short and runs once, nothing loops, so battery and network use don't change.

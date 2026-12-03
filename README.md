@@ -4,7 +4,7 @@
 
 Osound is an open-source music app for Android and iOS (iOS is a pre-release for testing). Search for any song, build your playlists and listen in the background, without an account, without ads and without anyone watching what you listen to.
 
-> **Early version.** Osound is a young project (version 0.7). Search, playback, the library, settings and built-in updates work. The iOS version is a first pre-release: same features as Android, but still being tested. The music comes from YouTube, which regularly changes the way it serves it, so a track may sometimes fail to play. See [Current status](#current-status).
+> **Early version.** Osound is a young project (version 0.9). Search, playback, the library, settings and built-in updates work. The iOS version is a first pre-release: same features as Android, but still being tested. The music comes from YouTube, which regularly changes the way it serves it, so a track may sometimes fail to play. See [Current status](#current-status).
 
 ---
 
@@ -52,7 +52,7 @@ _Screenshots coming soon._
 | | |
 |---|---|
 | **Android** | Android 7.0 (Nougat) or newer |
-| **iOS** | iOS 15 or newer, iPhone and iPad (pre-release, installed for free with SideStore, see below) |
+| **iOS** | iOS 15 or newer, iPhone and iPad (pre-release, installed for free with SideStore; no computer needed on iOS 27+, see below) |
 | **Internet** | Needed to search and play music |
 | **Storage** | About 60 MB to download; keep about 200 MB free |
 | **Account** | None needed |
@@ -79,22 +79,47 @@ Osound is not on the Google Play Store (see [Why not on the Play Store?](#why-no
 
 The iOS version is a **pre-release for testing**: it has the same features as the Android version and comes out at the same time, in the same release, but it hasn't been tested as much yet. Please report anything that doesn't work in an [issue](https://github.com/On55db-F/Osound/issues).
 
-**Honest answer first.** Without the App Store, Apple only lets an app run on an iPhone if it is signed with an Apple ID, and a signature made with a free Apple ID lasts **7 days**. There is no way around that without paying Apple 99 € a year, and Osound won't ask you to. The simplest free solution is **SideStore**: a free, open-source app on your iPhone that installs Osound, renews it every week in the background and installs its updates. A computer is needed **once**, to install SideStore; after that, everything happens on the iPhone.
+**Honest answer first.** Outside the App Store, Apple only lets an app run on an iPhone if it is signed with an Apple ID, and a signature made with a free Apple ID lasts **7 days**. Nobody can remove that limit for free: only Apple's paid developer program (99 € a year) does, and Osound won't ask you to pay. What Osound does instead: **SideStore** (free, open source) installs Osound, and an iPhone **Shortcuts automation** renews it every night, so you never have to think about the 7 days. On **iOS 27 or newer, no computer is needed at all**.
 
-### One-time setup (about 15 minutes, with a computer)
+### Which setup for your iPhone?
 
-1. On the iPhone, install **LocalDevVPN** from the App Store (free). SideStore uses it to talk to the iPhone itself; nothing leaves your phone. Open it, tap **Connect** and allow the VPN.
-2. On a computer (Windows, Mac or Linux), install **[iloader](https://iloader.app)** (on Windows, also install iTunes). Connect the iPhone with a cable, tap **Trust** on the iPhone, sign in with your Apple ID in iloader and choose **SideStore (Stable)**. iloader installs SideStore and its pairing file. You can unplug and forget the computer.
+| Your iPhone | Computer needed? | How |
+|---|---|---|
+| **iOS 27 or newer** | **No** | SideInstaller installs SideStore directly on the iPhone (step 2a) |
+| iOS 17.4 to 26.x | Once, about 10 minutes | iloader installs SideStore from a computer (step 2b) |
+| iOS 15 to 17.3 | Once | iloader (step 2b); on iOS 15 to 17.0, TrollStore also works and never expires |
+
+To see your version: **Settings → General → About → iOS Version**.
+
+### One-time setup
+
+1. **LocalDevVPN** (free, on the App Store): install it, open it, tap **Connect** and allow the VPN. It lets SideStore talk to the iPhone itself; nothing leaves your phone. Leave it connected.
+2. **Install SideStore**, with one of these:
+   - **2a. iOS 27 or newer, no computer:** on the iPhone, open **[sideinstaller.net](https://sideinstaller.net)** (the only official site, together with its GitHub page) and install **SideInstaller**. Open it, choose **SideStore**, sign in with your Apple ID (kept on the phone), and type the pairing code it shows into the prompt that iOS opens in Settings. SideInstaller then installs SideStore.
+   - **2b. iOS 17.4 to 26.x, with a computer once:** on a computer (Windows, Mac or Linux), install **[iloader](https://iloader.app)** (on Windows, also iTunes). Connect the iPhone with a cable, tap **Trust**, sign in with your Apple ID in iloader and choose **SideStore (Stable)**. Then unplug and forget the computer.
 3. On the iPhone: **Settings → General → VPN & Device Management**, tap your Apple ID and **Trust**. Then **Settings → Privacy & Security → Developer Mode**, turn it on, restart and confirm.
-4. Open SideStore, go to **Sources**, tap **+** and paste this address: `https://github.com/On55db-F/Osound/releases/latest/download/osound-sidestore.json`. Osound appears: tap **Install**.
+4. **Install Osound:** open SideStore, go to **Sources**, tap **+** and paste `https://github.com/On55db-F/Osound/releases/latest/download/osound-sidestore.json`. Osound appears: tap **Install**.
+5. **Automatic renewal (do it once, takes 1 minute):** open the **Shortcuts** app → **Automation** → **+** → **Time of Day**, choose **3:00**, **Daily**, and **Run Immediately** (not "after confirmation"). As the action, search for **SideStore** and pick **Refresh All Apps**. Done: every night, SideStore renews Osound (and itself) for 7 more days, as long as LocalDevVPN is connected.
 
-### Then, every day: nothing special
+### Then, every day: nothing to do
 
-- **Renewal**: SideStore renews Osound (and itself) before the 7 days are up, in the background, as long as LocalDevVPN is connected. To check, open SideStore → **My Apps**: the counter next to Osound goes back to **7 days** after a refresh (tap it to refresh by hand). If you ever see "App not available" or "Unable to verify integrity", open LocalDevVPN, then SideStore, and tap the counter.
-- **Updates**: when a new version is out, Osound shows it at startup. Tap **Mettre à jour**: SideStore opens and installs it over the current app, keeping your favorites, playlists, history and settings. SideStore also shows the update in its own list.
-- **Free Apple ID limits**: 3 sideloaded apps at a time (SideStore counts as one) and 10 new app IDs per week.
+- **Renewal is automatic** (step 5). To check it, open SideStore → **My Apps**: the counter next to Osound is back to **7 days** after a refresh. Osound also shows the date in **Réglages → Mises à jour**, and warns you at startup if the signature expires within 2 days (the **Renouveler** button opens SideStore). If you ever see "App not available" or "Unable to verify integrity", connect LocalDevVPN, open SideStore and tap the counter.
+- **Updates**: when a new version is out, Osound shows it at startup. Tap **Mettre à jour**: SideStore installs it over the current app, keeping your favorites, playlists, history and settings.
+- **Free Apple ID limits**: 3 sideloaded apps at a time (SideStore counts as one) and 10 new app IDs per week. If you sideload many apps, **LiveContainer** (installable from SideInstaller or iloader) runs them all in one slot.
 
-_Prefer another tool?_ AltStore or Sideloadly also work: download `osound-vX.Y.Z-ios.ipa` from the [Releases page](https://github.com/On55db-F/Osound/releases/latest) and install it with them. AltStore can use the same source link.
+### Other options, and why they're not the default
+
+| Option | Computer | Renewal | Cost | Verdict |
+|---|---|---|---|---|
+| **SideStore + Shortcuts** (above) | None on iOS 27+, once before | Automatic, every night | Free | ✅ Recommended |
+| **TrollStore** | Usually none | Never expires | Free | ✅ Only on iOS 14.0 to 16.6.1, 16.7 RC and 17.0 (Apple closed the flaw after) |
+| AltStore Classic | Needs the computer on the same Wi-Fi to renew | Semi-automatic | Free | Works, but SideStore does the same without the computer |
+| Sideloadly | Every 7 days | Manual | Free | Works, but you reinstall every week |
+| AltStore PAL (EU, Japan, Brazil) | None | Never expires | 99 €/year for the developer | Not possible for a free project: needs Apple's paid program and Apple's approval (notarization) |
+| Paid signing services (UDID registration) | None | Yearly | About 20 €/year for you | Legal if they use their own developer account, but not free. Avoid the "free certificate" sites: they use stolen enterprise certificates that Apple revokes, and they can see what you install |
+| Web app (Safari "Add to Home Screen") | None | Never expires | Free | Not possible for Osound: Safari blocks direct access to the music servers and cuts playback in the background |
+
+The `.ipa` file is also on the [Releases page](https://github.com/On55db-F/Osound/releases/latest) (`osound-vX.Y.Z-ios.ipa`) for any other tool.
 
 ---
 

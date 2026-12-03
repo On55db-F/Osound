@@ -198,6 +198,23 @@ ReleaseAsset? pickIpa(UpdateRelease release) {
   return null;
 }
 
+/// iOS: remind the user to renew the app's signature when it expires within
+/// this delay (SideStore normally renews it well before).
+const kRenewalReminder = Duration(days: 2);
+
+/// iOS: whether a signature expiring at [expiry] should be renewed now.
+bool needsRenewal(DateTime expiry, DateTime now) =>
+    expiry.difference(now) <= kRenewalReminder;
+
+/// iOS: "dans 5 jours", "dans 20 h", "expirée"… for [expiry] seen at [now].
+String renewalDelayLabel(DateTime expiry, DateTime now) {
+  final left = expiry.difference(now);
+  if (left.isNegative) return 'expirée';
+  if (left.inHours < 24) return 'dans ${left.inHours} h';
+  final days = left.inDays;
+  return days == 1 ? 'dans 1 jour' : 'dans $days jours';
+}
+
 /// Release notes as plain text for the update dialog: Markdown emphasis
 /// and links are simplified, list markers become bullets.
 String plainReleaseNotes(String markdown) {

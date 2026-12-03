@@ -19,6 +19,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion.dart';
+import '../../data/update/update_models.dart';
+import '../../data/update/update_service.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/player_providers.dart';
 import '../home/home_screen.dart';
@@ -77,6 +79,7 @@ class _AppShellState extends ConsumerState<AppShell>
     }
     // Let the app settle first: startup stays as fast as before.
     await Future<void>.delayed(const Duration(seconds: 3));
+    await _remindRenewal(updater);
     final release = await updater.checkAtStartup();
     if (release != null && mounted) {
       // A small message, not a popup: the user decides when to look.
@@ -93,6 +96,27 @@ class _AppShellState extends ConsumerState<AppShell>
         ),
       );
     }
+  }
+
+  /// iOS: the signature made by SideStore lasts 7 days with a free Apple ID.
+  /// SideStore renews it on its own; if that didn't happen (VPN off, phone
+  /// off…), remind the user before iOS refuses to open the app.
+  Future<void> _remindRenewal(UpdateService updater) async {
+    final expiry = await updater.signatureExpiry();
+    if (expiry == null || !mounted) return;
+    final now = DateTime.now();
+    if (!needsRenewal(expiry, now)) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('La signature d\'Osound expire '
+            '${renewalDelayLabel(expiry, now)} : renouvelle-la dans SideStore.'),
+        duration: const Duration(seconds: 10),
+        action: SnackBarAction(
+          label: 'Renouveler',
+          onPressed: () => updater.openSideStore(),
+        ),
+      ),
+    );
   }
 
   void _select(int i) {

@@ -134,6 +134,26 @@ void main() {
     });
   });
 
+  group('iOS signature renewal', () {
+    final now = DateTime(2026, 12, 3, 12);
+
+    test('reminds only in the last 2 days', () {
+      expect(needsRenewal(now.add(const Duration(days: 5)), now), isFalse);
+      expect(needsRenewal(now.add(const Duration(days: 2)), now), isTrue);
+      expect(needsRenewal(now.subtract(const Duration(hours: 1)), now), isTrue);
+    });
+
+    test('delay label', () {
+      expect(renewalDelayLabel(now.add(const Duration(days: 5, hours: 3)), now),
+          'dans 5 jours');
+      expect(renewalDelayLabel(now.add(const Duration(days: 1, hours: 2)), now),
+          'dans 1 jour');
+      expect(renewalDelayLabel(now.add(const Duration(hours: 20)), now), 'dans 20 h');
+      expect(renewalDelayLabel(now.subtract(const Duration(minutes: 1)), now),
+          'expirée');
+    });
+  });
+
   test('release notes become plain text', () {
     expect(plainReleaseNotes('- **Playback**: see [here](https://x)\n`code`'),
         '• Playback: see here\ncode');

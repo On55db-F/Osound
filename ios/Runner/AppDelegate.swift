@@ -14,7 +14,10 @@ import UIKit
 //    openSideStore asks SideStore to install the new .ipa
 //    (sidestore://install?url=…) or to add the Osound source
 //    (sidestore://source?url=…) and answers false when SideStore isn't
-//    installed; openUrl opens a GitHub page (fallback).
+//    installed; openUrl opens a GitHub page (fallback); signatureExpiry
+//    reads when the app's signature (provisioning profile) expires, so the
+//    app can remind the user to renew it in SideStore before iOS blocks it;
+//    openSideStore with action "open" just opens SideStore (renewal).
 //  - No cloud backup: the app's folders (library, settings, caches) are
 //    excluded from iCloud and computer backups, like allowBackup="false" on
 //    Android.
@@ -52,8 +55,24 @@ import UIKit
     FlutterMethodChannel(name: "org.osound/updater", binaryMessenger: messenger)
       .setMethodCallHandler { call, result in
         switch call.method {
+        case "signatureExpiry":
+          // Milliseconds since 1970, or nil when there is no profile
+          // (App Store, TrollStore…: nothing expires).
+          if let date = AppDelegate.profileExpiry() {
+            result(Int64(date.timeIntervalSince1970 * 1000))
+          } else {
+            result(nil)
+          }
         case "openSideStore":
           let args = call.arguments as? [String: Any]
+          if args?["action"] as? String == "open" {
+            guard let url = URL(string: "sidestore://") else {
+              result(false)
+              return
+            }
+            UIApplication.shared.open(url, options: [:]) { opened in result(opened) }
+            return
+          }
           guard let action = args?["action"] as? String,
             action == "install" || action == "source",
             let target = args?["url"] as? String,
@@ -84,6 +103,22 @@ import UIKit
           result(FlutterMethodNotImplemented)
         }
       }
+  }
+
+  /// Expiration date of the provisioning profile embedded by the signing
+  /// tool (SideStore, AltStore…). The profile is a signed (CMS) container
+  /// whose payload is a plain XML property list.
+  static func profileExpiry() -> Date? {
+    guard
+      let path = Bundle.main.path(forResource: "embedded", ofType: "mobileprovision"),
+      let data = FileManager.default.contents(atPath: path),
+      let start = data.range(of: Data("<?xml".utf8)),
+      let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound..<data.endIndex),
+      let plist = try? PropertyListSerialization.propertyList(
+        from: data.subdata(in: start.lowerBound..<end.upperBound), options: [], format: nil)
+        as? [String: Any]
+    else { return nil }
+    return plist["ExpirationDate"] as? Date
   }
 
   /// Only the official repository's pages and files are opened.

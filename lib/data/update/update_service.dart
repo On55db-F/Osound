@@ -272,6 +272,29 @@ class UpdateService {
     }
   }
 
+  /// iOS: when the app's signature expires (7 days after the last renewal
+  /// with a free Apple ID), or null when it doesn't expire or is unknown.
+  Future<DateTime?> signatureExpiry() async {
+    if (!Platform.isIOS) return null;
+    try {
+      final ms = await _channel.invokeMethod<int>('signatureExpiry');
+      return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// iOS: opens SideStore (to renew the signature). False if not installed.
+  Future<bool> openSideStore() async {
+    try {
+      return await _channel.invokeMethod<bool>(
+              'openSideStore', {'action': 'open'}) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> _onNativeCall(MethodCall call) async {
     if (call.method != 'installStatus') return;
     final args = (call.arguments as Map).cast<String, dynamic>();
