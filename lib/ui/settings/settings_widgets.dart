@@ -4,6 +4,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
+
 /// Title of a group of settings.
 class SettingsSection extends StatelessWidget {
   const SettingsSection(this.title, {super.key});
@@ -116,7 +118,7 @@ Future<bool> confirmAction(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('Annuler'),
+          child: Text(context.l10n.cancel),
         ),
         FilledButton(
           style: FilledButton.styleFrom(
@@ -139,15 +141,18 @@ void showSettingsSnack(BuildContext context, String message) {
     ..showSnackBar(SnackBar(content: Text(message)));
 }
 
-/// "12,3 Mo", "850 Ko", "1,2 Go" (French decimal comma).
-String formatBytes(int bytes) {
+/// "12.3 MB" in English, "12,3 Mo" in French… (units and decimal separator
+/// of the language of [l]).
+String formatBytes(int bytes, AppLocalizations l) {
   const kb = 1024, mb = kb * 1024, gb = mb * 1024;
-  String one(double v) => v.toStringAsFixed(v >= 100 ? 0 : 1).replaceAll('.', ',');
-  if (bytes >= gb) return '${one(bytes / gb)} Go';
-  if (bytes >= mb) return '${one(bytes / mb)} Mo';
-  if (bytes >= kb) return '${(bytes / kb).round()} Ko';
-  return '$bytes o';
+  String one(double v) =>
+      v.toStringAsFixed(v >= 100 ? 0 : 1).replaceAll('.', l.decimalSeparator);
+  if (bytes >= gb) return l.sizeGB(one(bytes / gb));
+  if (bytes >= mb) return l.sizeMB(one(bytes / mb));
+  if (bytes >= kb) return l.sizeKB('${(bytes / kb).round()}');
+  return l.sizeBytes('$bytes');
 }
 
-/// "512 Mo", "1 Go", "2 Go".
-String formatMegabytes(int mb) => mb >= 1024 && mb % 1024 == 0 ? '${mb ~/ 1024} Go' : '$mb Mo';
+/// "512 MB", "1 GB", "2 GB" ("512 Mo"… in French).
+String formatMegabytes(int mb, AppLocalizations l) =>
+    mb >= 1024 && mb % 1024 == 0 ? l.sizeGB('${mb ~/ 1024}') : l.sizeMB('$mb');

@@ -59,9 +59,11 @@ class AppSettings {
   static const _rememberSessionKey = 'rememberYouTubeSession';
   static const _privateScreenKey = 'privateScreen';
   static const _reduceMotionKey = 'reduceMotion';
+  static const _languageKey = 'language';
 
   /// Keys reset by [resetPreferences]. The bookkeeping keys (public instance
-  /// list, last run version…) are not user choices and are kept.
+  /// list, last run version…) are not user choices and are kept. The language
+  /// is kept too: resetting it would bring back the first-launch screen.
   static const _preferenceKeys = [
     _modeKey,
     _serverKey,
@@ -221,6 +223,23 @@ class AppSettings {
   bool get reduceMotion => _bool(_reduceMotionKey, false);
 
   Future<void> setReduceMotion(bool value) => _box.put(_reduceMotionKey, value);
+
+  /// App language ('en', 'fr', 'es', 'de'), or null until the user picked
+  /// one on the first-launch screen. Any other stored value reads as null.
+  String? get language {
+    final value = _box.get(_languageKey);
+    return value is String && supportedLanguages.contains(value) ? value : null;
+  }
+
+  Future<void> setLanguage(String code) {
+    if (!supportedLanguages.contains(code)) {
+      throw ArgumentError.value(code, 'code', 'not a supported language');
+    }
+    return _box.put(_languageKey, code);
+  }
+
+  /// Languages Osound is translated into (lib/l10n).
+  static const supportedLanguages = ['en', 'fr', 'es', 'de'];
 
   /// Puts every user choice back to its default.
   Future<void> resetPreferences() => _box.deleteAll(_preferenceKeys);

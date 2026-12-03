@@ -14,17 +14,18 @@ import '../../core/errors.dart';
 import '../../data/settings/app_settings.dart';
 import '../../data/sources/stream_server/instance_directory.dart';
 import '../../data/sources/stream_server/stream_server_client.dart';
+import '../../l10n/l10n.dart';
 import '../../providers/core_providers.dart';
 import 'settings_widgets.dart';
 
 /// Short label of a mode, for the main Settings screen.
-String streamServerModeLabel(AppSettings settings) =>
+String streamServerModeLabel(AppSettings settings, AppLocalizations l) =>
     switch (settings.streamServerMode) {
-      StreamServerMode.auto => 'Automatique (instances publiques)',
+      StreamServerMode.auto => l.sourceAutoLabel,
       StreamServerMode.manual => settings.streamServer == null
-          ? 'Mon serveur (pas encore choisi)'
-          : 'Mon serveur : ${settings.streamServer!.host}',
-      StreamServerMode.off => 'YouTube directement',
+          ? l.sourceManualUnset
+          : l.sourceManualHost(settings.streamServer!.host),
+      StreamServerMode.off => l.sourceOffLabel,
     };
 
 class AudioSourceScreen extends ConsumerStatefulWidget {
@@ -59,12 +60,11 @@ class _AudioSourceScreenState extends ConsumerState<AudioSourceScreen> {
   }
 
   Future<void> _testAndSave() async {
+    final l = context.l10n;
     final url = normalizeServerUrl(_controller.text);
     if (url == null) {
       setState(() {
-        _status = 'Adresse refusée. Elle doit commencer par https:// '
-            '(http:// seulement pour un serveur de ton réseau local), '
-            'sans identifiant ni mot de passe. Exemple : https://invidious.exemple.org';
+        _status = l.serverAddressRefused;
         _statusIsError = true;
       });
       return;
@@ -78,10 +78,10 @@ class _AudioSourceScreenState extends ConsumerState<AudioSourceScreen> {
       final name = await client.identify(url);
       await _settings.setStreamServer(url);
       _controller.text = url.toString();
-      _status = 'Serveur enregistré : $name';
+      _status = l.serverSaved(name);
       _statusIsError = false;
     } on SourceException catch (e) {
-      _status = 'Serveur non reconnu : ${e.message}';
+      _status = l.serverNotRecognized(e.message);
       _statusIsError = true;
     } finally {
       client.close();
@@ -94,12 +94,11 @@ class _AudioSourceScreenState extends ConsumerState<AudioSourceScreen> {
       _busy = true;
       _status = null;
     });
+    final l = context.l10n;
     final directory = InstanceDirectory(_settings);
     try {
       final list = await directory.instances(forceRefresh: true);
-      _status = list.isEmpty
-          ? 'Impossible de récupérer la liste pour le moment'
-          : '${list.length} instances disponibles';
+      _status = list.isEmpty ? l.instancesFetchFailed : l.instancesAvailable(list.length);
       _statusIsError = list.isEmpty;
     } finally {
       directory.close();
@@ -112,33 +111,29 @@ class _AudioSourceScreenState extends ConsumerState<AudioSourceScreen> {
     final theme = Theme.of(context);
     final instances = _settings.publicInstances;
     final last = _settings.lastWorkingInstance;
+    final l = context.l10n;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Source audio')),
+      appBar: AppBar(title: Text(l.audioSource)),
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 8),
         children: [
-          const SettingsNote(
-            'La recherche et les pochettes viennent de YouTube Music. '
-            'Le son peut passer par un serveur Invidious ou Piped, '
-            'des projets libres qui gèrent les protections de YouTube de leur côté. '
-            'La qualité audio est la même dans tous les cas.',
-          ),
+          SettingsNote(l.audioSourceNote),
           ChoiceTile(
-            title: 'Automatique',
-            subtitle: 'Instances publiques Invidious et Piped, choisies dans leurs listes officielles (recommandé)',
+            title: l.sourceAutoTitle,
+            subtitle: l.sourceAutoDesc,
             selected: _mode == StreamServerMode.auto,
             onTap: () => _setMode(StreamServerMode.auto),
           ),
           ChoiceTile(
-            title: 'Mon serveur',
-            subtitle: 'Une instance Invidious ou Piped que tu choisis (par exemple la tienne)',
+            title: l.sourceManualTitle,
+            subtitle: l.sourceManualDesc,
             selected: _mode == StreamServerMode.manual,
             onTap: () => _setMode(StreamServerMode.manual),
           ),
           ChoiceTile(
-            title: 'Désactivé',
-            subtitle: 'YouTube directement, sans serveur intermédiaire',
+            title: l.sourceOffTitle,
+            subtitle: l.sourceOffDesc,
             selected: _mode == StreamServerMode.off,
             onTap: () => _setMode(StreamServerMode.off),
           ),
@@ -146,18 +141,18 @@ class _AudioSourceScreenState extends ConsumerState<AudioSourceScreen> {
           if (_mode == StreamServerMode.auto) ...[
             ListTile(
               title: Text(instances.urls.isEmpty
-                  ? 'Liste pas encore récupérée'
-                  : '${instances.urls.length} instances connues'),
+                  ? l.instancesNotFetched
+                  : l.instancesKnown(instances.urls.length)),
               subtitle: Text(last == null
-                  ? 'La liste est mise à jour automatiquement chaque jour'
-                  : 'Dernière instance utilisée : ${Uri.parse(last).host}'),
+                  ? l.instancesAutoUpdated
+                  : l.lastInstance(Uri.parse(last).host)),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: OutlinedButton.icon(
                 onPressed: _busy ? null : _refreshInstances,
                 icon: const Icon(Icons.refresh),
-                label: const Text('Actualiser la liste'),
+                label: Text(l.refreshList),
               ),
             ),
           ],
@@ -173,10 +168,10 @@ class _AudioSourceScreenState extends ConsumerState<AudioSourceScreen> {
                     autocorrect: false,
                     enableSuggestions: false,
                     maxLength: 512,
-                    decoration: const InputDecoration(
-                      labelText: 'Adresse du serveur',
-                      hintText: 'https://invidious.exemple.org',
-                      helperText: 'Pour Piped, mets l\'adresse de son API (souvent pipedapi.…)',
+                    decoration: InputDecoration(
+                      labelText: l.serverAddress,
+                      hintText: l.serverAddressHint,
+                      helperText: l.serverAddressHelper,
                       counterText: '',
                     ),
                     onSubmitted: (_) => _testAndSave(),
@@ -184,7 +179,7 @@ class _AudioSourceScreenState extends ConsumerState<AudioSourceScreen> {
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: _busy ? null : _testAndSave,
-                    child: const Text('Tester et enregistrer'),
+                    child: Text(l.testAndSave),
                   ),
                 ],
               ),
@@ -203,11 +198,7 @@ class _AudioSourceScreenState extends ConsumerState<AudioSourceScreen> {
                     color: _statusIsError ? theme.colorScheme.error : Colors.white70),
               ),
             ),
-          const SettingsNote(
-            'Vie privée : le serveur choisi voit quels titres tu écoutes et ton '
-            'adresse IP, comme YouTube. Osound ne lui envoie rien d\'autre.',
-            small: true,
-          ),
+          SettingsNote(l.audioSourcePrivacy, small: true),
         ],
       ),
     );

@@ -8,6 +8,19 @@ Format: `MAJOR.MINOR.PATCH`
 To bump the version: `./tool/version.sh major|minor|patch`.
 Each version merged into `main` produces a `vX.Y.Z` release with the Android APKs and the iOS `.ipa`.
 
+## [0.10.0] - 2026-12-03
+
+Osound now speaks English, French, Spanish and German.
+
+- **Language screen on first launch**: before the app opens, Osound asks which language to use, with the phone's language already selected (English if the phone uses another language). The screen's own texts switch as soon as you tap a language, so you see the result before tapping **Continue**.
+- **Settings → General → Language**: change the language at any time; the whole app switches right away, no restart.
+- Every text of the app is translated: tabs, home, search, library, player, queue, menus, messages, the update popup, the iOS signature reminder, all Settings screens, "Your data" and "Security" notes, and error messages. The launch screen's error text follows the phone's language, and so does the Android notification channel name.
+- Sizes and dates follow the language ("12.3 MB" in English, "12,3 Mo" in French; the SideStore signature date in the local format).
+- Updater: the Android check of a downloaded update now returns a short code, turned into a message in your language.
+- Unchanged: the 🐞 diagnostics log stays in French (it is meant for bug reports). On the Now Playing screen, other languages show "Loading…" or "Playback failed" instead of its last line.
+- Light: the translations are compiled into the app (no download, no file read at startup); "Reset settings" keeps the language.
+- Tests: language setting validation and reset, plural forms, sizes per language, first-launch language screen, language picker in Settings, Settings in English, update refusal codes.
+
 ## [0.9.0] - 2026-12-03
 
 Simpler iOS install: no computer on iOS 27 or newer, and the 7-day signature renewed automatically. No change for Android users.

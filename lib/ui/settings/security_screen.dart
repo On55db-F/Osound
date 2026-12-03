@@ -1,5 +1,5 @@
 // =============================================================================
-// Settings > Sécurité: the switches of the security layer, and the list of
+// Settings > Security: the switches of the security layer, and the list of
 // protections that are always on.
 // =============================================================================
 
@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/security.dart';
 import '../../data/settings/app_settings.dart';
 import '../../data/sources/innertube/innertube_music_source.dart';
+import '../../l10n/l10n.dart';
 import '../../providers/core_providers.dart';
 import 'settings_widgets.dart';
 
@@ -39,8 +40,9 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: const Text('Sécurité')),
+      appBar: AppBar(title: Text(l.security)),
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 8),
         children: [
@@ -49,70 +51,48 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
               value: _settings.privateScreen,
               onChanged: _setPrivateScreen,
               secondary: const Icon(Icons.visibility_off_outlined),
-              title: const Text('Écran privé'),
+              title: Text(l.privateScreen),
               subtitle: Text(Platform.isIOS
-                  ? 'Masque le contenu d\'Osound dans le sélecteur d\'applis. '
-                      'iOS ne permet pas de bloquer les captures d\'écran. Ne '
-                      'change rien à la lecture.'
-                  : 'Masque Osound dans les applis récentes et bloque les '
-                      'captures d\'écran. Ne change rien à la lecture.'),
+                  ? l.privateScreenDescIos
+                  : l.privateScreenDescAndroid),
             ),
           SwitchListTile(
             value: _settings.rememberYouTubeSession,
             onChanged: _setRememberSession,
             secondary: const Icon(Icons.history_toggle_off),
-            title: const Text('Mémoriser la session YouTube'),
-            subtitle: const Text(
-              'Garde l\'identifiant de visiteur anonyme que YouTube donne à '
-              'chaque appli (7 jours max). Désactivé : il est effacé et un '
-              'nouveau est demandé à chaque démarrage (première recherche un '
-              'peu plus lente).',
-            ),
+            title: Text(l.rememberSession),
+            subtitle: Text(l.rememberSessionDesc),
           ),
-          const SettingsSection('Protections toujours actives'),
-          const _Protection(
+          SettingsSection(l.alwaysOnProtections),
+          _Protection(
             icon: Icons.lock_outline,
-            title: 'Connexions chiffrées',
-            text: 'Tout le trafic Internet passe en HTTPS. Le HTTP non chiffré '
-                'n\'est accepté que pour un serveur de ton réseau local.',
+            title: l.protEncryptedTitle,
+            text: l.protEncrypted,
           ),
           _Protection(
             icon: Icons.verified_outlined,
-            title: 'Mises à jour vérifiées',
-            text: Platform.isIOS
-                ? 'Proposées uniquement depuis le dépôt officiel, et installées '
-                    'par SideStore avec ta confirmation.'
-                : 'Uniquement depuis le dépôt officiel, avec contrôle de '
-                    'l\'empreinte SHA-256 et de la clé de signature. Android '
-                    'demande toujours ta confirmation.',
+            title: l.protUpdatesTitle,
+            text: Platform.isIOS ? l.protUpdatesIos : l.protUpdatesAndroid,
           ),
           _Protection(
             icon: Icons.cloud_off_outlined,
-            title: 'Aucune sauvegarde cloud',
-            text: Platform.isIOS
-                ? 'Les données d\'Osound sont exclues des sauvegardes iCloud et '
-                    'ordinateur.'
-                : 'Les données d\'Osound ne sont ni sauvegardées dans le cloud '
-                    'ni copiées vers un nouveau téléphone par Android.',
+            title: l.protBackupTitle,
+            text: Platform.isIOS ? l.protBackupIos : l.protBackupAndroid,
           ),
-          const _Protection(
+          _Protection(
             icon: Icons.block,
-            title: 'Aucun traceur',
-            text: 'Pas d\'identifiant publicitaire, pas de statistiques, pas '
-                'de compte. Permissions réduites au strict nécessaire.',
+            title: l.protTrackersTitle,
+            text: l.protTrackers,
           ),
-          const _Protection(
+          _Protection(
             icon: Icons.rule,
-            title: 'Réglages contrôlés',
-            text: 'Une valeur inconnue ou abîmée est remplacée par sa valeur '
-                'par défaut. L\'adresse d\'un serveur est vérifiée (pas '
-                'd\'identifiant ni de mot de passe dedans).',
+            title: l.protSettingsTitle,
+            text: l.protSettings,
           ),
-          const _Protection(
+          _Protection(
             icon: Icons.bug_report_outlined,
-            title: 'Journal de diagnostic discret',
-            text: 'Il reste sur le téléphone et ne garde que le nom des '
-                'serveurs, jamais les adresses complètes ni les jetons.',
+            title: l.protLogTitle,
+            text: l.protLog,
           ),
           const SizedBox(height: 24),
         ],

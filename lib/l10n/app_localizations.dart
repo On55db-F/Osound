@@ -1,0 +1,1883 @@
+// ignore_for_file: deprecated_member_use
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_de.dart';
+import 'app_localizations_en.dart';
+import 'app_localizations_es.dart';
+import 'app_localizations_fr.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('de'),
+    Locale('en'),
+    Locale('es'),
+    Locale('fr'),
+  ];
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @clear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clear;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @create.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get create;
+
+  /// No description provided for @continueAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueAction;
+
+  /// No description provided for @actionView.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get actionView;
+
+  /// No description provided for @actionDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get actionDetails;
+
+  /// No description provided for @actionRenew.
+  ///
+  /// In en, this message translates to:
+  /// **'Renew'**
+  String get actionRenew;
+
+  /// No description provided for @error.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get error;
+
+  /// No description provided for @options.
+  ///
+  /// In en, this message translates to:
+  /// **'Options'**
+  String get options;
+
+  /// No description provided for @advanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get advanced;
+
+  /// No description provided for @languageScreenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your language'**
+  String get languageScreenTitle;
+
+  /// No description provided for @languageScreenNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change it later in Settings.'**
+  String get languageScreenNote;
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// No description provided for @startupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Osound couldn\'t start.\nClose the app and open it again.'**
+  String get startupFailed;
+
+  /// No description provided for @notificationChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio playback'**
+  String get notificationChannelName;
+
+  /// No description provided for @notificationChannelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Osound playback controls'**
+  String get notificationChannelDescription;
+
+  /// No description provided for @tabHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get tabHome;
+
+  /// No description provided for @tabSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get tabSearch;
+
+  /// No description provided for @tabLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get tabLibrary;
+
+  /// No description provided for @updatedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Osound was updated to version {version}'**
+  String updatedTo(String version);
+
+  /// No description provided for @updateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Osound {version} is available'**
+  String updateAvailable(String version);
+
+  /// No description provided for @signatureExpiresIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Osound\'s signature expires {delay}: renew it in SideStore.'**
+  String signatureExpiresIn(String delay);
+
+  /// No description provided for @signatureExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Osound\'s signature has expired: renew it in SideStore.'**
+  String get signatureExpired;
+
+  /// No description provided for @delayExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'expired'**
+  String get delayExpired;
+
+  /// No description provided for @delayHours.
+  ///
+  /// In en, this message translates to:
+  /// **'in {hours} h'**
+  String delayHours(String hours);
+
+  /// No description provided for @delayDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, one{in {days} day} other{in {days} days}}'**
+  String delayDays(int days);
+
+  /// No description provided for @greetingNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Good night'**
+  String get greetingNight;
+
+  /// No description provided for @greetingDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello'**
+  String get greetingDay;
+
+  /// No description provided for @greetingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get greetingEvening;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @recommendations.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommendations'**
+  String get recommendations;
+
+  /// No description provided for @recentlyPlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently played'**
+  String get recentlyPlayed;
+
+  /// No description provided for @homeEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for something to get started: what you play will show up here.'**
+  String get homeEmpty;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs, artists…'**
+  String get searchHint;
+
+  /// No description provided for @searchPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for a song or an artist'**
+  String get searchPrompt;
+
+  /// No description provided for @noResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No results'**
+  String get noResults;
+
+  /// No description provided for @newPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'New playlist'**
+  String get newPlaylist;
+
+  /// No description provided for @likedSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Liked songs'**
+  String get likedSongs;
+
+  /// No description provided for @songCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} song} other{{count} songs}}'**
+  String songCount(int count);
+
+  /// No description provided for @playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist'**
+  String get playlist;
+
+  /// No description provided for @deletePlaylistTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the playlist?'**
+  String get deletePlaylistTitle;
+
+  /// No description provided for @deletePlaylistMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” will be deleted from this device.'**
+  String deletePlaylistMessage(String name);
+
+  /// No description provided for @noSongsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs yet'**
+  String get noSongsYet;
+
+  /// No description provided for @playAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Play all'**
+  String get playAll;
+
+  /// No description provided for @shuffle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle'**
+  String get shuffle;
+
+  /// No description provided for @playlistNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist not found'**
+  String get playlistNotFound;
+
+  /// No description provided for @removeFromFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favorites'**
+  String get removeFromFavorites;
+
+  /// No description provided for @addToFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favorites'**
+  String get addToFavorites;
+
+  /// No description provided for @playNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Play next'**
+  String get playNext;
+
+  /// No description provided for @playingNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing next: {title}'**
+  String playingNext(String title);
+
+  /// No description provided for @addToQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to queue'**
+  String get addToQueue;
+
+  /// No description provided for @addedToQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to queue'**
+  String get addedToQueue;
+
+  /// No description provided for @addToPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to a playlist'**
+  String get addToPlaylist;
+
+  /// No description provided for @removeFromThisPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from this playlist'**
+  String get removeFromThisPlaylist;
+
+  /// No description provided for @addedToPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to the playlist'**
+  String get addedToPlaylist;
+
+  /// No description provided for @playlistNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist name'**
+  String get playlistNameHint;
+
+  /// No description provided for @nothingPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing playing'**
+  String get nothingPlaying;
+
+  /// No description provided for @nowPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'NOW PLAYING'**
+  String get nowPlaying;
+
+  /// No description provided for @queue.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue'**
+  String get queue;
+
+  /// No description provided for @queueEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The queue is empty'**
+  String get queueEmpty;
+
+  /// No description provided for @play.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get play;
+
+  /// No description provided for @pause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get pause;
+
+  /// No description provided for @repeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat'**
+  String get repeat;
+
+  /// No description provided for @previous.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get previous;
+
+  /// No description provided for @next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get next;
+
+  /// No description provided for @playbackDiagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback diagnostics'**
+  String get playbackDiagnostics;
+
+  /// No description provided for @copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copy;
+
+  /// No description provided for @diagnosticsCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics copied'**
+  String get diagnosticsCopied;
+
+  /// No description provided for @diagnosticsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays on your phone: nothing is saved or sent. Copy it to report a problem. The log lines are in French, the developer\'s language.'**
+  String get diagnosticsNote;
+
+  /// No description provided for @diagnosticsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet. Play a song.'**
+  String get diagnosticsEmpty;
+
+  /// No description provided for @loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get loading;
+
+  /// No description provided for @playbackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback failed. Tap for details.'**
+  String get playbackFailed;
+
+  /// No description provided for @errorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t connect. Check your network and try again.'**
+  String get errorNetwork;
+
+  /// No description provided for @errorServer.
+  ///
+  /// In en, this message translates to:
+  /// **'The music service isn\'t responding properly. Try again later.'**
+  String get errorServer;
+
+  /// No description provided for @errorServerCode.
+  ///
+  /// In en, this message translates to:
+  /// **'The music service isn\'t responding properly ({code}). Try again later.'**
+  String errorServerCode(String code);
+
+  /// No description provided for @errorParse.
+  ///
+  /// In en, this message translates to:
+  /// **'Unexpected response from the service. An app update may be needed.'**
+  String get errorParse;
+
+  /// No description provided for @errorUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This song can\'t be played ({detail}).'**
+  String errorUnavailable(String detail);
+
+  /// No description provided for @errorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'An unexpected error occurred.'**
+  String get errorUnexpected;
+
+  /// No description provided for @playerError.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}”: {message}'**
+  String playerError(String title, String message);
+
+  /// No description provided for @installCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Installation cancelled.'**
+  String get installCancelled;
+
+  /// No description provided for @installConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Android refused the update: the installed version isn\'t signed with the official key. Install this version manually from GitHub (one last uninstall will be needed).'**
+  String get installConflict;
+
+  /// No description provided for @installStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough storage space.'**
+  String get installStorage;
+
+  /// No description provided for @installFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Installation failed.'**
+  String get installFailed;
+
+  /// No description provided for @downloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed ({detail})'**
+  String downloadFailed(String detail);
+
+  /// No description provided for @unexpectedErrorDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Unexpected error: {detail}'**
+  String unexpectedErrorDetail(String detail);
+
+  /// No description provided for @installedVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed version: {version}'**
+  String installedVersion(String version);
+
+  /// No description provided for @whatsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new'**
+  String get whatsNew;
+
+  /// No description provided for @noReleaseNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes for this version.'**
+  String get noReleaseNotes;
+
+  /// No description provided for @updateKeepsData.
+  ///
+  /// In en, this message translates to:
+  /// **'Your favorites, playlists, history and settings are kept.'**
+  String get updateKeepsData;
+
+  /// No description provided for @updateSideStoreKeepsData.
+  ///
+  /// In en, this message translates to:
+  /// **'SideStore will open and install the new version over the current app. Your favorites, playlists, history and settings are kept.'**
+  String get updateSideStoreKeepsData;
+
+  /// No description provided for @downloadingPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading… {percent} %'**
+  String downloadingPercent(String percent);
+
+  /// No description provided for @verifyingUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the file and its signature…'**
+  String get verifyingUpdate;
+
+  /// No description provided for @installingUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Android will ask you to confirm the update. The app will close during the installation: open it again afterwards.'**
+  String get installingUpdate;
+
+  /// No description provided for @needsInstallPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'To install the update, allow Osound to install apps (“Unknown sources”), then come back here and tap “Install”.'**
+  String get needsInstallPermission;
+
+  /// No description provided for @later.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get later;
+
+  /// No description provided for @skipThisVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip this version'**
+  String get skipThisVersion;
+
+  /// No description provided for @allow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get allow;
+
+  /// No description provided for @install.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get install;
+
+  /// No description provided for @viewOnGitHub.
+  ///
+  /// In en, this message translates to:
+  /// **'View on GitHub'**
+  String get viewOnGitHub;
+
+  /// No description provided for @updateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateAction;
+
+  /// No description provided for @updateErrorVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t read the app\'s version'**
+  String get updateErrorVersion;
+
+  /// No description provided for @updateErrorNoFile.
+  ///
+  /// In en, this message translates to:
+  /// **'No file for this device in this version'**
+  String get updateErrorNoFile;
+
+  /// No description provided for @updateErrorDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download interrupted ({detail})'**
+  String updateErrorDownload(String detail);
+
+  /// No description provided for @updateErrorInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t install ({detail})'**
+  String updateErrorInstall(String detail);
+
+  /// No description provided for @verifyMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded file not found'**
+  String get verifyMissing;
+
+  /// No description provided for @verifyCorrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded file is corrupted (different SHA-256 fingerprint)'**
+  String get verifyCorrupt;
+
+  /// No description provided for @verifyNotAnApp.
+  ///
+  /// In en, this message translates to:
+  /// **'This file isn\'t a valid Android app'**
+  String get verifyNotAnApp;
+
+  /// No description provided for @verifyNotOsound.
+  ///
+  /// In en, this message translates to:
+  /// **'This file isn\'t Osound ({name})'**
+  String verifyNotOsound(String name);
+
+  /// No description provided for @verifyWrongVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Unexpected version in the file ({version})'**
+  String verifyWrongVersion(String version);
+
+  /// No description provided for @verifyUnreadableSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t read the app\'s signature'**
+  String get verifyUnreadableSignature;
+
+  /// No description provided for @verifySignatureMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Signature differs from the installed app: update refused'**
+  String get verifySignatureMismatch;
+
+  /// No description provided for @updatesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates'**
+  String get updatesTitle;
+
+  /// No description provided for @channelAllShort.
+  ///
+  /// In en, this message translates to:
+  /// **'All versions'**
+  String get channelAllShort;
+
+  /// No description provided for @channelMinorShort.
+  ///
+  /// In en, this message translates to:
+  /// **'New features only'**
+  String get channelMinorShort;
+
+  /// No description provided for @channelMajorShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Major versions only'**
+  String get channelMajorShort;
+
+  /// No description provided for @channelManualShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual (no automatic check)'**
+  String get channelManualShort;
+
+  /// No description provided for @channelAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get channelAll;
+
+  /// No description provided for @channelMinor.
+  ///
+  /// In en, this message translates to:
+  /// **'Minor'**
+  String get channelMinor;
+
+  /// No description provided for @channelMajor.
+  ///
+  /// In en, this message translates to:
+  /// **'Major'**
+  String get channelMajor;
+
+  /// No description provided for @channelManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get channelManual;
+
+  /// No description provided for @channelAllDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Every new version, small fixes included (default)'**
+  String get channelAllDesc;
+
+  /// No description provided for @channelMinorDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'New features (0.6.0, 1.0.0…), without the small fixes (0.6.1)'**
+  String get channelMinorDesc;
+
+  /// No description provided for @channelMajorDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Only major versions (1.0.0, 2.0.0…)'**
+  String get channelMajorDesc;
+
+  /// No description provided for @channelManualDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'No automatic check: the button opens the releases page on GitHub'**
+  String get channelManualDesc;
+
+  /// No description provided for @upToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Osound is up to date'**
+  String get upToDate;
+
+  /// No description provided for @checkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t check right now'**
+  String get checkFailed;
+
+  /// No description provided for @skippedForgotten.
+  ///
+  /// In en, this message translates to:
+  /// **'This version will be offered again'**
+  String get skippedForgotten;
+
+  /// No description provided for @updatesNoteIos.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked when the app starts (once, not continuously), only from the official On55db-F/Osound repository. On iPhone, “Update” hands the new version to SideStore, which installs it over the current app and keeps your data.'**
+  String get updatesNoteIos;
+
+  /// No description provided for @updatesNoteAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked when the app starts (once, not continuously), only from the official On55db-F/Osound repository. Before installing, the file is checked: SHA-256 fingerprint, package name, version and the same signing key as the installed app. Your favorites, playlists and settings are kept.'**
+  String get updatesNoteAndroid;
+
+  /// No description provided for @openReleasesOnGitHub.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the releases on GitHub'**
+  String get openReleasesOnGitHub;
+
+  /// No description provided for @checkForUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get checkForUpdate;
+
+  /// No description provided for @signatureValidUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Signature valid until {date} ({delay})'**
+  String signatureValidUntil(String date, String delay);
+
+  /// No description provided for @signatureRenewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'SideStore renews it on its own before it ends (LocalDevVPN connected). Tap to open SideStore and renew it.'**
+  String get signatureRenewHint;
+
+  /// No description provided for @addSideStoreSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the Osound source to SideStore'**
+  String get addSideStoreSource;
+
+  /// No description provided for @addSideStoreSourceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'SideStore will show Osound and its updates, and renews the app\'s signature every 7 days.'**
+  String get addSideStoreSourceDesc;
+
+  /// No description provided for @unskipVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop skipping the skipped version'**
+  String get unskipVersion;
+
+  /// No description provided for @unskipVersionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}: it will be offered again'**
+  String unskipVersionDesc(String version);
+
+  /// No description provided for @audioSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio source'**
+  String get audioSource;
+
+  /// No description provided for @sourceAutoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic (public instances)'**
+  String get sourceAutoLabel;
+
+  /// No description provided for @sourceManualUnset.
+  ///
+  /// In en, this message translates to:
+  /// **'My server (not chosen yet)'**
+  String get sourceManualUnset;
+
+  /// No description provided for @sourceManualHost.
+  ///
+  /// In en, this message translates to:
+  /// **'My server: {host}'**
+  String sourceManualHost(String host);
+
+  /// No description provided for @sourceOffLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'YouTube directly'**
+  String get sourceOffLabel;
+
+  /// No description provided for @serverAddressRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Address refused. It must start with https:// (http:// only for a server on your local network), with no username or password. Example: https://invidious.example.org'**
+  String get serverAddressRefused;
+
+  /// No description provided for @serverSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Server saved: {name}'**
+  String serverSaved(String name);
+
+  /// No description provided for @serverNotRecognized.
+  ///
+  /// In en, this message translates to:
+  /// **'Server not recognized: {detail}'**
+  String serverNotRecognized(String detail);
+
+  /// No description provided for @instancesFetchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t get the list right now'**
+  String get instancesFetchFailed;
+
+  /// No description provided for @instancesAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} instance available} other{{count} instances available}}'**
+  String instancesAvailable(int count);
+
+  /// No description provided for @audioSourceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Search and artwork come from YouTube Music. The sound can go through an Invidious or Piped server, free projects that handle YouTube\'s protections on their side. Audio quality is the same either way.'**
+  String get audioSourceNote;
+
+  /// No description provided for @sourceAutoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get sourceAutoTitle;
+
+  /// No description provided for @sourceAutoDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Public Invidious and Piped instances, picked from their official lists (recommended)'**
+  String get sourceAutoDesc;
+
+  /// No description provided for @sourceManualTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My server'**
+  String get sourceManualTitle;
+
+  /// No description provided for @sourceManualDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'An Invidious or Piped instance you choose (your own, for example)'**
+  String get sourceManualDesc;
+
+  /// No description provided for @sourceOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get sourceOffTitle;
+
+  /// No description provided for @sourceOffDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'YouTube directly, no server in between'**
+  String get sourceOffDesc;
+
+  /// No description provided for @instancesNotFetched.
+  ///
+  /// In en, this message translates to:
+  /// **'List not fetched yet'**
+  String get instancesNotFetched;
+
+  /// No description provided for @instancesKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} known instance} other{{count} known instances}}'**
+  String instancesKnown(int count);
+
+  /// No description provided for @instancesAutoUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'The list is updated automatically every day'**
+  String get instancesAutoUpdated;
+
+  /// No description provided for @lastInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'Last instance used: {host}'**
+  String lastInstance(String host);
+
+  /// No description provided for @refreshList.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh the list'**
+  String get refreshList;
+
+  /// No description provided for @serverAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Server address'**
+  String get serverAddress;
+
+  /// No description provided for @serverAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'https://invidious.example.org'**
+  String get serverAddressHint;
+
+  /// No description provided for @serverAddressHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'For Piped, use its API address (often pipedapi.…)'**
+  String get serverAddressHelper;
+
+  /// No description provided for @testAndSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Test and save'**
+  String get testAndSave;
+
+  /// No description provided for @audioSourcePrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy: the chosen server sees which songs you play and your IP address, like YouTube. Osound sends it nothing else.'**
+  String get audioSourcePrivacy;
+
+  /// No description provided for @decimalSeparator.
+  ///
+  /// In en, this message translates to:
+  /// **'.'**
+  String get decimalSeparator;
+
+  /// No description provided for @sizeBytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} B'**
+  String sizeBytes(String value);
+
+  /// No description provided for @sizeKB.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} KB'**
+  String sizeKB(String value);
+
+  /// No description provided for @sizeMB.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} MB'**
+  String sizeMB(String value);
+
+  /// No description provided for @sizeGB.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} GB'**
+  String sizeGB(String value);
+
+  /// No description provided for @historySize.
+  ///
+  /// In en, this message translates to:
+  /// **'History size'**
+  String get historySize;
+
+  /// No description provided for @clearHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the history?'**
+  String get clearHistoryTitle;
+
+  /// No description provided for @clearHistoryMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The list of recently played songs will be deleted.'**
+  String get clearHistoryMessage;
+
+  /// No description provided for @historyCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'History cleared'**
+  String get historyCleared;
+
+  /// No description provided for @clearAudioCacheTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty the audio cache?'**
+  String get clearAudioCacheTitle;
+
+  /// No description provided for @clearAudioCacheMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs already downloaded will be downloaded again next time you play them (the current song is kept).'**
+  String get clearAudioCacheMessage;
+
+  /// No description provided for @emptyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get emptyAction;
+
+  /// No description provided for @bytesFreed.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} freed'**
+  String bytesFreed(String size);
+
+  /// No description provided for @maxAudioCacheSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum audio cache size'**
+  String get maxAudioCacheSize;
+
+  /// No description provided for @cacheLimitChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} (about {count} songs)'**
+  String cacheLimitChoice(String size, String count);
+
+  /// No description provided for @resetSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset settings?'**
+  String get resetSettingsTitle;
+
+  /// No description provided for @resetSettingsMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'All settings go back to their default value. Your library, history, cache and language are kept.'**
+  String get resetSettingsMessage;
+
+  /// No description provided for @resetAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get resetAction;
+
+  /// No description provided for @settingsWereReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings reset'**
+  String get settingsWereReset;
+
+  /// No description provided for @sectionPlayback.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback'**
+  String get sectionPlayback;
+
+  /// No description provided for @prefetchNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Preload the next song'**
+  String get prefetchNext;
+
+  /// No description provided for @prefetchNextDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The start of the next song is downloaded along with the current one: it starts without waiting, without waking the radio once more.'**
+  String get prefetchNextDesc;
+
+  /// No description provided for @listeningHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening history'**
+  String get listeningHistory;
+
+  /// No description provided for @listeningHistoryDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps played songs for “Recently played” and recommendations. It stays on your phone.'**
+  String get listeningHistoryDesc;
+
+  /// No description provided for @clearHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear history'**
+  String get clearHistory;
+
+  /// No description provided for @sectionStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get sectionStorage;
+
+  /// No description provided for @audioCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio cache'**
+  String get audioCache;
+
+  /// No description provided for @audioCacheUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} used of {limit}. Songs played to the end replay without network.'**
+  String audioCacheUsage(String used, String limit);
+
+  /// No description provided for @maxCacheSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum cache size'**
+  String get maxCacheSize;
+
+  /// No description provided for @maxCacheSizeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'{size}. Bigger = more songs replayed without network (less battery and data).'**
+  String maxCacheSizeDesc(String size);
+
+  /// No description provided for @sectionPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy and security'**
+  String get sectionPrivacy;
+
+  /// No description provided for @yourData.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data'**
+  String get yourData;
+
+  /// No description provided for @yourDataDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'What Osound stores, where, and what leaves (or not)'**
+  String get yourDataDesc;
+
+  /// No description provided for @security.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get security;
+
+  /// No description provided for @securityDescOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Private screen on, protections active'**
+  String get securityDescOn;
+
+  /// No description provided for @securityDescOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Private screen, YouTube session, protections active'**
+  String get securityDescOff;
+
+  /// No description provided for @sectionGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get sectionGeneral;
+
+  /// No description provided for @reduceAnimations.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce animations'**
+  String get reduceAnimations;
+
+  /// No description provided for @reduceAnimationsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Screens change without animation. The phone\'s “Remove animations” setting does the same.'**
+  String get reduceAnimationsDesc;
+
+  /// No description provided for @advancedMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced mode'**
+  String get advancedMode;
+
+  /// No description provided for @advancedModeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows every setting, for full control'**
+  String get advancedModeDesc;
+
+  /// No description provided for @resetSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset settings'**
+  String get resetSettings;
+
+  /// No description provided for @resetSettingsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Default values, without touching your library'**
+  String get resetSettingsDesc;
+
+  /// No description provided for @privateScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Private screen'**
+  String get privateScreen;
+
+  /// No description provided for @privateScreenDescIos.
+  ///
+  /// In en, this message translates to:
+  /// **'Hides Osound\'s content in the app switcher. iOS doesn\'t allow blocking screenshots. Doesn\'t change playback.'**
+  String get privateScreenDescIos;
+
+  /// No description provided for @privateScreenDescAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Hides Osound in recent apps and blocks screenshots. Doesn\'t change playback.'**
+  String get privateScreenDescAndroid;
+
+  /// No description provided for @rememberSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember the YouTube session'**
+  String get rememberSession;
+
+  /// No description provided for @rememberSessionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps the anonymous visitor ID YouTube gives every app (7 days max). Off: it is deleted and a new one is requested at each launch (first search a bit slower).'**
+  String get rememberSessionDesc;
+
+  /// No description provided for @alwaysOnProtections.
+  ///
+  /// In en, this message translates to:
+  /// **'Protections always on'**
+  String get alwaysOnProtections;
+
+  /// No description provided for @protEncryptedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted connections'**
+  String get protEncryptedTitle;
+
+  /// No description provided for @protEncrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'All Internet traffic goes over HTTPS. Unencrypted HTTP is only accepted for a server on your local network.'**
+  String get protEncrypted;
+
+  /// No description provided for @protUpdatesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified updates'**
+  String get protUpdatesTitle;
+
+  /// No description provided for @protUpdatesIos.
+  ///
+  /// In en, this message translates to:
+  /// **'Offered only from the official repository, and installed by SideStore with your confirmation.'**
+  String get protUpdatesIos;
+
+  /// No description provided for @protUpdatesAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Only from the official repository, with a check of the SHA-256 fingerprint and the signing key. Android always asks for your confirmation.'**
+  String get protUpdatesAndroid;
+
+  /// No description provided for @protBackupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No cloud backup'**
+  String get protBackupTitle;
+
+  /// No description provided for @protBackupIos.
+  ///
+  /// In en, this message translates to:
+  /// **'Osound\'s data is excluded from iCloud and computer backups.'**
+  String get protBackupIos;
+
+  /// No description provided for @protBackupAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Android neither backs up Osound\'s data to the cloud nor copies it to a new phone.'**
+  String get protBackupAndroid;
+
+  /// No description provided for @protTrackersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No trackers'**
+  String get protTrackersTitle;
+
+  /// No description provided for @protTrackers.
+  ///
+  /// In en, this message translates to:
+  /// **'No advertising ID, no statistics, no account. Permissions kept to the bare minimum.'**
+  String get protTrackers;
+
+  /// No description provided for @protSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked settings'**
+  String get protSettingsTitle;
+
+  /// No description provided for @protSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'An unknown or damaged value is replaced with its default. A server address is checked (no username or password in it).'**
+  String get protSettings;
+
+  /// No description provided for @protLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discreet diagnostics log'**
+  String get protLogTitle;
+
+  /// No description provided for @protLog.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays on the phone and only keeps server names, never full addresses or tokens.'**
+  String get protLog;
+
+  /// No description provided for @yourDataIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Osound has no account, no ads and no statistics. Nothing is sent to On55db or to anyone other than the servers listed below, and only what music needs.'**
+  String get yourDataIntro;
+
+  /// No description provided for @storedOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'What is stored on your phone'**
+  String get storedOnPhone;
+
+  /// No description provided for @storedOnPhoneNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is in the app\'s private space: other apps can\'t access it, nothing is backed up to the cloud, and it all disappears if you uninstall Osound.'**
+  String get storedOnPhoneNote;
+
+  /// No description provided for @favoriteCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} favorite} other{{count} favorites}}'**
+  String favoriteCount(int count);
+
+  /// No description provided for @playlistCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} playlist} other{{count} playlists}}'**
+  String playlistCount(int count);
+
+  /// No description provided for @dataLibraryText.
+  ///
+  /// In en, this message translates to:
+  /// **'{favorites}, {playlists}. App private storage.'**
+  String dataLibraryText(String favorites, String playlists);
+
+  /// No description provided for @clearLibraryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the library?'**
+  String get clearLibraryTitle;
+
+  /// No description provided for @clearLibraryMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your favorites, playlists and history will be deleted for good.'**
+  String get clearLibraryMessage;
+
+  /// No description provided for @libraryCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Library cleared'**
+  String get libraryCleared;
+
+  /// No description provided for @dataHistoryText.
+  ///
+  /// In en, this message translates to:
+  /// **'{songs} ({max} at most). {detail}'**
+  String dataHistoryText(String songs, String max, String detail);
+
+  /// No description provided for @historyUsedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Used for “Recently played” and recommendations.'**
+  String get historyUsedFor;
+
+  /// No description provided for @historyOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording off.'**
+  String get historyOff;
+
+  /// No description provided for @dataAudioCacheText.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} of {limit}. Played songs, to replay them without network. Cache folder: the system may empty it if space runs low.'**
+  String dataAudioCacheText(String used, String limit);
+
+  /// No description provided for @audioCacheEmptied.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio cache emptied'**
+  String get audioCacheEmptied;
+
+  /// No description provided for @artwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Artwork'**
+  String get artwork;
+
+  /// No description provided for @dataArtworkText.
+  ///
+  /// In en, this message translates to:
+  /// **'{size}. Song images, kept for 60 days. Cache folder.'**
+  String dataArtworkText(String size);
+
+  /// No description provided for @clearArtworkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty the artwork cache?'**
+  String get clearArtworkTitle;
+
+  /// No description provided for @clearArtworkMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Images will be downloaded again when they are shown.'**
+  String get clearArtworkMessage;
+
+  /// No description provided for @artworkCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Artwork cleared'**
+  String get artworkCleared;
+
+  /// No description provided for @streamAddresses.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio stream addresses'**
+  String get streamAddresses;
+
+  /// No description provided for @addressCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} address} other{{count} addresses}}'**
+  String addressCount(int count);
+
+  /// No description provided for @dataStreamsText.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}. To restart a recent song without a new search. They expire on their own after a few hours.'**
+  String dataStreamsText(String count);
+
+  /// No description provided for @clearStreamsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the stream addresses?'**
+  String get clearStreamsTitle;
+
+  /// No description provided for @clearStreamsMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The next songs will be looked up again.'**
+  String get clearStreamsMessage;
+
+  /// No description provided for @streamsCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Addresses cleared'**
+  String get streamsCleared;
+
+  /// No description provided for @youtubeSession.
+  ///
+  /// In en, this message translates to:
+  /// **'YouTube session'**
+  String get youtubeSession;
+
+  /// No description provided for @sessionPresent.
+  ///
+  /// In en, this message translates to:
+  /// **'Present'**
+  String get sessionPresent;
+
+  /// No description provided for @sessionNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get sessionNone;
+
+  /// No description provided for @dataSessionText.
+  ///
+  /// In en, this message translates to:
+  /// **'{state}. Anonymous visitor ID YouTube gives every app, kept 7 days at most. No account.'**
+  String dataSessionText(String state);
+
+  /// No description provided for @forgetSessionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget the YouTube session?'**
+  String get forgetSessionTitle;
+
+  /// No description provided for @forgetSessionMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'A new anonymous session will be requested at the next search.'**
+  String get forgetSessionMessage;
+
+  /// No description provided for @sessionForgotten.
+  ///
+  /// In en, this message translates to:
+  /// **'Session forgotten'**
+  String get sessionForgotten;
+
+  /// No description provided for @diagnosticsLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics log'**
+  String get diagnosticsLog;
+
+  /// No description provided for @lineCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} line} other{{count} lines}}'**
+  String lineCount(int count);
+
+  /// No description provided for @dataLogText.
+  ///
+  /// In en, this message translates to:
+  /// **'{lines}. Song loading steps, to understand a problem (🐞 button). Server names only, no full address. It only leaves the phone if you copy it yourself.'**
+  String dataLogText(String lines);
+
+  /// No description provided for @clearLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the log?'**
+  String get clearLogTitle;
+
+  /// No description provided for @clearLogMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The diagnostics log will be emptied.'**
+  String get clearLogMessage;
+
+  /// No description provided for @logCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Log cleared'**
+  String get logCleared;
+
+  /// No description provided for @dataSettingsText.
+  ///
+  /// In en, this message translates to:
+  /// **'Your choices in Settings, including the language. App private storage. To reset them: advanced mode, “Reset settings” (the language is kept).'**
+  String get dataSettingsText;
+
+  /// No description provided for @downloadedUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded update'**
+  String get downloadedUpdate;
+
+  /// No description provided for @dataUpdateText.
+  ///
+  /// In en, this message translates to:
+  /// **'The file of a new version, while it is installed. Deleted as soon as Android has copied it, and at the next launch at the latest.'**
+  String get dataUpdateText;
+
+  /// No description provided for @leavesPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'What leaves the phone'**
+  String get leavesPhone;
+
+  /// No description provided for @leavesPhoneNote.
+  ///
+  /// In en, this message translates to:
+  /// **'As with any connection, each of these servers sees your IP address. Everything goes over HTTPS.'**
+  String get leavesPhoneNote;
+
+  /// No description provided for @youtubeServers.
+  ///
+  /// In en, this message translates to:
+  /// **'YouTube and YouTube Music'**
+  String get youtubeServers;
+
+  /// No description provided for @dataYoutubeText.
+  ///
+  /// In en, this message translates to:
+  /// **'Your searches, the ID of the songs you play (for info, suggestions and sound) and the anonymous session. When the sound doesn\'t go through an Invidious or Piped server, it comes straight from YouTube (googlevideo.com). Never your library or your history.'**
+  String get dataYoutubeText;
+
+  /// No description provided for @streamServerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invidious or Piped server'**
+  String get streamServerTitle;
+
+  /// No description provided for @dataServerAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic mode: the ID of the song you play, sent to a public instance. The list of instances comes from api.invidious.io and the Piped documentation on GitHub (once a day at most).'**
+  String get dataServerAuto;
+
+  /// No description provided for @dataServerManual.
+  ///
+  /// In en, this message translates to:
+  /// **'My server mode: the ID of the song you play, sent to {host}.'**
+  String dataServerManual(String host);
+
+  /// No description provided for @yourServer.
+  ///
+  /// In en, this message translates to:
+  /// **'your server'**
+  String get yourServer;
+
+  /// No description provided for @dataServerOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: no server in between is contacted.'**
+  String get dataServerOff;
+
+  /// No description provided for @imageServers.
+  ///
+  /// In en, this message translates to:
+  /// **'YouTube image servers'**
+  String get imageServers;
+
+  /// No description provided for @dataImagesText.
+  ///
+  /// In en, this message translates to:
+  /// **'The address of each artwork shown (i.ytimg.com, lh3.googleusercontent.com), only once thanks to the cache.'**
+  String get dataImagesText;
+
+  /// No description provided for @dataGithubManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates in Manual mode: contacted only when you open the releases page.'**
+  String get dataGithubManual;
+
+  /// No description provided for @dataGithubAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'One request for the list of Osound versions at startup, then the download if you install an update. No ID sent.'**
+  String get dataGithubAuto;
+
+  /// No description provided for @neverLeaves.
+  ///
+  /// In en, this message translates to:
+  /// **'What never leaves'**
+  String get neverLeaves;
+
+  /// No description provided for @neverLeavesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your library, history, settings and diagnostics log stay on the phone. No cloud backup, no transfer to a new phone, no usage statistics, no crash report sent.'**
+  String get neverLeavesNote;
+
+  /// No description provided for @clearEverything.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear everything'**
+  String get clearEverything;
+
+  /// No description provided for @clearEverythingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear everything?'**
+  String get clearEverythingTitle;
+
+  /// No description provided for @clearEverythingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Library, history, caches, stream addresses, YouTube session and log will be deleted. Your settings are kept.'**
+  String get clearEverythingMessage;
+
+  /// No description provided for @everythingCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'All data has been cleared'**
+  String get everythingCleared;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['de', 'en', 'es', 'fr'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'de':
+      return AppLocalizationsDe();
+    case 'en':
+      return AppLocalizationsEn();
+    case 'es':
+      return AppLocalizationsEs();
+    case 'fr':
+      return AppLocalizationsFr();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

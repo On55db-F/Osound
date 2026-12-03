@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../data/models/track.dart';
+import '../../l10n/l10n.dart';
 import '../../providers/artwork_color_provider.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/library_providers.dart';
@@ -59,7 +60,7 @@ class NowPlayingScreen extends ConsumerWidget {
 
     if (track == null) {
       // The queue was emptied while the screen was open.
-      return const Scaffold(body: Center(child: Text('Aucune lecture en cours')));
+      return Scaffold(body: Center(child: Text(context.l10n.nothingPlaying)));
     }
 
     return Scaffold(
@@ -144,24 +145,24 @@ class _Header extends ConsumerWidget {
         // Same width as the 2 buttons on the right: title properly centered.
         const SizedBox(width: 48),
         IconButton(
-          tooltip: 'Fermer',
+          tooltip: context.l10n.close,
           icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 32),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        const Expanded(
+        Expanded(
           child: Text(
-            'EN LECTURE',
+            context.l10n.nowPlaying,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, letterSpacing: 1.5, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: 12, letterSpacing: 1.5, fontWeight: FontWeight.w700),
           ),
         ),
         IconButton(
-          tooltip: 'Diagnostic de lecture',
+          tooltip: context.l10n.playbackDiagnostics,
           icon: const Icon(Icons.bug_report_outlined),
           onPressed: () => showDiagnosticsSheet(context),
         ),
         IconButton(
-          tooltip: 'File d\'attente',
+          tooltip: context.l10n.queue,
           icon: const Icon(Icons.queue_music_rounded),
           onPressed: () => showQueueSheet(context),
         ),
@@ -239,7 +240,7 @@ class _TitleRow extends ConsumerWidget {
             ),
           ),
           IconButton(
-            tooltip: isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris',
+            tooltip: isFavorite ? context.l10n.removeFromFavorites : context.l10n.addToFavorites,
             onPressed: () => ref.read(libraryRepositoryProvider).toggleFavorite(track),
             icon: AnimatedSwitcher(
               duration: context.motion(Motion.short),

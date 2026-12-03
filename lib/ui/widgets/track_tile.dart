@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
 import '../../data/models/track.dart';
+import '../../l10n/l10n.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/library_providers.dart';
 import '../../providers/player_providers.dart';
@@ -48,7 +49,7 @@ class TrackTile extends ConsumerWidget {
       ),
       trailing: IconButton(
         icon: const Icon(Icons.more_vert_rounded),
-        tooltip: 'Options',
+        tooltip: context.l10n.options,
         onPressed: () => showTrackMenu(context, ref, track, playlistId: playlistId),
       ),
     );
@@ -86,6 +87,7 @@ Future<void> showTrackMenu(
   final player = ref.read(playerControllerProvider);
   final library = ref.read(libraryRepositoryProvider);
   final messenger = ScaffoldMessenger.of(context);
+  final l = context.l10n;
 
   void toast(String text) => messenger
     ..hideCurrentSnackBar()
@@ -110,7 +112,7 @@ Future<void> showTrackMenu(
             const Divider(height: 1),
             ListTile(
               leading: Icon(isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded),
-              title: Text(isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'),
+              title: Text(isFavorite ? l.removeFromFavorites : l.addToFavorites),
               onTap: () {
                 library.toggleFavorite(track);
                 Navigator.pop(sheetContext);
@@ -118,25 +120,25 @@ Future<void> showTrackMenu(
             ),
             ListTile(
               leading: const Icon(Icons.playlist_play_rounded),
-              title: const Text('Lire ensuite'),
+              title: Text(l.playNext),
               onTap: () {
                 player.playNext(track);
                 Navigator.pop(sheetContext);
-                toast('Lecture ensuite : ${track.title}');
+                toast(l.playingNext(track.title));
               },
             ),
             ListTile(
               leading: const Icon(Icons.queue_music_rounded),
-              title: const Text('Ajouter à la file d\'attente'),
+              title: Text(l.addToQueue),
               onTap: () {
                 player.addToQueue(track);
                 Navigator.pop(sheetContext);
-                toast('Ajouté à la file d\'attente');
+                toast(l.addedToQueue);
               },
             ),
             ListTile(
               leading: const Icon(Icons.playlist_add_rounded),
-              title: const Text('Ajouter à une playlist'),
+              title: Text(l.addToPlaylist),
               onTap: () {
                 Navigator.pop(sheetContext);
                 _pickPlaylist(context, ref, track, toast);
@@ -145,7 +147,7 @@ Future<void> showTrackMenu(
             if (playlistId != null)
               ListTile(
                 leading: const Icon(Icons.remove_circle_outline_rounded),
-                title: const Text('Retirer de cette playlist'),
+                title: Text(l.removeFromThisPlaylist),
                 onTap: () {
                   library.removeFromPlaylist(playlistId, track.id);
                   Navigator.pop(sheetContext);
@@ -166,6 +168,7 @@ Future<void> _pickPlaylist(
 ) async {
   final library = ref.read(libraryRepositoryProvider);
   final playlists = library.playlists;
+  final l = context.l10n;
 
   final chosenId = await showModalBottomSheet<String>(
     context: context,
@@ -178,7 +181,7 @@ Future<void> _pickPlaylist(
         children: [
           ListTile(
             leading: const Icon(Icons.add_rounded),
-            title: const Text('Nouvelle playlist'),
+            title: Text(l.newPlaylist),
             onTap: () async {
               final name = await promptPlaylistName(sheetContext);
               if (name == null) return;
@@ -190,7 +193,7 @@ Future<void> _pickPlaylist(
             ListTile(
               leading: const Icon(Icons.queue_music_rounded),
               title: Text(p.name),
-              subtitle: Text('${p.tracks.length} titres'),
+              subtitle: Text(l.songCount(p.tracks.length)),
               onTap: () => Navigator.pop(sheetContext, p.id),
             ),
         ],
@@ -200,7 +203,7 @@ Future<void> _pickPlaylist(
 
   if (chosenId == null) return;
   await library.addToPlaylist(chosenId, track);
-  toast('Ajouté à la playlist');
+  toast(l.addedToPlaylist);
 }
 
 /// Small dialog to name a playlist.
@@ -227,19 +230,20 @@ class _PlaylistNameDialogState extends State<_PlaylistNameDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return AlertDialog(
-      title: const Text('Nouvelle playlist'),
+      title: Text(l.newPlaylist),
       content: TextField(
         controller: _controller,
         autofocus: true,
-        decoration: const InputDecoration(hintText: 'Nom de la playlist'),
+        decoration: InputDecoration(hintText: l.playlistNameHint),
         onSubmitted: (v) => Navigator.pop(context, v),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
         FilledButton(
           onPressed: () => Navigator.pop(context, _controller.text),
-          child: const Text('Créer'),
+          child: Text(l.create),
         ),
       ],
     );

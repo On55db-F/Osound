@@ -134,8 +134,9 @@ class Updater(private val activity: Activity, private val channel: MethodChannel
     // Verification
 
     /**
-     * Returns null if [apk] can be installed, otherwise a short French reason
-     * shown to the user (and the file is deleted).
+     * Returns null if [apk] can be installed, otherwise a refusal code (and
+     * the file is deleted). The app turns the code into a message in the
+     * user's language (verifyMessage in lib/data/update/update_models.dart).
      */
     private fun verify(apk: File, expectedSha256: String?, expectedVersion: String): String? {
         val reason = verifyReason(apk, expectedSha256, expectedVersion)
@@ -144,27 +145,27 @@ class Updater(private val activity: Activity, private val channel: MethodChannel
     }
 
     private fun verifyReason(apk: File, expectedSha256: String?, expectedVersion: String): String? {
-        if (!apk.isFile) return "Fichier téléchargé introuvable"
+        if (!apk.isFile) return "missing"
 
         if (expectedSha256 != null && !sha256(apk).equals(expectedSha256, ignoreCase = true)) {
-            return "Le fichier téléchargé est corrompu (empreinte SHA-256 différente)"
+            return "corrupt"
         }
 
-        val archive = archivePackage(apk) ?: return "Ce fichier n'est pas une application Android valide"
+        val archive = archivePackage(apk) ?: return "not_an_app"
         if (archive.packageName != activity.packageName) {
-            return "Ce fichier n'est pas Osound (${archive.packageName})"
+            return "package:${archive.packageName}"
         }
         if (archive.versionName != expectedVersion) {
-            return "Version inattendue dans le fichier (${archive.versionName})"
+            return "version:${archive.versionName}"
         }
 
         val installed = signerDigests(installedPackage())
         val update = signerDigests(archive)
         if (installed.isEmpty() || update.isEmpty()) {
-            return "Impossible de lire la signature de l'application"
+            return "unreadable_signature"
         }
         if (installed != update) {
-            return "Signature différente de l'application installée : mise à jour refusée"
+            return "signature"
         }
         return null
     }

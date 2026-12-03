@@ -11,7 +11,9 @@ import 'package:osound/data/cache/audio_cache.dart';
 import 'package:osound/data/cache/stream_url_store.dart';
 import 'package:osound/data/repositories/library_repository.dart';
 import 'package:osound/data/settings/app_settings.dart';
+import 'package:osound/l10n/l10n.dart';
 import 'package:osound/providers/core_providers.dart';
+import 'package:osound/ui/language/language_screen.dart';
 import 'package:osound/ui/settings/security_screen.dart';
 import 'package:osound/ui/settings/settings_screen.dart';
 import 'package:osound/ui/settings/your_data_screen.dart';
@@ -46,9 +48,17 @@ void main() {
     await dir.delete(recursive: true);
   });
 
-  Widget app(Widget child) => ProviderScope(
+  Widget app(Widget child, {String language = 'fr'}) => ProviderScope(
         overrides: overrides,
-        child: MaterialApp(home: child),
+        child: MaterialApp(
+          locale: Locale(language),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          home: child,
+        ),
       );
 
   testWidgets('basic mode hides advanced settings; footer shows version', (tester) async {
@@ -75,6 +85,54 @@ void main() {
     expect(find.text('Bibliothèque'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Session YouTube'), 300);
     await tester.scrollUntilVisible(find.text('Tout effacer'), 300);
+  });
+
+  testWidgets('settings in English, with the language tile', (tester) async {
+    await tester.pumpWidget(app(const SettingsScreen(), language: 'en'));
+    expect(find.text('Audio source'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Language'), 200);
+    expect(find.text('Language'), findsOneWidget);
+    expect(find.text('Source audio'), findsNothing);
+  });
+
+  testWidgets('Settings offers the four languages', (tester) async {
+    await tester.pumpWidget(app(const SettingsScreen()));
+    await tester.scrollUntilVisible(find.text('Langue'), 200);
+    await tester.ensureVisible(find.text('Langue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Langue'));
+    await tester.pumpAndSettle();
+    for (final name in kLanguageNames.values) {
+      expect(find.text(name), findsWidgets);
+    }
+  });
+
+  test('choosing a language saves it and switches the texts', () async {
+    final container = ProviderContainer(overrides: overrides);
+    addTearDown(container.dispose);
+    expect(container.read(languageProvider), isNull);
+    await container.read(languageProvider.notifier).set('es');
+    expect(container.read(languageProvider), 'es');
+    expect(settings.language, 'es');
+    expect(currentL10n.localeName, 'es');
+    await container.read(languageProvider.notifier).set('fr');
+  });
+
+  testWidgets('first-launch language screen previews the choice',
+      (tester) async {
+    await tester.pumpWidget(app(const LanguageScreen(), language: 'en'));
+    expect(settings.language, isNull);
+    expect(find.text('Choose your language'), findsOneWidget);
+    for (final name in kLanguageNames.values) {
+      expect(find.text(name), findsOneWidget);
+    }
+    // Tapping a language switches the screen's own texts right away; nothing
+    // is saved before "Continue".
+    await tester.tap(find.text('Deutsch'));
+    await tester.pump();
+    expect(find.text('Wähle deine Sprache'), findsOneWidget);
+    expect(find.text('Weiter'), findsOneWidget);
+    expect(settings.language, isNull);
   });
 
   testWidgets('security screen renders', (tester) async {

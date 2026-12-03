@@ -12,7 +12,7 @@
 // (one short animation, skipped with reduced motion).
 //
 // Less intrusive: a new version found at startup is offered in a small
-// message with a "Voir" button instead of a popup over the app.
+// message with a "View" button instead of a popup over the app.
 // =============================================================================
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/motion.dart';
 import '../../data/update/update_models.dart';
 import '../../data/update/update_service.dart';
+import '../../l10n/l10n.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/player_providers.dart';
 import '../home/home_screen.dart';
@@ -74,7 +75,7 @@ class _AppShellState extends ConsumerState<AppShell>
     final updatedTo = await updater.onLaunch();
     if (updatedTo != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Osound a été mis à jour en version $updatedTo')),
+        SnackBar(content: Text(context.l10n.updatedTo(updatedTo.toString()))),
       );
     }
     // Let the app settle first: startup stays as fast as before.
@@ -85,10 +86,10 @@ class _AppShellState extends ConsumerState<AppShell>
       // A small message, not a popup: the user decides when to look.
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Osound ${release.version} est disponible'),
+          content: Text(context.l10n.updateAvailable(release.version.toString())),
           duration: const Duration(seconds: 8),
           action: SnackBarAction(
-            label: 'Voir',
+            label: context.l10n.actionView,
             onPressed: () {
               if (mounted) showUpdateDialog(context, release, fromStartup: true);
             },
@@ -106,13 +107,15 @@ class _AppShellState extends ConsumerState<AppShell>
     if (expiry == null || !mounted) return;
     final now = DateTime.now();
     if (!needsRenewal(expiry, now)) return;
+    final l = context.l10n;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('La signature d\'Osound expire '
-            '${renewalDelayLabel(expiry, now)} : renouvelle-la dans SideStore.'),
+        content: Text(expiry.isBefore(now)
+            ? l.signatureExpired
+            : l.signatureExpiresIn(renewalDelayLabel(expiry, now, l))),
         duration: const Duration(seconds: 10),
         action: SnackBarAction(
-          label: 'Renouveler',
+          label: l.actionRenew,
           onPressed: () => updater.openSideStore(),
         ),
       ),
@@ -148,12 +151,13 @@ class _AppShellState extends ConsumerState<AppShell>
           content: Text(message),
           duration: const Duration(seconds: 6),
           action: SnackBarAction(
-            label: 'Détails',
+            label: context.l10n.actionDetails,
             onPressed: () => showDiagnosticsSheet(context),
           ),
         ));
     });
 
+    final l = context.l10n;
     // The Android back button pops the tab's Navigator first.
     return NavigatorPopHandler(
       onPopWithResult: (_) => _navigatorKeys[_index].currentState?.maybePop(),
@@ -188,20 +192,20 @@ class _AppShellState extends ConsumerState<AppShell>
             NavigationBar(
               selectedIndex: _index,
               onDestinationSelected: _select,
-              destinations: const [
+              destinations: [
                 NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home_rounded),
-                  label: 'Accueil',
+                  icon: const Icon(Icons.home_outlined),
+                  selectedIcon: const Icon(Icons.home_rounded),
+                  label: l.tabHome,
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.search_rounded),
-                  label: 'Rechercher',
+                  icon: const Icon(Icons.search_rounded),
+                  label: l.tabSearch,
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.library_music_outlined),
-                  selectedIcon: Icon(Icons.library_music_rounded),
-                  label: 'Bibliothèque',
+                  icon: const Icon(Icons.library_music_outlined),
+                  selectedIcon: const Icon(Icons.library_music_rounded),
+                  label: l.tabLibrary,
                 ),
               ],
             ),

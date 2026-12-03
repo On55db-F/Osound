@@ -124,11 +124,11 @@ A `vX.Y.Z` release (with the universal `osound-vX.Y.Z.apk`, the per-ABI `osound-
 ```
 lib/
 ├── main.dart                         Launch screen first, then setup (Hive, audio session, cache, source, AudioService)
-├── app.dart                          MaterialApp + theme + reduced motion
+├── app.dart                          MaterialApp + theme + language + reduced motion
 ├── core/
 │   ├── constants.dart                Switches (audio offload, debounce…)
 │   ├── diagnostics.dart              In-memory playback diagnostics log
-│   ├── errors.dart                   Typed errors + user-facing messages (French)
+│   ├── errors.dart                   Typed errors + user-facing messages (translated)
 │   ├── motion.dart                   Animation durations + reduced motion
 │   └── theme.dart                    Dark theme (OLED)
 ├── data/
@@ -148,19 +148,21 @@ lib/
 │   └── cache/
 │       ├── audio_cache.dart          On-disk cache of played tracks (LRU, 128 MB to 2 GB, 512 MB default)
 │       └── stream_url_store.dart     Resolved stream URLs kept until they expire
+├── l10n/                             Translations: app_<code>.arb + generated AppLocalizations, l10n.dart helpers
 ├── audio/
 │   ├── osound_audio_handler.dart     ★ BaseAudioHandler: queue, shuffle/repeat, OS, errors, retries
 │   └── chunked_audio_source.dart     Chunked audio download fed to the player
 ├── providers/                        Riverpod (player state, library, lifecycle)
 └── ui/
     ├── splash/                       Launch screen (OsoundBoot) and the logo drawn in code
+    ├── language/language_screen.dart First-launch language choice
     ├── shell/app_shell.dart          Tabs + nested Navigators + persistent mini-player
     ├── home/home_screen.dart         Home: recents, recommendations
     ├── search/search_screen.dart     Search (debounce)
     ├── library/library_screen.dart   Favorites, playlists
     ├── player/                       Now Playing, mini-player, controls, queue, diagnostics
     ├── settings/                     Settings: main screen (basic / advanced), audio source,
-    │                                 updates, "Vos données", security
+    │                                 updates, "Your data", security
     ├── update/update_dialog.dart     Update popup: patch notes, download, install
     └── widgets/                      Artwork (cache), track row, async states
 ```
@@ -206,7 +208,7 @@ lib/
 - No analytics, crash reporting or advertising SDK.
 - `AD_ID` permission explicitly removed from the manifest.
 - Favorites, history and playlists stay on the device (Hive). `allowBackup=false`, `fullBackupContent=false` and `data_extraction_rules.xml` (Android 12+): no cloud backup and no device-to-device transfer.
-- The "Vos données" screen (`lib/ui/settings/your_data_screen.dart`) lists every storage and every server the app talks to. **Keep it in sync** when adding a storage location or a network destination.
+- The "Your data" screen (`lib/ui/settings/your_data_screen.dart`) lists every storage and every server the app talks to. **Keep it in sync** (in the four `.arb` files) when adding a storage location or a network destination.
 - The playback diagnostics log stays on the phone (in memory and in a small file in the app's private storage, so it survives a crash) and is never sent.
 - The only network requests: the music source and artwork, the public instance lists (api.invidious.io, TeamPiped documentation on GitHub), the Invidious/Piped server used for audio (configurable in Settings, can be turned off), and once per launch the GitHub releases API of the official repository for updates (off in "Manuel" mode).
 
@@ -221,16 +223,26 @@ lib/
 - Clearing the audio cache keeps the track being played and downloads in progress (`.part` / `.mime`).
 - The version shown at the bottom of Settings is `lib/core/app_version.dart`, kept in sync by `./tool/version.sh` (checked by `test/app_version_test.dart`).
 
+## Languages
+
+- English (template and fallback), French, Spanish and German, with `flutter gen-l10n`: the texts are in `lib/l10n/app_en.arb`, `app_fr.arb`, `app_es.arb`, `app_de.arb`; `l10n.yaml` holds the settings. The generated `lib/l10n/app_localizations*.dart` files are committed; `flutter pub get` / `flutter run` / `flutter build` regenerate them (`generate: true` in `pubspec.yaml`), or run `flutter gen-l10n`.
+- To add or change a text: add the key to `app_en.arb` (with `placeholders` metadata when it takes values) and to the three other files, then use `context.l10n.myKey` in a widget. Plurals use ICU `one{…} other{…}` (not `=1`: French uses the singular for 0).
+- Code outside the widget tree (player errors, updater) uses `currentL10n`, kept in sync with the chosen language by `app.dart` and `languageProvider`.
+- The choice is `AppSettings.language` (null until the first-launch screen, `lib/ui/language/language_screen.dart`). `resetPreferences` keeps it. Until a language is picked, the phone's language is used when supported (`deviceLanguage()`), English otherwise.
+- Material's own texts (dialogs, date formats) come from `GlobalMaterialLocalizations.delegates` of `material_ui`.
+- The 🐞 diagnostics log and technical error details stay in French on purpose: they go into bug reports read by the maintainer.
+- To add a language: a new `app_<code>.arb`, its code in `kLanguageNames` (`lib/l10n/l10n.dart`) and `AppSettings.supportedLanguages`; a test checks the three lists match.
+
 ## Launch screen, logo and animations
 
 - Startup: the native launch screen (Android `res/drawable*/launch_background.xml`, `res/values-v31/styles.xml` for the Android 12+ splash API; iOS `Base.lproj/LaunchScreen.storyboard`) shows the logo at 96 dp/pt in the center of the dark background. `main()` then calls `runApp(OsoundBoot(...))` right away: Flutter's first frame is `SplashScreen` (same logo at the same place, plus "By On55db" and the version), and the setup (`_start` in `main.dart`: Hive, audio session, cache, source, AudioService) runs while it is shown. The app is built under the splash, which fades out; minimum time on screen: `kSplashMinVisible` (350 ms from the first frame).
 - Logo: one geometry, three places: `lib/ui/splash/osound_logo.dart` (drawn in code), `res/drawable/ic_osound_mark.xml` / `ic_osound_splash.xml` / `ic_launcher_foreground.xml` (Android vectors) and `tool/make_logo.py` (Pillow), which writes the bitmaps: Android legacy launcher icons, iOS app icons and the iOS `LaunchImage`. Change the geometry in all three, then run `python3 tool/make_logo.py`.
-- Animations: durations in `lib/core/motion.dart`. Every animation is one-shot (no repeating controller), and hidden tabs run with `TickerMode` off. Use `context.motion(duration)`, which returns zero when animations are reduced: the system setting or the app's "Réduire les animations" (`reduceMotionProvider`, applied to `MediaQuery.disableAnimations` in `app.dart`).
+- Animations: durations in `lib/core/motion.dart`. Every animation is one-shot (no repeating controller), and hidden tabs run with `TickerMode` off. Use `context.motion(duration)`, which returns zero when animations are reduced: the system setting or the app's "Reduce animations" setting (`reduceMotionProvider`, applied to `MediaQuery.disableAnimations` in `app.dart`).
 
 ## What has been verified
 
 - `flutter analyze`: no issues.
-- `flutter test`: 55 tests pass (InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download and its disk cache against a local HTTP server, Invidious/Piped parsers, request sharing, the updater's version channels and APK choice, settings validation and reset, cache clearing, the Settings screens in basic and advanced mode, and the launch screen).
+- `flutter test`: 64 tests pass (InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download and its disk cache against a local HTTP server, Invidious/Piped parsers, request sharing, the updater's version channels and APK choice, settings validation and reset, cache clearing, the Settings screens in basic and advanced mode, the launch screen, and the languages: setting, plurals, sizes, first-launch screen, Settings in English).
 - The release APK builds on GitHub Actions.
 
 Playback and the built-in updater have been tested on a real Android phone. The iOS app builds on GitHub Actions; it has not been tested on a real iPhone yet (pre-release).

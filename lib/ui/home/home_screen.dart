@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/track.dart';
+import '../../l10n/l10n.dart';
 import '../../providers/library_providers.dart';
 import '../../providers/player_providers.dart';
 import '../widgets/artwork.dart';
@@ -18,25 +19,26 @@ import '../widgets/track_tile.dart';
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
-  String _greeting() {
+  String _greeting(AppLocalizations l) {
     final h = DateTime.now().hour;
-    if (h < 5) return 'Bonne nuit';
-    if (h < 18) return 'Bonjour';
-    return 'Bonsoir';
+    if (h < 5) return l.greetingNight;
+    if (h < 18) return l.greetingDay;
+    return l.greetingEvening;
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
     return RefreshIndicator(
       onRefresh: () => ref.refresh(recommendationsProvider.future),
       child: CustomScrollView(
         slivers: [
           SliverAppBar(
             floating: true,
-            title: Text(_greeting(), style: Theme.of(context).textTheme.headlineSmall),
+            title: Text(_greeting(l), style: Theme.of(context).textTheme.headlineSmall),
             actions: [
               IconButton(
-                tooltip: 'Réglages',
+                tooltip: l.settingsTitle,
                 icon: const Icon(Icons.settings_outlined),
                 onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
@@ -44,7 +46,7 @@ class HomeScreen extends ConsumerWidget {
             ],
           ),
           const SliverToBoxAdapter(child: _RecentsSection()),
-          const _SectionTitle('Recommandations'),
+          _SectionTitle(l.recommendations),
           const _RecommendationsList(),
           const SliverToBoxAdapter(child: SizedBox(height: 24)),
         ],
@@ -82,11 +84,11 @@ class _RecentsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final recents = ref.watch(recentsProvider).value ?? const <Track>[];
     if (recents.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
         child: Text(
-          'Lance une recherche pour commencer : tes écoutes apparaîtront ici.',
-          style: TextStyle(color: Colors.white60),
+          context.l10n.homeEmpty,
+          style: const TextStyle(color: Colors.white60),
         ),
       );
     }
@@ -96,7 +98,7 @@ class _RecentsSection extends ConsumerWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: Text('Écoutés récemment', style: Theme.of(context).textTheme.titleLarge),
+          child: Text(context.l10n.recentlyPlayed, style: Theme.of(context).textTheme.titleLarge),
         ),
         SizedBox(
           height: _cardSize + 48,

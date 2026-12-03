@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion.dart';
 import '../../core/theme.dart';
+import '../../l10n/l10n.dart';
 import '../../providers/player_providers.dart';
 
 // -----------------------------------------------------------------------------
@@ -138,13 +139,13 @@ class PlayPauseButton extends ConsumerWidget {
       return IconButton(
         onPressed: controller.togglePlay,
         icon: icon,
-        tooltip: playing ? 'Pause' : 'Lecture',
+        tooltip: playing ? context.l10n.pause : context.l10n.play,
       );
     }
 
     return Semantics(
       button: true,
-      label: playing ? 'Pause' : 'Lecture',
+      label: playing ? context.l10n.pause : context.l10n.play,
       child: Material(
         color: Colors.white,
         shape: const CircleBorder(),
@@ -165,7 +166,7 @@ class ShuffleButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final on = ref.watch(shuffleModeProvider) != AudioServiceShuffleMode.none;
     return IconButton(
-      tooltip: 'Aléatoire',
+      tooltip: context.l10n.shuffle,
       onPressed: ref.read(playerControllerProvider).toggleShuffle,
       icon: Icon(Icons.shuffle_rounded, color: on ? OsoundTheme.accent : Colors.white70),
     );
@@ -180,7 +181,7 @@ class RepeatButton extends ConsumerWidget {
     final mode = ref.watch(repeatModeProvider);
     final active = mode != AudioServiceRepeatMode.none;
     return IconButton(
-      tooltip: 'Répéter',
+      tooltip: context.l10n.repeat,
       onPressed: ref.read(playerControllerProvider).cycleRepeat,
       icon: Icon(
         mode == AudioServiceRepeatMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded,
@@ -204,14 +205,14 @@ class PlayerControlsRow extends ConsumerWidget {
         const ShuffleButton(),
         IconButton(
           iconSize: 40,
-          tooltip: 'Précédent',
+          tooltip: context.l10n.previous,
           onPressed: controller.previous,
           icon: const Icon(Icons.skip_previous_rounded),
         ),
         const PlayPauseButton(),
         IconButton(
           iconSize: 40,
-          tooltip: 'Suivant',
+          tooltip: context.l10n.next,
           onPressed: controller.next,
           icon: const Icon(Icons.skip_next_rounded),
         ),

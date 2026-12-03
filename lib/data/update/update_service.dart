@@ -31,6 +31,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/app_version.dart';
 import '../../core/diagnostics.dart';
 import '../../core/http.dart';
+import '../../l10n/l10n.dart';
 import '../settings/app_settings.dart';
 import 'update_models.dart';
 
@@ -108,7 +109,7 @@ class UpdateService {
     final raw = await _channel.invokeMapMethod<String, dynamic>('deviceInfo');
     final version = AppVersion.tryParse(raw?['versionName'] as String?);
     if (raw == null || version == null) {
-      throw const UpdateException('Version de l\'application illisible');
+      throw UpdateException(currentL10n.updateErrorVersion);
     }
     return _device = DeviceInfo(
       version: version,
@@ -175,8 +176,7 @@ class UpdateService {
   Future<ReleaseAsset> assetFor(UpdateRelease release) async {
     final asset = pickAsset(release, (await deviceInfo()).abis);
     if (asset == null) {
-      throw const UpdateException(
-          'Aucun fichier compatible avec cet appareil dans cette version');
+      throw UpdateException(currentL10n.updateErrorNoFile);
     }
     return asset;
   }
@@ -207,7 +207,7 @@ class UpdateService {
       );
     } on DioException catch (e) {
       if (CancelToken.isCancel(e)) rethrow;
-      throw UpdateException('Téléchargement interrompu (${e.message ?? e.type.name})');
+      throw UpdateException(currentL10n.updateErrorDownload(e.message ?? e.type.name));
     }
     return file;
   }
@@ -221,7 +221,7 @@ class UpdateService {
     });
     if (reason != null) {
       diag.error('Mise à jour refusée : $reason');
-      throw UpdateException(reason);
+      throw UpdateException(verifyMessage(reason, currentL10n));
     }
   }
 
@@ -237,7 +237,7 @@ class UpdateService {
     try {
       await _channel.invokeMethod<void>('install', {'path': file.path});
     } on PlatformException catch (e) {
-      throw UpdateException('Installation impossible (${e.message})');
+      throw UpdateException(currentL10n.updateErrorInstall(e.message ?? e.code));
     }
   }
 

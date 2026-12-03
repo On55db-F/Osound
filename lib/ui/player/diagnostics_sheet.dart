@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/diagnostics.dart';
+import '../../l10n/l10n.dart';
 import '../../providers/player_providers.dart';
 
 Future<void> showDiagnosticsSheet(BuildContext context) => showModalBottomSheet<void>(
@@ -39,36 +40,36 @@ class _DiagnosticsList extends StatelessWidget {
           fontFamily: 'monospace',
           height: 1.35,
         );
+    final l = context.l10n;
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 8, 8),
           child: Row(
             children: [
-              const Expanded(
-                child: Text('Diagnostic de lecture',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              Expanded(
+                child: Text(l.playbackDiagnostics,
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               ),
               TextButton.icon(
                 icon: const Icon(Icons.copy_rounded, size: 18),
-                label: const Text('Copier'),
+                label: Text(l.copy),
                 onPressed: () async {
                   await Clipboard.setData(ClipboardData(text: diag.export()));
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Diagnostic copié')));
+                        SnackBar(content: Text(l.diagnosticsCopied)));
                   }
                 },
               ),
             ],
           ),
         ),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 20),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
-            'Reste sur ton téléphone : rien n\'est enregistré ni envoyé. '
-            'Copie-le pour signaler un problème.',
-            style: TextStyle(color: Colors.white60, fontSize: 12),
+            l.diagnosticsNote,
+            style: const TextStyle(color: Colors.white60, fontSize: 12),
           ),
         ),
         const Divider(height: 20),
@@ -77,7 +78,7 @@ class _DiagnosticsList extends StatelessWidget {
             valueListenable: diag.entries,
             builder: (context, entries, _) {
               if (entries.isEmpty) {
-                return const Center(child: Text('Rien pour l\'instant. Lance un titre.'));
+                return Center(child: Text(l.diagnosticsEmpty));
               }
               // Newest at the top.
               return ListView.builder(
@@ -117,6 +118,10 @@ class PlaybackStatusLine extends ConsumerWidget {
         .select((s) => s.value?.processingState == AudioProcessingState.error));
 
     if (!loading && !failed) return const SizedBox(height: 20);
+    // The log itself is in French (it goes into bug reports): other
+    // languages get a short status instead of its last line.
+    final l = context.l10n;
+    final showLog = Localizations.localeOf(context).languageCode == 'fr';
 
     return GestureDetector(
       onTap: () => showDiagnosticsSheet(context),
@@ -126,10 +131,17 @@ class PlaybackStatusLine extends ConsumerWidget {
           valueListenable: diag.entries,
           builder: (context, entries, _) {
             final last = entries.isEmpty ? null : entries.last;
+            final text = last == null
+                ? l.loading
+                : showLog
+                    ? last.message
+                    : failed || last.isError
+                        ? l.playbackFailed
+                        : l.loading;
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Text(
-                last == null ? 'Chargement…' : last.message,
+                text,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(

@@ -1,0 +1,11 @@
+# Translations (flutter gen-l10n). English is the template and the fallback;
+# the generated Dart files are committed next to the .arb files.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-dir: lib/l10n
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false
+# The generated delegate list points at the Flutter SDK's Material
+# localizations; the app uses material_ui's instead (lib/app.dart).
+header: "// ignore_for_file: deprecated_member_use"

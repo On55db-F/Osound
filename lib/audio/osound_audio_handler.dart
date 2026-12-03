@@ -34,6 +34,7 @@ import '../data/cache/audio_cache.dart';
 import '../data/models/track.dart';
 import '../data/repositories/library_repository.dart';
 import '../data/sources/music_source.dart';
+import '../l10n/l10n.dart';
 import 'chunked_audio_source.dart';
 
 class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
@@ -654,7 +655,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     }
 
     _consecutiveErrors++;
-    _errorController.add('« ${item.title} » : ${userMessageFor(error)}');
+    _errorController.add(currentL10n.playerError(item.title, userMessageFor(error)));
 
     // Several failures in a row (network down, broken source): stop
     // instead of looping and draining the battery.
