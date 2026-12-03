@@ -14,60 +14,44 @@ What's planned for Osound, in order of priority. Details of each release are in 
 - ✅ **Smoother, more intuitive interface** (0.8.0): short one-shot animations (tabs, loading, mini-player), less intrusive update offer and messages, a "reduce animations" setting, a new logo and a fast launch screen with "By On55db" and the version under the logo. Same battery and network use as before.
 - ✅ **Simpler iOS install** (0.9.0): no computer on iOS 27+ (SideInstaller), automatic nightly renewal with a Shortcuts automation, expiry date and reminder in the app.
 - ✅ **Languages** (0.10.0): Osound in English, French, Spanish and German. On first launch a language screen (the phone's language preselected) asks which one to use; it can be changed any time in Settings → General → Language.
+- ✅ **App close behavior** (1.0.0): by default Osound stops after 5 minutes in the background with nothing playing; it can instead stop when its window is closed, or as soon as it leaves the screen.
+- ✅ **Audio quality** (1.0.0): Automatic (follows the measured connection speed), Max, High, Medium, Low.
+- ✅ **Volume normalization** (1.0.0): every track at the same loudness, using the loudness YouTube measures (a safe fixed gain when the server doesn't give it).
+- ✅ **Equalizer** (1.0.0): bands and presets, applied on the device (Android; not possible yet with the iOS player).
+- ✅ **Volume limiter** (1.0.0): a cap on Osound's own digital output (dBFS), with an honest note on what an app can't measure (dB SPL) and a shortcut to the system's hearing protection.
+- ✅ **Settings presets** (1.0.0): battery saver, performance, compatibility, three custom presets, export and import as a file.
 
 ## Next
 
-Ordered by priority. Items that others depend on come first: the audio and battery settings before the presets that bundle them, the backup file format before sharing and importing. Anything that sends data outside Osound is off by default and explained before it is turned on.
+Ordered by priority. Items that others depend on come first: the backup file format before sharing and importing, the local player before the desktop version that reuses it. Anything that sends data outside Osound is off by default and explained before it is turned on.
 
-### 1. App close behavior (battery)
-
-- Default: when Osound is in the background and nothing plays, it stops after 5 minutes.
-- Other choices: stop the app completely when its window is closed, or as soon as it leaves the screen.
-
-### 2. Audio quality
-
-- Automatic (follows the measured connection speed), Max, High, Medium, Low.
-
-### 3. Volume normalization
-
-- Tracks play at the same loudness, no jump between a quiet and a loud song.
-
-### 4. Equalizer
-
-- Bands and presets, applied on the device.
-
-### 5. Volume limiter
-
-- A cap on Osound's output level, set by the user.
-- Honest limit: an app can't measure the real loudness in your ears (dB SPL); that depends on the headphones and needs calibrated hardware (like Pixel Buds or the system "sound dose" feature of some phones). Osound can limit its own digital output level (in dBFS, the same on every device and every output), and show the system's sound-dose warnings where the OS provides them.
-
-### 6. Settings presets
-
-- Ready-made presets: battery saver, performance, compatibility.
-- Three custom presets (#1, #2, #3).
-- Export and import presets as a file: nothing is stored on a server, so this is how to move them to a new phone or share them with the community.
-
-### 7. Backup and local transfer
+### 1. Backup and local transfer
 
 - Save the library (favorites, playlists, history, settings) to a file and restore it on another phone. Local only, no account, no server.
 
-### 8. Playlist sharing and export
+### 2. Playlist sharing and export
 
 - Share an Osound playlist (file or link-free text) and open one shared by someone else; built on the backup file format.
 
-### 9. Import playlists from other services
+### 3. Import playlists from other services
 
 - Bring playlists from other music apps (from their export files or public playlist links).
 
-### 10. Local player
+### 4. Local player
 
 - Play music files stored on the phone, in the same library.
 
-### 11. Podcasts
+### 5. Desktop version (Windows, Linux, macOS)
+
+- Osound on computers, with the same features, settings and presets as on phones; the backup file moves a library between phone and computer.
+- Media keys and the system's media controls (Windows media overlay, MPRIS on Linux, Now Playing on macOS), and the close behavior settings applied to the window.
+- Built and published in the same release as Android and iOS: installer and portable version for Windows, AppImage for Linux, `.dmg` for macOS (not signed by Apple at first, with honest install steps).
+
+### 6. Podcasts
 
 - Search, subscribe and listen to podcasts (public RSS feeds), with resume where you stopped.
 
-### 12. Privacy proxy
+### 7. Privacy proxy
 
 - Hide the user's real IP address from YouTube Music and the Invidious/Piped servers, without slowing loading or costing battery.
 - Automatic: a community proxy (Piped/Invidious proxies or volunteer-run servers), chosen by availability, speed and latency.
@@ -75,21 +59,21 @@ Ordered by priority. Items that others depend on come first: the audio and batte
 - Direct connection: no extra protection (today's behavior).
 - The "Your data" page will say who sees what in each mode.
 
-### 13. YouTube account sync
+### 8. YouTube account sync
 
 - Optional sign-in with a YouTube account to sync playlists, recent plays and more, both ways.
 - Off by default, with a clear notice before sign-in: more data (account, listening activity) goes to YouTube.
 
-### 14. Discord Rich Presence
+### 9. Discord Rich Presence
 
 - Show what you're listening to on Discord.
 - Off by default; turning it on shows a notice and asks for confirmation, because the track and artist then leave Osound and are sent to Discord.
 
-### 15. Jam
+### 10. Jam
 
 - Listen together: several people share one queue in real time.
 
-### 16. MCP
+### 11. MCP
 
 - An MCP server so an AI assistant can control Osound (search, play, queue, playlists) on the user's request.
 

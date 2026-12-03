@@ -8,6 +8,31 @@ Format: `MAJOR.MINOR.PATCH`
 To bump the version: `./tool/version.sh major|minor|patch`.
 Each version merged into `main` produces a `vX.Y.Z` release with the Android APKs and the iOS `.ipa`.
 
+## [1.0.0] - 2026-12-03
+
+Osound 1.0: control over the sound and the battery. Everything below is in **Settings**, works on the phone only, and keeps Osound as light as before.
+
+- **In the background** (Settings → Battery): by default, when Osound is in the background and nothing plays, it stops after 5 minutes (player released, and on Android the app closes, so nothing stays in memory). Other choices: stop completely when its window is closed (swiped away from recent apps, even if music plays), or as soon as it leaves the screen (home button, other app, screen off; music stops too). On iPhone, the app can't close itself: it is released and iOS suspends it.
+- **Audio quality** (Settings → Sound): Automatic, Max, High, Medium, Low.
+  - High is AAC 128 kbit/s, decoded by the phone's chip: the default, and what Osound always played before.
+  - Max is the best stream available: Opus 160 kbit/s on Android, AAC 128 on iPhone (its player can't play Opus).
+  - Medium is about 70 kbit/s, Low about 50 kbit/s (the smallest download).
+  - Automatic picks Low, Medium or High from the download speed measured on the last songs (no speed test, no extra request); it doesn't go to Max, to stay light on the battery.
+  - Songs already on the phone replay in the quality they were saved in.
+- **Volume normalization** (Settings → Sound, on by default): every song plays at about the same loudness, no jump between a quiet and a loud one. Osound uses the loudness YouTube measures for each track; when the server doesn't give it (Invidious / Piped), a safe fixed gain close to the usual correction is used. Loud songs are lowered on every platform; quiet songs are raised (up to +6 dB) on Android only.
+- **Equalizer** (Settings → Sound): bands and 9 presets (flat, bass, treble, vocals, rock, pop, electronic, classical, acoustic) plus your own curve, applied on the phone to Osound only. The bands are your phone's own. Android only for now: on iPhone, the player Osound uses doesn't accept audio effects (the screen says so).
+- **Volume limiter** (Settings → Sound): a cap on Osound's output level, from −1 to −20 dBFS. It is the same on every phone, pair of headphones or speaker, and takes the equalizer's boosts into account. Honest limit, written on the screen: an app can't measure the real loudness in your ears (dB SPL), which depends on the headphones and needs calibrated hardware. The screen explains the system's own hearing protection (Android "sound dose" on supported phones, with a button to the sound settings; iPhone Headphone Safety), which counts Osound like any music app.
+- **Settings presets** (Settings → General):
+  - Ready-made: **Battery saver** (medium quality, no equalizer, fewer animations, bigger cache), **Performance** (max quality, biggest cache, kept ready in the background), **Compatibility** (AAC 128 kbit/s and no audio effects, for phones where playback has trouble).
+  - **Three custom presets** (#1, #2, #3): save your current settings, name, apply, rename or delete them.
+  - **Export and import** as a file (`osound-presets.json`), through the system's file picker, with no storage permission: nothing is stored on a server, so this is how to move presets to a new phone or share them. A preset never contains your language, audio source, history or privacy settings, and an imported file is checked value by value.
+  - Ready-made presets never change the volume limiter.
+- Settings → Reset settings also resets the new sound and battery settings; your custom presets are kept.
+- Your data: the loudness of played songs (a few bytes each, for normalization) is listed with the audio cache and deleted by **Clear everything**.
+- Roadmap: the six items above are done; a **desktop version (Windows, Linux, macOS)** is added after the local player.
+- New dependency: `file_picker` (system file picker for the presets file).
+- Tests: format choice per quality and platform, Automatic thresholds, normalization and limiter math, equalizer curves, presets (ready-made, custom, file round trip, hostile files), close behavior timing, new Settings screens.
+
 ## [0.10.0] - 2026-12-03
 
 Osound now speaks English, French, Spanish and German.

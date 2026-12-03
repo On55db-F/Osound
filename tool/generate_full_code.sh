@@ -38,23 +38,31 @@ files=(
   lib/core/security.dart
   lib/core/motion.dart
   lib/core/theme.dart
+  lib/core/app_close.dart
+  lib/core/system_sound.dart
   lib/data/models/track.dart
   lib/data/sources/music_source.dart
   lib/data/sources/innertube/innertube_client.dart
   lib/data/sources/innertube/innertube_parser.dart
   lib/data/sources/innertube/innertube_music_source.dart
   lib/data/settings/app_settings.dart
+  lib/data/settings/settings_presets.dart
   lib/data/repositories/library_repository.dart
   lib/data/cache/audio_cache.dart
+  lib/data/cache/loudness_store.dart
   lib/data/update/update_models.dart
   lib/data/update/update_service.dart
   lib/audio/osound_audio_handler.dart
   lib/audio/chunked_audio_source.dart
+  lib/audio/audio_quality.dart
+  lib/audio/sound_settings.dart
   lib/providers/core_providers.dart
   lib/providers/player_providers.dart
   lib/providers/library_providers.dart
   lib/providers/app_lifecycle_provider.dart
   lib/providers/artwork_color_provider.dart
+  lib/providers/app_close_provider.dart
+  lib/providers/settings_apply.dart
   lib/ui/splash/splash_screen.dart
   lib/ui/splash/osound_logo.dart
   lib/ui/shell/app_shell.dart
@@ -72,6 +80,10 @@ files=(
   lib/ui/settings/updates_screen.dart
   lib/ui/settings/your_data_screen.dart
   lib/ui/settings/security_screen.dart
+  lib/ui/settings/sound_labels.dart
+  lib/ui/settings/equalizer_screen.dart
+  lib/ui/settings/limiter_screen.dart
+  lib/ui/settings/presets_screen.dart
   lib/ui/update/update_dialog.dart
   lib/ui/widgets/artwork.dart
   lib/ui/widgets/track_tile.dart
@@ -83,6 +95,8 @@ files=(
   test/settings_test.dart
   test/settings_screen_test.dart
   test/splash_test.dart
+  test/sound_settings_test.dart
+  test/presets_test.dart
 )
 
 lang_for() {

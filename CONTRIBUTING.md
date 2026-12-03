@@ -126,10 +126,12 @@ lib/
 ├── main.dart                         Launch screen first, then setup (Hive, audio session, cache, source, AudioService)
 ├── app.dart                          MaterialApp + theme + language + reduced motion
 ├── core/
+│   ├── app_close.dart                Close behavior: stop after 5 min idle in the background, on window close, or on leaving the screen
 │   ├── constants.dart                Switches (audio offload, debounce…)
 │   ├── diagnostics.dart              In-memory playback diagnostics log
 │   ├── errors.dart                   Typed errors + user-facing messages (translated)
 │   ├── motion.dart                   Animation durations + reduced motion
+│   ├── system_sound.dart             Opens Android's sound settings (hearing protection)
 │   └── theme.dart                    Dark theme (OLED)
 ├── data/
 │   ├── models/track.dart             Track model (+ MediaItem / Hive Map conversion)
@@ -142,16 +144,21 @@ lib/
 │   │   └── stream_server/
 │   │       ├── stream_server_client.dart  Invidious / Piped API client (audio streams)
 │   │       └── instance_directory.dart    Public instance lists, fetched dynamically
-│   ├── settings/app_settings.dart    User settings, validated on read (unknown values -> defaults)
+│   ├── settings/
+│   │   ├── app_settings.dart         User settings, validated on read (unknown values -> defaults)
+│   │   └── settings_presets.dart     Ready-made and custom presets, osound-presets.json format
 │   ├── update/                       Built-in updater: release check, APK choice, download
 │   ├── repositories/library_repository.dart  Favorites, recents, playlists (Hive CE)
 │   └── cache/
 │       ├── audio_cache.dart          On-disk cache of played tracks (LRU, 128 MB to 2 GB, 512 MB default)
-│       └── stream_url_store.dart     Resolved stream URLs kept until they expire
+│       ├── stream_url_store.dart     Resolved stream URLs kept until they expire
+│       └── loudness_store.dart       Loudness of played tracks (normalization of disk replays)
 ├── l10n/                             Translations: app_<code>.arb + generated AppLocalizations, l10n.dart helpers
 ├── audio/
 │   ├── osound_audio_handler.dart     ★ BaseAudioHandler: queue, shuffle/repeat, OS, errors, retries
-│   └── chunked_audio_source.dart     Chunked audio download fed to the player
+│   ├── chunked_audio_source.dart     Chunked audio download fed to the player (also times it for Automatic quality)
+│   ├── audio_quality.dart            Quality choices, format picking by bitrate, download speed estimate
+│   └── sound_settings.dart           Normalization, equalizer curves, limiter: the gain math
 ├── providers/                        Riverpod (player state, library, lifecycle)
 └── ui/
     ├── splash/                       Launch screen (OsoundBoot) and the logo drawn in code
@@ -162,7 +169,8 @@ lib/
     ├── library/library_screen.dart   Favorites, playlists
     ├── player/                       Now Playing, mini-player, controls, queue, diagnostics
     ├── settings/                     Settings: main screen (basic / advanced), audio source,
-    │                                 updates, "Your data", security
+    │                                 updates, "Your data", security, equalizer, volume limiter,
+    │                                 presets (export / import)
     ├── update/update_dialog.dart     Update popup: patch notes, download, install
     └── widgets/                      Artwork (cache), track row, async states
 ```
@@ -191,7 +199,10 @@ lib/
 | History not rewritten when the same track repeats | No disk write or home rebuild per loop |
 | ExoPlayer buffer of 60 to 180 s | The network works in bursts then goes back to sleep |
 | Android audio offload (DSP), currently disabled | Decoding off the CPU with the screen off (`kEnableAndroidAudioOffload` in `constants.dart`) |
-| AAC/MP4 preferred | Near-universal hardware decoding, iOS compatible |
+| AAC/MP4 preferred (High quality by default; Automatic never goes above High) | Near-universal hardware decoding, iOS compatible |
+| Close behavior: stop after 5 min in the background with nothing playing (one Dart `Timer`, armed only in that state) | The app doesn't linger in memory; no polling |
+| Normalization and limiter through the player volume; Android audio effects only attached when normalization or the equalizer is on at launch | No DSP work when nothing needs it |
+| Automatic quality measured on the downloads that happen anyway | No speed test, no extra request |
 | `androidStopForegroundOnPause` | When paused, no more foreground service or wake lock |
 | Playback position as `autoDispose` + cut in the background | No Dart timer when the UI isn't visible |
 | Riverpod `select` + small `ConsumerWidget`s | Only the progress bar rebuilds during playback |
@@ -217,7 +228,15 @@ lib/
 ## Settings and security layer
 
 - `AppSettings` reads every value defensively: an unknown, corrupted or out-of-range value falls back to its default; numeric settings only accept a fixed set of choices (setters throw otherwise).
-- Settings take effect immediately (no restart): the screen updates `AudioCache.maxBytes`, `LibraryRepository.recordHistory` / `maxRecents`, `OsoundAudioHandler.prefetchNextHead`, and `InnerTubeMusicSource.setRememberSession`. `main.dart` applies the stored values at startup.
+- Settings take effect immediately (no restart): the screen updates `AudioCache.maxBytes`, `LibraryRepository.recordHistory` / `maxRecents`, `OsoundAudioHandler.prefetchNextHead`, and `InnerTubeMusicSource.setRememberSession`; sound, close behavior and quality go through `lib/providers/settings_apply.dart`. `main.dart` applies the stored values at startup. One exception: Android's audio effects are attached to the player at launch only when normalization or the equalizer is on (`attachEffects`); turning the equalizer on when both were off asks for a restart.
+- Presets (`settings_presets.dart`): a preset never contains the language, audio source, history, privacy or update settings. Imported files are untrusted: 64 KB max, `format`/`version` checked, every value checked against the allowed set, unknown keys ignored. Ready-made presets don't touch the limiter (hearing safety) or the equalizer curve.
+
+## Sound (1.0.0)
+
+- **Audio quality** (`audio_quality.dart`): Max / High / Medium / Low pick a format by the bitrate the source reports (target 128 / 70 / 48 kbit/s, +20 % margin; AAC preferred at nearly equal bitrate). WebM/Opus only on Android (`allowWebm`), never for High. Automatic maps the download speed measured by `ChunkedAudioSource` (`NetworkSpeed`, moving average, ignored after 10 min) to Low / Medium / High. Changing the quality clears the resolved stream URLs (`MusicSource.forgetResolvedStreams`); files already in the disk cache keep their quality.
+- **Normalization** (`sound_settings.dart`): YouTube's `loudnessDb` (per format, or `playerConfig.audioConfig.loudnessDb`) is read by the InnerTube parser, kept with the stream URL and in the `loudness` Hive box. Gain = −loudness, clamped to −15…+6 dB; unknown loudness (Invidious / Piped, which don't pass it on) gets `kUnknownLoudnessGainDb` (−5 dB). Cuts use `AudioPlayer.setVolume`; boosts use `AndroidLoudnessEnhancer` (Android only).
+- **Equalizer**: `AndroidEqualizer` (just_audio `AudioPipeline`). Curves are (Hz, dB) points interpolated on a log scale onto the phone's bands, so a curve works on any phone. just_audio has no audio effects on iOS: the screen says so.
+- **Limiter**: a ceiling in dBFS. Normalization gain + the biggest equalizer boost are scaled so the peak stays at or below it (`computeOutputGain`); the loudness enhancer is never on while the limiter is. It doesn't (and can't) measure dB SPL. The screen links to Android's sound settings (sound dose / hearing protection, Android 14+ on supported phones) through the `org.osound/system` channel, and explains iOS Headphone Safety.
 - Server addresses (`normalizeServerUrl`): HTTPS only, plain HTTP only for local network hosts (`isLocalHost`), no credentials, query, fragment or whitespace, 512 characters max.
 - Private screen: `FLAG_SECURE` through the `org.osound/security` channel (`lib/core/security.dart`, `MainActivity.kt`), off by default.
 - Clearing the audio cache keeps the track being played and downloads in progress (`.part` / `.mime`).
@@ -242,7 +261,7 @@ lib/
 ## What has been verified
 
 - `flutter analyze`: no issues.
-- `flutter test`: 64 tests pass (InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download and its disk cache against a local HTTP server, Invidious/Piped parsers, request sharing, the updater's version channels and APK choice, settings validation and reset, cache clearing, the Settings screens in basic and advanced mode, the launch screen, and the languages: setting, plurals, sizes, first-launch screen, Settings in English).
+- `flutter test`: 85 tests pass (audio quality picking, Automatic thresholds, normalization and limiter math, equalizer curves, presets and their file format (including hostile files), close behavior timing, InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download and its disk cache against a local HTTP server, Invidious/Piped parsers, request sharing, the updater's version channels and APK choice, settings validation and reset, cache clearing, the Settings screens in basic and advanced mode, the launch screen, and the languages: setting, plurals, sizes, first-launch screen, Settings in English).
 - The release APK builds on GitHub Actions.
 
 Playback and the built-in updater have been tested on a real Android phone. The iOS app builds on GitHub Actions; it has not been tested on a real iPhone yet (pre-release).
