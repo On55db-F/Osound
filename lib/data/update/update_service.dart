@@ -1,5 +1,10 @@
 // =============================================================================
-// Built-in updater (Android).
+// Built-in updater.
+//
+// Android: the full flow below. iOS (pre-release, sideloaded .ipa): an app
+// that isn't from the App Store can't replace itself, so only the check and
+// the popup are used; "Télécharger" opens the release page and the .ipa is
+// installed again with the sideloading tool (AltStore, Sideloadly…).
 //
 //  1. check(): one request to the GitHub API of the official repository
 //     (api.github.com, no account, no identifier sent), at most once per
@@ -22,6 +27,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/app_version.dart';
 import '../../core/diagnostics.dart';
 import '../../core/http.dart';
 import '../settings/app_settings.dart';
@@ -62,7 +68,12 @@ class UpdateService {
   /// Same folder as Updater.UPDATE_DIR on the native side.
   static const _updateDir = 'updates';
 
-  static bool get isSupported => Platform.isAndroid;
+  /// Whether new versions are looked for on this platform.
+  static bool get isSupported => Platform.isAndroid || Platform.isIOS;
+
+  /// Whether the app can download and install the update itself (Android).
+  /// Elsewhere the popup opens the release page instead.
+  static bool get canInstallInApp => Platform.isAndroid;
 
   final _dio = createSharedDio(BaseOptions(
     connectTimeout: const Duration(seconds: 10),
@@ -85,6 +96,14 @@ class UpdateService {
   Future<DeviceInfo> deviceInfo() async {
     final cached = _device;
     if (cached != null) return cached;
+    if (!canInstallInApp) {
+      // iOS: no APK to pick; the version is the one compiled in.
+      return _device = DeviceInfo(
+        version: AppVersion.tryParse(kAppVersion)!,
+        abis: const [],
+        sdkInt: 0,
+      );
+    }
     final raw = await _channel.invokeMapMethod<String, dynamic>('deviceInfo');
     final version = AppVersion.tryParse(raw?['versionName'] as String?);
     if (raw == null || version == null) {
@@ -102,7 +121,7 @@ class UpdateService {
   Future<AppVersion?> onLaunch() async {
     if (!isSupported) return null;
     try {
-      await _channel.invokeMethod<void>('cleanup');
+      if (canInstallInApp) await _channel.invokeMethod<void>('cleanup');
       final current = (await deviceInfo()).version;
       final previous = AppVersion.tryParse(_settings.lastRunVersion);
       await _settings.setLastRunVersion(current.toString());
@@ -146,7 +165,7 @@ class UpdateService {
     final releases = [
       for (final r in response.data ?? const [])
         if (r is Map<String, dynamic>) ?UpdateRelease.fromJson(r),
-    ];
+    ].where((r) => canInstallInApp || pickIpa(r) != null);
     return pickUpdate(releases,
         current, channel == UpdateChannel.manual ? UpdateChannel.all : channel);
   }

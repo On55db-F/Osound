@@ -42,16 +42,27 @@ flutter build apk --release --split-per-abi
 ### iOS
 
 ```bash
-cd ios && pod install && cd ..
-flutter build ios --release      # needs a Mac + Xcode + a developer account to install
+# Unsigned build, as GitHub Actions does it (needs a Mac + Xcode)
+flutter build ios --release --no-codesign
+mkdir -p Payload && cp -R build/ios/iphoneos/Runner.app Payload/
+zip -qry osound-ios.ipa Payload
+# Install with AltStore / Sideloadly (they sign it with the user's Apple ID),
+# or open ios/Runner.xcworkspace in Xcode with a signing team to run on a device.
 ```
+
+iOS specifics (minimum iOS 15, bundle id `org.osound.osound`):
+- `ios/Runner/Info.plist`: `UIBackgroundModes` = `audio` (background playback, lock screen and Control Center controls through audio_service), `NSAllowsLocalNetworking` for just_audio's local proxy only (ATS stays on for the Internet).
+- `ios/Runner/AppDelegate.swift` holds the native side of two channels: `org.osound/security` (private screen = blur in the app switcher; iOS can't block screenshots) and `org.osound/updater` (`openUrl` only). It also excludes the app's folders from iCloud/computer backups.
+- Updater on iOS: a sideloaded app can't replace itself. The check and the popup are the same as on Android (releases without an `.ipa` are skipped); "Télécharger" opens the release page. No download, no `deviceInfo` channel call: the version is `kAppVersion`.
+- Diagnostics: the "last exit reason" report is Android-only.
 
 ---
 
 ## Branches and releases
 
 - Work happens on the `dev` branch. Changes reach `main` through a pull request from `dev`, reviewed and merged by the maintainer.
-- On each push to `main`, GitHub Actions builds the APK (`.github/workflows/build-apk.yml`).
+- On each push to `main`, GitHub Actions (`.github/workflows/build-apk.yml`) builds the Android APKs (Ubuntu runner) and the unsigned iOS `.ipa` (macOS runner) from the same commit. A new version's release `vX.Y.Z` gets both, and is published only if both builds succeed, so Android and iOS always ship together. Asset names: `osound-vX.Y.Z[-<abi>].apk` and `osound-vX.Y.Z-ios.ipa`.
+- Running the workflow by hand on `dev` (Actions → Build apps → Run workflow) builds both as artifacts, without a release.
 
 ## Built-in updater
 
@@ -211,7 +222,7 @@ lib/
 - `flutter test`: 50 tests pass (InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download and its disk cache against a local HTTP server, Invidious/Piped parsers, request sharing, the updater's version channels and APK choice, settings validation and reset, cache clearing, and the Settings screens in basic and advanced mode).
 - The release APK builds on GitHub Actions.
 
-Playback and the built-in updater have been tested on a real phone. Not verified yet: iOS build.
+Playback and the built-in updater have been tested on a real Android phone. The iOS app builds on GitHub Actions; it has not been tested on a real iPhone yet (pre-release).
 
 ## Ideas for later
 

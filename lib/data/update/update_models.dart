@@ -180,6 +180,15 @@ ReleaseAsset? pickAsset(UpdateRelease release, List<String> abis) {
   return null;
 }
 
+/// The iOS build of [release] (`osound-vX.Y.Z-ios.ipa`), or null when the
+/// release has none (releases before the iOS pre-release).
+ReleaseAsset? pickIpa(UpdateRelease release) {
+  for (final a in release.assets) {
+    if (a.name.toLowerCase().endsWith('.ipa')) return a;
+  }
+  return null;
+}
+
 /// Release notes as plain text for the update dialog: Markdown emphasis
 /// and links are simplified, list markers become bullets.
 String plainReleaseNotes(String markdown) {

@@ -118,6 +118,22 @@ void main() {
     });
   });
 
+  group('pickIpa', () {
+    test('finds the iOS build', () {
+      final r = _release('v0.7.0', ['osound-v0.7.0.apk', 'osound-v0.7.0-ios.ipa']);
+      expect(pickIpa(r)!.name, 'osound-v0.7.0-ios.ipa');
+    });
+
+    test('releases before iOS have none', () {
+      expect(pickIpa(_release('v0.6.0', ['osound-v0.6.0.apk'])), isNull);
+    });
+
+    test('an IPA is never picked as an APK', () {
+      final r = _release('v0.7.0', ['osound-v0.7.0-ios.ipa']);
+      expect(pickAsset(r, ['arm64-v8a']), isNull);
+    });
+  });
+
   test('release notes become plain text', () {
     expect(plainReleaseNotes('- **Playback**: see [here](https://x)\n`code`'),
         '• Playback: see here\ncode');

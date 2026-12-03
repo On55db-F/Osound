@@ -21,6 +21,7 @@ files=(
   android/app/src/main/kotlin/org/osound/osound/Updater.kt
   android/app/build.gradle.kts
   ios/Runner/Info.plist
+  ios/Runner/AppDelegate.swift
   lib/main.dart
   lib/app.dart
   lib/core/constants.dart

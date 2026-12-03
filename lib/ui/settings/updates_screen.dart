@@ -1,8 +1,10 @@
 // =============================================================================
-// Settings > Mises à jour (Android): which new releases are offered at
+// Settings > Mises à jour: which new releases are offered at
 // startup (all, minor, major, or manual = open the GitHub releases page), and
 // a button to check now.
 // =============================================================================
+
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -84,13 +86,17 @@ class _UpdatesScreenState extends ConsumerState<UpdatesScreen> {
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 8),
         children: [
-          const SettingsNote(
-            'Vérifiées au démarrage de l\'app (une fois, pas en continu), '
-            'uniquement depuis le dépôt officiel On55db-F/Osound. Avant '
-            'l\'installation, le fichier est contrôlé : empreinte SHA-256, nom '
-            'du paquet, version et même clé de signature que l\'app installée. '
-            'Tes favoris, playlists et réglages sont conservés.',
-          ),
+          SettingsNote(Platform.isIOS
+              ? 'Vérifiées au démarrage de l\'app (une fois, pas en continu), '
+                  'uniquement depuis le dépôt officiel On55db-F/Osound. Sur '
+                  'iPhone, Osound te prévient et ouvre la page de la version : '
+                  'tu installes le fichier .ipa avec ton outil habituel '
+                  '(AltStore, Sideloadly…), par-dessus l\'app actuelle.'
+              : 'Vérifiées au démarrage de l\'app (une fois, pas en continu), '
+                  'uniquement depuis le dépôt officiel On55db-F/Osound. Avant '
+                  'l\'installation, le fichier est contrôlé : empreinte SHA-256, '
+                  'nom du paquet, version et même clé de signature que l\'app '
+                  'installée. Tes favoris, playlists et réglages sont conservés.'),
           SettingsNote('Version installée : $kAppVersion', small: true),
           for (final channel in UpdateChannel.values)
             ChoiceTile(
