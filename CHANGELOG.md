@@ -19,7 +19,7 @@ First iOS version, as a pre-release for testing: same features as Android, built
 - iOS security: **Écran privé** hides the app's content in the app switcher (iOS doesn't let apps block screenshots). Osound's data is excluded from iCloud and computer backups.
 - Settings and "Vos données": texts adapted to each platform.
 - Release notes now end with a short "iOS (pre-release)" note.
-- Build: the iOS job runs on a pinned `macos-15` runner and stops after 45 minutes if stuck.
+- Build: the iOS job runs on a pinned `macos-15-intel` runner and stops after 45 minutes if stuck.
 - Tests: choice of the iOS file in a release.
 
 ## [0.6.0] - 2026-12-03

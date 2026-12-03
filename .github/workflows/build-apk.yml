@@ -152,10 +152,11 @@ jobs:
 
   ios:
     needs: prepare
-    # Pinned macOS image (macos-latest moves without notice). A stuck build
+    # Pinned macOS image (macos-latest moves without notice); Intel pool, as
+    # the Apple Silicon macos-15 pool often had no free runner. A stuck build
     # stops after 45 min instead of holding a runner (a normal build takes
     # about 10-15 min).
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - name: Clone the repository (SHA-256 compatible)
