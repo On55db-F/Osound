@@ -135,6 +135,7 @@ lib/
 │   └── theme.dart                    Dark theme (OLED)
 ├── data/
 │   ├── models/track.dart             Track model (+ MediaItem / Hive Map conversion)
+│   ├── backup/library_backup.dart    Library backup file (osound-library format), validated on read
 │   ├── sources/
 │   │   ├── music_source.dart         ★ Audio source interface (decoupling point)
 │   │   ├── innertube/
@@ -163,16 +164,18 @@ lib/
 └── ui/
     ├── splash/                       Launch screen (OsoundBoot) and the logo drawn in code
     ├── language/language_screen.dart First-launch language choice
-    ├── shell/app_shell.dart          Tabs + nested Navigators + persistent mini-player
+    ├── shell/app_shell.dart          4 tabs (PageView, swipe) + nested Navigators + persistent mini-player
+    ├── shell/tab_scroll.dart         Each tab's main scroll controller (tap the tab -> back to top)
     ├── home/home_screen.dart         Home: recents, recommendations
     ├── search/search_screen.dart     Search (debounce)
     ├── library/library_screen.dart   Favorites, playlists
     ├── player/                       Now Playing, mini-player, controls, queue, diagnostics
     ├── settings/                     Settings: main screen (basic / advanced), audio source,
     │                                 updates, "Your data", security, equalizer, volume limiter,
-    │                                 presets (export / import)
+    │                                 presets (export / import), library backup / restore
     ├── update/update_dialog.dart     Update popup: patch notes, download, install
-    └── widgets/                      Artwork (cache), track row, async states
+    └── widgets/                      Artwork (cache), track row, async states, one-shot animations,
+                                      sheets that open from the tapped button
 ```
 
 **Playback flow**: the UI calls `PlayerController` (provider) → `OsoundAudioHandler` → (file in the disk cache? otherwise `MusicSource.resolveStream`) → `ChunkedAudioSource` → `just_audio`. If a stream stalls, the handler retries with another strategy (up to 3 attempts, the last one with direct playback by the native player). State flows back to the OS (lock screen, Bluetooth) and to the UI through audio_service's `playbackState` / `mediaItem` / `queue` streams, exposed by Riverpod providers.
@@ -256,12 +259,24 @@ lib/
 
 - Startup: the native launch screen (Android `res/drawable*/launch_background.xml`, `res/values-v31/styles.xml` for the Android 12+ splash API; iOS `Base.lproj/LaunchScreen.storyboard`) shows the logo at 96 dp/pt in the center of the dark background. `main()` then calls `runApp(OsoundBoot(...))` right away: Flutter's first frame is `SplashScreen` (same logo at the same place, plus "By On55db" and the version), and the setup (`_start` in `main.dart`: Hive, audio session, cache, source, AudioService) runs while it is shown. The app is built under the splash, which fades out; minimum time on screen: `kSplashMinVisible` (350 ms from the first frame).
 - Logo: one geometry, three places: `lib/ui/splash/osound_logo.dart` (drawn in code), `res/drawable/ic_osound_mark.xml` / `ic_osound_splash.xml` / `ic_launcher_foreground.xml` (Android vectors) and `tool/make_logo.py` (Pillow), which writes the bitmaps: Android legacy launcher icons, iOS app icons and the iOS `LaunchImage`. Change the geometry in all three, then run `python3 tool/make_logo.py`.
-- Animations: durations in `lib/core/motion.dart`. Every animation is one-shot (no repeating controller), and hidden tabs run with `TickerMode` off. Use `context.motion(duration)`, which returns zero when animations are reduced: the system setting or the app's "Reduce animations" setting (`reduceMotionProvider`, applied to `MediaQuery.disableAnimations` in `app.dart`).
+- Animations: durations in `lib/core/motion.dart`. Every animation is one-shot (no repeating controller), and hidden tabs run with `TickerMode` off. Tap feedback (1.1.0) uses `OneShotOnChange` (`lib/ui/widgets/one_shot.dart`: runs once when a value changes, then its controller is idle) and Flutter's built-in `AnimatedIcons.play_pause`; sheets opened from a button go through `showAnchoredSheet` (`anchored_sheet.dart`), which reuses the sheet route's own animation. Drags (full player, mini player) move a `Transform` driven by a `ValueNotifier`: the content under it is not rebuilt per frame. Use `context.motion(duration)`, which returns zero when animations are reduced: the system setting or the app's "Reduce animations" setting (`reduceMotionProvider`, applied to `MediaQuery.disableAnimations` in `app.dart`).
+
+## Navigation (1.1.0)
+
+- `AppShell` holds a `PageView` of 4 tabs, each a nested `Navigator` wrapped in a keep-alive. The PageView only builds the visible tab (and its neighbor during a swipe); kept-alive tabs are not rebuilt while hidden and run with `TickerMode` off. Tapping a tab uses `jumpToPage` + a short fade, so far tabs are not built on the way.
+- Swiping between tabs is only allowed on a tab's first screen (`_DepthObserver` counts the pages in each tab's Navigator): inside a sub-screen, horizontal gestures belong to its sliders and lists.
+- Tab root screens use `TabScroll.maybeOf(context)` as their main list's controller. Tapping the current tab pops to its first screen, then scrolls that controller back to the top.
+
+## Library backup (1.1.0)
+
+- Format `osound-library`, version 1, written by `encodeBackup` and read by `decodeBackup` (`lib/data/backup/library_backup.dart`; the format is described at the top of that file). Every section is optional, so a shared playlist or an import from another app can use the same file with only `playlists`. Readers ignore unknown keys; bump `version` only for changes older readers can't handle.
+- Restoring merges (`LibraryRepository.restore`): nothing is deleted. Settings (`BackupSettings`) are applied first, then pushed to the running app with `applyAllSettings`, so the history rules from the file decide whether the history is restored.
+- Hardening: 16 MB max, tracks and names cleaned (control characters, lengths), https-only artwork, capped counts, settings from their allowed sets only (`normalizeServerUrl` for a manual server; manual mode is skipped without a valid server).
 
 ## What has been verified
 
 - `flutter analyze`: no issues.
-- `flutter test`: 85 tests pass (audio quality picking, Automatic thresholds, normalization and limiter math, equalizer curves, presets and their file format (including hostile files), close behavior timing, InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download and its disk cache against a local HTTP server, Invidious/Piped parsers, request sharing, the updater's version channels and APK choice, settings validation and reset, cache clearing, the Settings screens in basic and advanced mode, the launch screen, and the languages: setting, plurals, sizes, first-launch screen, Settings in English).
+- `flutter test`: 103 tests pass (library backup format, restore merge and hostile backup files, one-shot animations, audio quality picking, Automatic thresholds, normalization and limiter math, equalizer curves, presets and their file format (including hostile files), close behavior timing, InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download and its disk cache against a local HTTP server, Invidious/Piped parsers, request sharing, the updater's version channels and APK choice, settings validation and reset, cache clearing, the Settings screens in basic and advanced mode, the launch screen, and the languages: setting, plurals, sizes, first-launch screen, Settings in English).
 - The release APK builds on GitHub Actions.
 
 Playback and the built-in updater have been tested on a real Android phone. The iOS app builds on GitHub Actions; it has not been tested on a real iPhone yet (pre-release).

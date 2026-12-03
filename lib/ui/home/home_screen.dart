@@ -11,9 +11,9 @@ import '../../data/models/track.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/library_providers.dart';
 import '../../providers/player_providers.dart';
+import '../shell/tab_scroll.dart';
 import '../widgets/artwork.dart';
 import '../widgets/async_view.dart';
-import '../settings/settings_screen.dart';
 import '../widgets/track_tile.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -32,18 +32,11 @@ class HomeScreen extends ConsumerWidget {
     return RefreshIndicator(
       onRefresh: () => ref.refresh(recommendationsProvider.future),
       child: CustomScrollView(
+        controller: TabScroll.maybeOf(context),
         slivers: [
           SliverAppBar(
             floating: true,
             title: Text(_greeting(l), style: Theme.of(context).textTheme.headlineSmall),
-            actions: [
-              IconButton(
-                tooltip: l.settingsTitle,
-                icon: const Icon(Icons.settings_outlined),
-                onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
-              ),
-            ],
           ),
           const SliverToBoxAdapter(child: _RecentsSection()),
           _SectionTitle(l.recommendations),

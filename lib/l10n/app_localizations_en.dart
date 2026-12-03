@@ -1390,4 +1390,93 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get presetsFileError => 'Couldn\'t use the file';
+
+  @override
+  String get repeatOff => 'Repeat: off';
+
+  @override
+  String get repeatAll => 'Repeat all';
+
+  @override
+  String get repeatOne => 'Repeat one';
+
+  @override
+  String get backupLibrary => 'Back up the library';
+
+  @override
+  String get backupLibraryDesc =>
+      'Favorites, playlists, history and settings in one file';
+
+  @override
+  String get restoreLibrary => 'Restore a backup';
+
+  @override
+  String get restoreLibraryDesc => 'On this phone or a new one';
+
+  @override
+  String get backupNote =>
+      'The file stays with you: no account, no server. Keep it somewhere safe, it holds your listening history.';
+
+  @override
+  String get backupSaved => 'Library backed up';
+
+  @override
+  String get backupFileError => 'Couldn\'t use the file';
+
+  @override
+  String get backupInvalid => 'This file isn\'t an Osound backup';
+
+  @override
+  String get restoreTitle => 'Restore this backup?';
+
+  @override
+  String get restoreMessage =>
+      'Favorites, playlists and history are added to what\'s already here; nothing is deleted. The settings from the file replace yours.';
+
+  @override
+  String get restoreAction => 'Restore';
+
+  @override
+  String get restoreDone => 'Backup restored';
+
+  @override
+  String get backupSettings => 'Your settings';
+
+  @override
+  String backupFavorites(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count liked songs',
+      one: '1 liked song',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupPlaylists(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count playlists',
+      one: '1 playlist',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupHistory(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs in the history',
+      one: '1 song in the history',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String restoreFrom(String date) {
+    return 'Backup from $date:';
+  }
 }

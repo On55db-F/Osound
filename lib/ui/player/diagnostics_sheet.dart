@@ -15,9 +15,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/diagnostics.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/player_providers.dart';
+import '../widgets/anchored_sheet.dart';
 
-Future<void> showDiagnosticsSheet(BuildContext context) => showModalBottomSheet<void>(
+Future<void> showDiagnosticsSheet(BuildContext context, {BuildContext? anchor}) =>
+    showAnchoredSheet<void>(
       context: context,
+      anchor: anchor,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) => DraggableScrollableSheet(

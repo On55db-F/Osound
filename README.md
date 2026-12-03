@@ -4,7 +4,7 @@
 
 Osound is an open-source music app for Android and iOS (iOS is a pre-release for testing). Search for any song, build your playlists and listen in the background, without an account, without ads and without anyone watching what you listen to.
 
-> **Version 1.0.** Search, playback, the library, sound settings (quality, normalization, equalizer, volume limiter), battery settings, presets and built-in updates work. The iOS version is a first pre-release: same features as Android, but still being tested. The music comes from YouTube, which regularly changes the way it serves it, so a track may sometimes fail to play. See [Current status](#current-status).
+> **Version 1.1.** Search, playback, the library and its backup, sound settings (quality, normalization, equalizer, volume limiter), battery settings, presets and built-in updates work. The iOS version is a first pre-release: same features as Android, but still being tested. The music comes from YouTube, which regularly changes the way it serves it, so a track may sometimes fail to play. See [Current status](#current-status).
 
 ---
 
@@ -21,8 +21,10 @@ Osound is an open-source music app for Android and iOS (iOS is a pre-release for
 - **Search** songs, artists and albums, with instant results as you type.
 - **Home screen** with your recently played tracks and recommendations.
 - **Library**: favorites and your own playlists.
-- **Now Playing** screen with large artwork, progress bar, shuffle and repeat.
-- **Mini-player** that stays at the bottom of every screen.
+- **Backup and transfer**: save your favorites, playlists, history and settings to one file, and restore it on this phone or a new one (Settings → Library). The file stays with you: no account, no server. What's restored is added to what's already there; nothing is deleted.
+- **Now Playing** screen with large artwork, progress bar, shuffle and repeat. Swipe it down to close it.
+- **Mini-player** that stays at the bottom of every screen, with play/pause and a **repeat** button (off → repeat all → repeat one). Swipe it left or right to change song, tap or swipe it up to open the full player.
+- **Easy navigation**: Home, Search, Library and Settings in the bottom bar. Swipe left or right to move between them; each one keeps its place. Tap the current tab to go back to its first screen, then to the top.
 - **Queue**: see and change what plays next.
 - **Background playback**, with controls on the lock screen, in notifications and on Bluetooth devices (headphones, car).
 - **Offline replay**: a song you listened to in full is kept on your phone (up to the size you choose) and plays again without the network. The start of the next song is downloaded ahead of time, so it starts instantly.
@@ -45,7 +47,7 @@ Osound is an open-source music app for Android and iOS (iOS is a pre-release for
   - fewer animations (**Reduce animations**);
   - the app version, at the bottom.
 - **Built-in updates**: when you open Osound, it checks the official releases and, if there is a new version, says so in a small message; tap **View** to read its patch notes. One tap downloads the right file for your phone and installs it over the current app, keeping all your data. In Settings you choose which updates you get: all (default), minor, major, or manual (opens this page). On iPhone, the update is installed by SideStore in one tap (see [Install on iOS](#install-on-ios-pre-release)).
-- **Smooth and light interface**: short animations that run once and stop (nothing keeps moving in the background, to save battery), a fast launch screen, and a **Reduce animations** setting for instant screen changes.
+- **Smooth and light interface**: short animations that run once and stop (nothing keeps moving in the background, to save battery): play and pause morph into each other, the repeat arrows turn once, the shuffle arrows cross over, the heart pops when you like a song, menus open from the button you tapped. A fast launch screen, and a **Reduce animations** setting for instant screen changes.
 - **Built-in diagnostics** (🐞 button on the Now Playing screen): if a song won't play, you can copy a short report and share it to help fix the problem. It never leaves your phone unless you share it yourself.
 
 The app is available in English, French, Spanish and German. The diagnostics report (🐞) stays in French, since it is meant for bug reports.
@@ -160,7 +162,7 @@ Osound currently gets its music from YouTube Music, through the same public inte
 - **It can break** when YouTube changes something. Updates usually fix it.
 - **It is not allowed on official app stores.** YouTube's terms don't allow this kind of app, which is why Osound is distributed here as a free download.
 
-To play the sound, Osound can go through **Invidious** or **Piped** servers, free and open-source projects that handle YouTube's restrictions on their side. By default, Osound picks public servers from their official lists. You can also enter your own server in **Settings** (gear icon on the home screen). Public servers come and go, so if playback fails, try again later or use another server.
+To play the sound, Osound can go through **Invidious** or **Piped** servers, free and open-source projects that handle YouTube's restrictions on their side. By default, Osound picks public servers from their official lists. You can also enter your own server in **Settings** (last tab of the bottom bar). Public servers come and go, so if playback fails, try again later or use another server.
 
 Osound is built so the music source can be swapped. Other, fully open sources (free music libraries, your own music server, files on your phone) may be added later.
 

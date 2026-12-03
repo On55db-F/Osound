@@ -1394,4 +1394,93 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get presetsFileError => 'Die Datei konnte nicht verwendet werden';
+
+  @override
+  String get repeatOff => 'Wiederholen: aus';
+
+  @override
+  String get repeatAll => 'Alle wiederholen';
+
+  @override
+  String get repeatOne => 'Titel wiederholen';
+
+  @override
+  String get backupLibrary => 'Mediathek sichern';
+
+  @override
+  String get backupLibraryDesc =>
+      'Favoriten, Playlists, Verlauf und Einstellungen in einer Datei';
+
+  @override
+  String get restoreLibrary => 'Sicherung wiederherstellen';
+
+  @override
+  String get restoreLibraryDesc => 'Auf diesem oder einem neuen Handy';
+
+  @override
+  String get backupNote =>
+      'Die Datei bleibt bei dir: kein Konto, kein Server. Bewahre sie sicher auf, sie enthält deinen Hörverlauf.';
+
+  @override
+  String get backupSaved => 'Mediathek gesichert';
+
+  @override
+  String get backupFileError => 'Die Datei konnte nicht verwendet werden';
+
+  @override
+  String get backupInvalid => 'Diese Datei ist keine Osound-Sicherung';
+
+  @override
+  String get restoreTitle => 'Diese Sicherung wiederherstellen?';
+
+  @override
+  String get restoreMessage =>
+      'Favoriten, Playlists und Verlauf werden zum Vorhandenen hinzugefügt; nichts wird gelöscht. Die Einstellungen aus der Datei ersetzen deine.';
+
+  @override
+  String get restoreAction => 'Wiederherstellen';
+
+  @override
+  String get restoreDone => 'Sicherung wiederhergestellt';
+
+  @override
+  String get backupSettings => 'Deine Einstellungen';
+
+  @override
+  String backupFavorites(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Lieblingstitel',
+      one: '1 Lieblingstitel',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupPlaylists(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Playlists',
+      one: '1 Playlist',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupHistory(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Titel im Verlauf',
+      one: '1 Titel im Verlauf',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String restoreFrom(String date) {
+    return 'Sicherung vom $date:';
+  }
 }

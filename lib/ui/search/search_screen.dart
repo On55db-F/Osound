@@ -13,6 +13,7 @@ import '../../core/constants.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/library_providers.dart';
 import '../../providers/player_providers.dart';
+import '../shell/tab_scroll.dart';
 import '../widgets/async_view.dart';
 import '../widgets/track_tile.dart';
 
@@ -113,6 +114,7 @@ class _SearchResults extends ConsumerWidget {
           return Center(child: Text(context.l10n.noResults));
         }
         return ListView.builder(
+          controller: TabScroll.maybeOf(context),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           itemCount: tracks.length,
           itemBuilder: (context, i) => TrackTile(
