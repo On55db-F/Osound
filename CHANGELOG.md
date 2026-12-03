@@ -8,6 +8,22 @@ Format: `MAJOR.MINOR.PATCH`
 To bump the version: `./tool/version.sh major|minor|patch`.
 Each version merged into `main` produces a `vX.Y.Z` release with the APK.
 
+## [0.6.0] - 2026-12-03
+
+A real Settings screen: simple by default, complete in advanced mode, with clear notes about your data and a security layer. No change to audio quality, playback, battery savings or compatibility (Android 7.0+).
+
+- Settings: new layout in sections (Lecture, Bibliothèque, Stockage, Mises à jour, Confidentialité et sécurité, Général). The essentials are shown by default; turn on **Mode avancé** at the bottom to see every setting.
+- Settings: **Historique d'écoute** can be turned off (nothing is recorded any more) and cleared in one tap.
+- Settings: **Cache audio** shows the space used, with a **Vider** button (the track being played is kept).
+- Advanced mode: cache size limit (128 MB to 2 GB, 512 MB by default), history length (25 to 200 tracks), preload of the next track on or off, "ignored" update shown again, and **Réinitialiser les réglages**.
+- Settings: the audio source and the updates now have their own pages; current choice shown on the main screen.
+- **Vos données**: a new page that explains what Osound stores on your phone (library, history, caches, stream addresses, YouTube session, diagnostics log, settings), where, how big it is, and what goes out to which server (and what never does). Each item can be deleted, or everything at once.
+- **Sécurité**: new **Écran privé** option (hides Osound in recent apps and blocks screenshots, off by default) and **Mémoriser la session YouTube** option, plus the list of protections that are always on.
+- Security: Osound's data is no longer copied to a new phone by Android's device-to-device transfer (Android 12+), on top of the existing "no cloud backup".
+- Security: a server address must use HTTPS (plain HTTP only for a server on your local network) and can't contain a password; an unknown or damaged setting value falls back to its default.
+- At the bottom of Settings: the app version and "By On55db".
+- Tests: settings validation and reset, cache clearing, Settings screens in basic and advanced mode.
+
 ## [0.5.0] - 2026-12-03
 
 Built-in updater: Osound updates itself from the official releases, keeping all your data.

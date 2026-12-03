@@ -39,7 +39,8 @@ class InnerTubeMusicSource implements MusicSource {
     AppSettings? settings,
     StreamServerClient? streamServer,
     this._urlStore,
-  })  : _client = client ?? InnerTubeClient(),
+  })  : _client = client ??
+            InnerTubeClient(persistSession: settings?.rememberYouTubeSession ?? true),
         _settings = settings,
         _streamServer = streamServer ?? StreamServerClient(),
         _directory = settings == null ? null : InstanceDirectory(settings);
@@ -434,6 +435,16 @@ class InnerTubeMusicSource implements MusicSource {
       }
     }
   }
+
+  /// Settings: keep (or not) the YouTube visitor session across launches.
+  /// Turning it off also deletes the stored one.
+  Future<void> setRememberSession(bool value) async {
+    _client.persistSession = value;
+    if (!value) await InnerTubeClient.clearStoredSession();
+  }
+
+  /// Settings > "Vos données": forget the YouTube visitor session now.
+  Future<void> forgetSession() => _client.forgetSession();
 
   @override
   void dispose() {

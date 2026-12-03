@@ -49,7 +49,11 @@ class LibraryRepository {
   final Box<Map> _recents;
   final Box<Map> _playlists;
 
-  static const maxRecents = 50;
+  /// Number of tracks kept in the history (Settings screen).
+  int maxRecents = 50;
+
+  /// When false, played tracks are not recorded (Settings screen).
+  bool recordHistory = true;
 
   /// Call once at startup (after Hive.initFlutter()).
   static Future<LibraryRepository> open() async {
@@ -105,6 +109,7 @@ class LibraryRepository {
   String? _lastRecentId;
 
   Future<void> addRecent(Track track) async {
+    if (!recordHistory) return;
     // Same track again (loop, retry): it is already first in the history,
     // no need to write to disk and rebuild the home screen.
     if (track.id == _lastRecentId && _recents.containsKey(track.id)) return;
@@ -113,7 +118,11 @@ class LibraryRepository {
       ...track.toMap(),
       'playedAt': DateTime.now().millisecondsSinceEpoch,
     });
-    // Purge the oldest ones beyond the limit.
+    await trimRecents();
+  }
+
+  /// Drops the oldest entries beyond [maxRecents].
+  Future<void> trimRecents() async {
     if (_recents.length > maxRecents) {
       final sorted = _recents.toMap().entries.toList()
         ..sort((a, b) => ((a.value['playedAt'] as int?) ?? 0)
@@ -122,6 +131,27 @@ class LibraryRepository {
           sorted.take(_recents.length - maxRecents).map((e) => e.key);
       await _recents.deleteAll(toRemove);
     }
+  }
+
+  Future<void> clearRecents() async {
+    _lastRecentId = null;
+    await _recents.clear();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Counts and clearing (Settings > "Vos données")
+  // ---------------------------------------------------------------------------
+
+  ({int favorites, int recents, int playlists}) get counts => (
+        favorites: _favorites.length,
+        recents: _recents.length,
+        playlists: _playlists.length,
+      );
+
+  /// Favorites, playlists and history: everything the user built.
+  Future<void> clearLibrary() async {
+    _lastRecentId = null;
+    await Future.wait([_favorites.clear(), _recents.clear(), _playlists.clear()]);
   }
 
   // ---------------------------------------------------------------------------

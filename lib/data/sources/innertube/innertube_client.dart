@@ -113,8 +113,9 @@ class InnerTubeClient {
 
   final Dio _dio;
 
-  /// Store the visitor session on the device (false in tests).
-  final bool persistSession;
+  /// Store the visitor session on the device (false in tests, or when the
+  /// user turned it off in Settings).
+  bool persistSession;
 
   /// "visitorData": the visitor identifier YouTube gives to every client on
   /// its first request. Sending it back in the following requests (in
@@ -172,6 +173,32 @@ class InnerTubeClient {
     if (value == null || value.isEmpty || visitorData != null) return;
     visitorData = value;
     _storeVisitor(value);
+  }
+
+  /// Forgets the visitor session: in memory, cookies, and on the device.
+  /// The next request starts a fresh one.
+  Future<void> forgetSession() async {
+    visitorData = null;
+    _CookieInterceptor._jar.clear();
+    await clearStoredSession();
+  }
+
+  /// Deletes the visitor session stored on the device.
+  static Future<void> clearStoredSession() async {
+    try {
+      final box = await Hive.openBox<dynamic>(_sessionBox);
+      await box.clear();
+    } catch (_) {}
+  }
+
+  /// True if a visitor session is stored on the device.
+  static Future<bool> hasStoredSession() async {
+    try {
+      final box = await Hive.openBox<dynamic>(_sessionBox);
+      return box.get('visitorData') != null;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<String?> _readStoredVisitor() async {

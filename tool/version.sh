@@ -10,7 +10,7 @@
 # French aliases also work: majeure, reguliere, mineure.
 #
 # The version lives in pubspec.yaml (the `version:` line). The script updates
-# it and adds an empty section at the top of CHANGELOG.md, to fill in before
+# it (and lib/core/app_version.dart, shown in the app) and adds an empty section at the top of CHANGELOG.md, to fill in before
 # pushing. On each push to main, GitHub Actions builds the APK; a vX.Y.Z
 # release is only published if that version has no release yet.
 # =============================================================================
@@ -42,6 +42,9 @@ next="$major.$minor.$patch"
 
 # The build number (after "+") is supplied by GitHub Actions at build time.
 sed -i.bak "s/^version:.*/version: $next+1/" pubspec.yaml && rm -f pubspec.yaml.bak
+# Version shown in the app (Settings screen).
+sed -i.bak "s/^const kAppVersion = .*/const kAppVersion = '$next';/" lib/core/app_version.dart \
+  && rm -f lib/core/app_version.dart.bak
 
 today=$(date +%Y-%m-%d)
 if [[ -f CHANGELOG.md ]]; then

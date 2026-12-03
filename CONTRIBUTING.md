@@ -127,11 +127,11 @@ lib/
 │   │   └── stream_server/
 │   │       ├── stream_server_client.dart  Invidious / Piped API client (audio streams)
 │   │       └── instance_directory.dart    Public instance lists, fetched dynamically
-│   ├── settings/app_settings.dart    User settings (audio source mode, server, update channel)
+│   ├── settings/app_settings.dart    User settings, validated on read (unknown values -> defaults)
 │   ├── update/                       Built-in updater: release check, APK choice, download
 │   ├── repositories/library_repository.dart  Favorites, recents, playlists (Hive CE)
 │   └── cache/
-│       ├── audio_cache.dart          On-disk cache of played tracks (512 MB LRU)
+│       ├── audio_cache.dart          On-disk cache of played tracks (LRU, 128 MB to 2 GB, 512 MB default)
 │       └── stream_url_store.dart     Resolved stream URLs kept until they expire
 ├── audio/
 │   ├── osound_audio_handler.dart     ★ BaseAudioHandler: queue, shuffle/repeat, OS, errors, retries
@@ -143,7 +143,8 @@ lib/
     ├── search/search_screen.dart     Search (debounce)
     ├── library/library_screen.dart   Favorites, playlists
     ├── player/                       Now Playing, mini-player, controls, queue, diagnostics
-    ├── settings/settings_screen.dart Audio source and update settings
+    ├── settings/                     Settings: main screen (basic / advanced), audio source,
+    │                                 updates, "Vos données", security
     ├── update/update_dialog.dart     Update popup: patch notes, download, install
     └── widgets/                      Artwork (cache), track row, async states
 ```
@@ -188,23 +189,33 @@ lib/
 
 - No analytics, crash reporting or advertising SDK.
 - `AD_ID` permission explicitly removed from the manifest.
-- Favorites, history and playlists stay on the device (Hive), `allowBackup=false`.
+- Favorites, history and playlists stay on the device (Hive). `allowBackup=false`, `fullBackupContent=false` and `data_extraction_rules.xml` (Android 12+): no cloud backup and no device-to-device transfer.
+- The "Vos données" screen (`lib/ui/settings/your_data_screen.dart`) lists every storage and every server the app talks to. **Keep it in sync** when adding a storage location or a network destination.
 - The playback diagnostics log stays on the phone (in memory and in a small file in the app's private storage, so it survives a crash) and is never sent.
 - The only network requests: the music source and artwork, the public instance lists (api.invidious.io, TeamPiped documentation on GitHub), the Invidious/Piped server used for audio (configurable in Settings, can be turned off), and once per launch the GitHub releases API of the official repository for updates (off in "Manuel" mode).
 
 ---
 
+## Settings and security layer
+
+- `AppSettings` reads every value defensively: an unknown, corrupted or out-of-range value falls back to its default; numeric settings only accept a fixed set of choices (setters throw otherwise).
+- Settings take effect immediately (no restart): the screen updates `AudioCache.maxBytes`, `LibraryRepository.recordHistory` / `maxRecents`, `OsoundAudioHandler.prefetchNextHead`, and `InnerTubeMusicSource.setRememberSession`. `main.dart` applies the stored values at startup.
+- Server addresses (`normalizeServerUrl`): HTTPS only, plain HTTP only for local network hosts (`isLocalHost`), no credentials, query, fragment or whitespace, 512 characters max.
+- Private screen: `FLAG_SECURE` through the `org.osound/security` channel (`lib/core/security.dart`, `MainActivity.kt`), off by default.
+- Clearing the audio cache keeps the track being played and downloads in progress (`.part` / `.mime`).
+- The version shown at the bottom of Settings is `lib/core/app_version.dart`, kept in sync by `./tool/version.sh` (checked by `test/app_version_test.dart`).
+
 ## What has been verified
 
 - `flutter analyze`: no issues.
-- `flutter test`: 37 tests pass (InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download and its disk cache against a local HTTP server, Invidious/Piped parsers, request sharing, and the updater's version channels and APK choice).
+- `flutter test`: 50 tests pass (InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download and its disk cache against a local HTTP server, Invidious/Piped parsers, request sharing, the updater's version channels and APK choice, settings validation and reset, cache clearing, and the Settings screens in basic and advanced mode).
 - The release APK builds on GitHub Actions.
 
-Not verified yet: real InnerTube calls and playback on a device, iOS build. Top priority: test on a real phone and share the 🐞 diagnostics log if playback fails.
+Playback and the built-in updater have been tested on a real phone. Not verified yet: iOS build.
 
 ## Ideas for later
 
 - Synced lyrics through [LRCLIB](https://lrclib.net) (free and open API, LRC format).
-- Settings screen: cache size, audio offload, quality.
+- Audio offload (DSP) as an advanced setting once validated on devices.
 - Explicit offline download (whole playlist).
 - A 2nd `MusicSource` implementation to stop depending on YouTube.

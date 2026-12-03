@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../audio/osound_audio_handler.dart';
 import '../data/cache/audio_cache.dart';
+import '../data/cache/stream_url_store.dart';
 import '../data/repositories/library_repository.dart';
 import '../data/settings/app_settings.dart';
 import '../data/sources/music_source.dart';
@@ -32,6 +33,10 @@ final libraryRepositoryProvider = Provider<LibraryRepository>(
 
 final audioCacheProvider = Provider<AudioCache>(
   (ref) => throw UnimplementedError('audioCacheProvider must be overridden'),
+);
+
+final streamUrlStoreProvider = Provider<StreamUrlStore>(
+  (ref) => throw UnimplementedError('streamUrlStoreProvider must be overridden'),
 );
 
 final appSettingsProvider = Provider<AppSettings>(

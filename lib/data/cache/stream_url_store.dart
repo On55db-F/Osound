@@ -52,6 +52,10 @@ class StreamUrlStore {
 
   void remove(String trackId) => _box.delete(trackId).ignore();
 
+  int get length => _box.length;
+
+  Future<void> clear() => _box.clear();
+
   static bool _expiresSoon(ResolvedStream s) =>
       s.expiresAt != null &&
       s.expiresAt!.isBefore(DateTime.now().add(_safetyMargin));

@@ -1,6 +1,11 @@
 // =============================================================================
-// AppSettings: the few user settings, stored on the device (Hive box
+// AppSettings: the user settings, stored on the device (Hive box
 // "settings"). Nothing here is ever sent anywhere.
+//
+// Hardening: every value is read defensively. An unknown, corrupted or
+// out-of-range value (old version, damaged file) falls back to its default
+// instead of reaching the player: a choice is always one of a fixed set
+// (enums, [audioCacheLimitChoices], [historySizeChoices]).
 // =============================================================================
 
 import 'package:hive_ce/hive.dart';
@@ -46,6 +51,37 @@ class AppSettings {
   static const _updateChannelKey = 'updateChannel';
   static const _skippedVersionKey = 'skippedUpdateVersion';
   static const _lastRunVersionKey = 'lastRunVersion';
+  static const _advancedModeKey = 'advancedMode';
+  static const _audioCacheLimitKey = 'audioCacheLimitMb';
+  static const _prefetchNextKey = 'prefetchNext';
+  static const _keepHistoryKey = 'keepHistory';
+  static const _historySizeKey = 'historySize';
+  static const _rememberSessionKey = 'rememberYouTubeSession';
+  static const _privateScreenKey = 'privateScreen';
+
+  /// Keys reset by [resetPreferences]. The bookkeeping keys (public instance
+  /// list, last run version…) are not user choices and are kept.
+  static const _preferenceKeys = [
+    _modeKey,
+    _serverKey,
+    _updateChannelKey,
+    _skippedVersionKey,
+    _advancedModeKey,
+    _audioCacheLimitKey,
+    _prefetchNextKey,
+    _keepHistoryKey,
+    _historySizeKey,
+    _rememberSessionKey,
+    _privateScreenKey,
+  ];
+
+  /// Allowed sizes of the on-disk audio cache, in MB. 512 MB ≈ 500 tracks.
+  static const audioCacheLimitChoices = [128, 256, 512, 1024, 2048];
+  static const defaultAudioCacheLimitMb = 512;
+
+  /// Allowed lengths of the listening history.
+  static const historySizeChoices = [25, 50, 100, 200];
+  static const defaultHistorySize = 50;
 
   /// Call once at startup (after Hive.initFlutter()).
   static Future<AppSettings> open() async =>
@@ -112,20 +148,113 @@ class AppSettings {
 
   Future<void> setLastRunVersion(String version) =>
       _box.put(_lastRunVersionKey, version);
+
+  // ---------------------------------------------------------------------------
+  // Settings screen
+  // ---------------------------------------------------------------------------
+
+  bool _bool(String key, bool fallback) {
+    final value = _box.get(key);
+    return value is bool ? value : fallback;
+  }
+
+  int _choice(String key, List<int> allowed, int fallback) {
+    final value = _box.get(key);
+    return value is int && allowed.contains(value) ? value : fallback;
+  }
+
+  /// Shows every setting instead of the essentials only.
+  bool get advancedMode => _bool(_advancedModeKey, false);
+
+  Future<void> setAdvancedMode(bool value) => _box.put(_advancedModeKey, value);
+
+  /// Size limit of the on-disk audio cache, in MB.
+  int get audioCacheLimitMb => _choice(
+      _audioCacheLimitKey, audioCacheLimitChoices, defaultAudioCacheLimitMb);
+
+  Future<void> setAudioCacheLimitMb(int mb) {
+    if (!audioCacheLimitChoices.contains(mb)) {
+      throw ArgumentError.value(mb, 'mb', 'not an allowed cache size');
+    }
+    return _box.put(_audioCacheLimitKey, mb);
+  }
+
+  /// Download the start of the next track ahead of time (instant start, in
+  /// the same network burst as the current track).
+  bool get prefetchNext => _bool(_prefetchNextKey, true);
+
+  Future<void> setPrefetchNext(bool value) => _box.put(_prefetchNextKey, value);
+
+  /// Record played tracks in the history (home screen "Récemment écoutés").
+  bool get keepHistory => _bool(_keepHistoryKey, true);
+
+  Future<void> setKeepHistory(bool value) => _box.put(_keepHistoryKey, value);
+
+  /// Number of tracks kept in the history.
+  int get historySize =>
+      _choice(_historySizeKey, historySizeChoices, defaultHistorySize);
+
+  Future<void> setHistorySize(int size) {
+    if (!historySizeChoices.contains(size)) {
+      throw ArgumentError.value(size, 'size', 'not an allowed history size');
+    }
+    return _box.put(_historySizeKey, size);
+  }
+
+  /// Keep the YouTube visitor session (visitorData) across launches. Off: a
+  /// new one is requested at each launch (a bit slower first search).
+  bool get rememberYouTubeSession => _bool(_rememberSessionKey, true);
+
+  Future<void> setRememberYouTubeSession(bool value) =>
+      _box.put(_rememberSessionKey, value);
+
+  /// Hide the app's content in the recent apps screen and block screenshots
+  /// (Android FLAG_SECURE).
+  bool get privateScreen => _bool(_privateScreenKey, false);
+
+  Future<void> setPrivateScreen(bool value) => _box.put(_privateScreenKey, value);
+
+  /// Puts every user choice back to its default.
+  Future<void> resetPreferences() => _box.deleteAll(_preferenceKeys);
 }
 
 /// Normalizes what the user typed into a server address: adds https:// if
 /// missing and drops a trailing slash. Returns null if it is not a usable
-/// http(s) address.
+/// address.
+///
+/// Hardening: HTTPS only, except for a server on the local network (a
+/// self-hosted instance at home: 192.168.x.x, 10.x.x.x, 172.16-31.x.x,
+/// localhost, *.local), where plain HTTP never crosses the Internet. No
+/// credentials in the address (they would end up in logs), no query or
+/// fragment, no whitespace, bounded length.
 Uri? normalizeServerUrl(String input) {
   var text = input.trim();
-  if (text.isEmpty) return null;
+  if (text.isEmpty || text.length > 512) return null;
+  if (text.contains(RegExp(r'\s'))) return null;
   if (!text.contains('://')) text = 'https://$text';
   while (text.endsWith('/')) {
     text = text.substring(0, text.length - 1);
   }
   final uri = Uri.tryParse(text);
   if (uri == null || uri.host.isEmpty) return null;
-  if (uri.scheme != 'https' && uri.scheme != 'http') return null;
+  if (uri.scheme != 'https' && !(uri.scheme == 'http' && isLocalHost(uri.host))) {
+    return null;
+  }
+  if (uri.userInfo.isNotEmpty || uri.hasQuery || uri.hasFragment) return null;
   return uri;
+}
+
+/// True for an address that can only be on the user's own network.
+bool isLocalHost(String host) {
+  final h = host.toLowerCase();
+  if (h == 'localhost' || h.endsWith('.local') || h.endsWith('.lan')) return true;
+  final parts = h.split('.');
+  if (parts.length != 4) return false;
+  final n = parts.map(int.tryParse).toList();
+  if (n.any((v) => v == null || v < 0 || v > 255)) return false;
+  final a = n[0]!, b = n[1]!;
+  return a == 10 ||
+      a == 127 ||
+      (a == 192 && b == 168) ||
+      (a == 172 && b >= 16 && b <= 31);
 }

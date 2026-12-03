@@ -25,6 +25,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app.dart';
 import 'audio/osound_audio_handler.dart';
 import 'core/diagnostics.dart';
+import 'core/security.dart';
 import 'data/cache/audio_cache.dart';
 import 'data/cache/stream_url_store.dart';
 import 'data/repositories/library_repository.dart';
@@ -75,6 +76,14 @@ Future<void> main() async {
   ).wait;
   await diagnosticsReady;
 
+  // User settings that shape the storage (Settings screen).
+  cache.maxBytes = settings.audioCacheLimitMb * 1024 * 1024;
+  library
+    ..recordHistory = settings.keepHistory
+    ..maxRecents = settings.historySize;
+  // Security layer: hide the app in the recent apps screen if asked.
+  if (settings.privateScreen) setPrivateScreen(true).ignore();
+
   // 4. Music source. ← Replace here to switch provider.
   final MusicSource source =
       InnerTubeMusicSource(settings: settings, urlStore: urlStore);
@@ -100,6 +109,7 @@ Future<void> main() async {
       preloadArtwork: false,
     ),
   );
+  handler.prefetchNextHead = settings.prefetchNext;
 
   runApp(
     ProviderScope(
@@ -109,6 +119,7 @@ Future<void> main() async {
         libraryRepositoryProvider.overrideWithValue(library),
         audioCacheProvider.overrideWithValue(cache),
         appSettingsProvider.overrideWithValue(settings),
+        streamUrlStoreProvider.overrideWithValue(urlStore),
       ],
       // Riverpod 3 automatically retries providers in error. Disabled here:
       // offline, that would loop requests (radio switched on for nothing).

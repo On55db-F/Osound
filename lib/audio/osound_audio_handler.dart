@@ -49,6 +49,10 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   final AudioCache _cache;
   final LibraryRepository _library;
 
+  /// Download the start of the next track ahead of time (Settings screen,
+  /// on by default).
+  bool prefetchNextHead = true;
+
   final AudioPlayer _player = AudioPlayer(
     // HTTP headers sent NATIVELY (ExoPlayer / AVURLAsset) instead of going
     // through just_audio's local HTTP proxy: one less middleman between the
@@ -603,7 +607,12 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   /// current one is fully downloaded: the radio does it in the same burst,
   /// and the next track starts from disk without waiting for the network.
   void _prefetchNextHead() {
-    if (!kEnableDiskCache || !kPrefetchNextHead || _headPrefetch != null) return;
+    if (!kEnableDiskCache ||
+        !kPrefetchNextHead ||
+        !prefetchNextHead ||
+        _headPrefetch != null) {
+      return;
+    }
     final next = _peekNext();
     if (next == null) return;
     final id = queue.value[next.$2].id;
