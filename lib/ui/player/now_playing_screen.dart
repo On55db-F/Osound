@@ -4,7 +4,7 @@
 //  - animated gradient background from the artwork's dominant color;
 //  - artwork in a Hero from the mini-player, which "breathes" (shrinks
 //    slightly) when paused;
-//  - interactive progress bar, controls, favorite, queue;
+//  - interactive progress bar, controls, add to playlist, favorite, queue;
 //  - swipe down to close (the screen follows the finger).
 //
 // Battery/GPU choice: no BackdropFilter (full-screen blur is expensive on
@@ -25,6 +25,7 @@ import '../../providers/library_providers.dart';
 import '../../providers/player_providers.dart';
 import '../widgets/artwork.dart';
 import '../widgets/one_shot.dart';
+import '../widgets/track_tile.dart';
 import 'diagnostics_sheet.dart';
 import 'player_controls.dart';
 import 'queue_sheet.dart';
@@ -302,6 +303,13 @@ class _TitleRow extends ConsumerWidget {
                     style: textTheme.bodyLarge?.copyWith(color: Colors.white70)),
               ],
             ),
+          ),
+          // Same "save to which playlist?" sheet as the track menu and the
+          // mini player's long press on the heart.
+          IconButton(
+            tooltip: context.l10n.addToPlaylist,
+            onPressed: () => showAddToPlaylistSheet(context, ref, track),
+            icon: const Icon(Icons.playlist_add_rounded, color: Colors.white),
           ),
           IconButton(
             tooltip: isFavorite ? context.l10n.removeFromFavorites : context.l10n.addToFavorites,

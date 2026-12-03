@@ -8,6 +8,15 @@ Format: `MAJOR.MINOR.PATCH`
 To bump the version: `./tool/version.sh major|minor|patch`.
 Each version merged into `main` produces a `vX.Y.Z` release with the Android APKs and the iOS `.ipa`.
 
+## [1.2.2] - 2026-12-03
+
+Like and repeat in the playback notification, add to playlist from the full player, and screenshots.
+
+- **Playback notification** (Android): new **like** and **repeat** buttons next to previous, play/pause and next. The heart fills when the song is liked (from the notification or anywhere in the app); repeat cycles off → repeat all → repeat one, dimmed when off and with a "1" for repeat one. The like button sits between next and repeat, so repeat is not right next to next. On Android 13 and newer they show as the media controls' two extra buttons; the compact view keeps previous, play/pause and next.
+- **Now Playing**: new **add to playlist** button next to the heart (same "save to which playlist?" sheet as the song menu).
+- **Mini player**: like and repeat moved a little closer to play/pause.
+- **README**: screenshots of the app.
+
 ## [1.2.1] - 2026-12-03
 
 Mini player fixes, and the next steps on the roadmap.

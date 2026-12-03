@@ -4,7 +4,7 @@
 //  - tap or swipe up: opens the full-screen player;
 //  - horizontal swipe: the card follows the finger, next / previous track;
 //  - like button (long press: "save to which playlist?"), repeat
-//    (off -> all -> one) and play/pause buttons. Repeat keeps a clear gap
+//    (off -> all -> one) and play/pause buttons. Repeat keeps a small gap
 //    from play/pause so one is not hit instead of the other;
 //  - thin progress bar at the bottom (the only sub-widget that follows the
 //    position).
@@ -194,9 +194,9 @@ class _MiniPlayerCard extends ConsumerWidget {
                 // default 48 px minimum is not guaranteed inside this tight
                 // 60 px row, which could squeeze the button out of view.
                 const SizedBox.square(dimension: 44, child: RepeatButton(size: 22)),
-                // Clear gap so a tap meant for repeat never lands on
+                // Small gap so a tap meant for repeat doesn't land on
                 // play/pause (and the other way around).
-                const SizedBox(width: 14),
+                const SizedBox(width: 6),
                 const PlayPauseButton(size: 44, filled: false),
               ],
             ),
