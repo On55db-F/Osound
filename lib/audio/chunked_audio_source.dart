@@ -67,8 +67,15 @@ class ChunkedAudioSource extends StreamAudioSource {
     this.stream, {
     required this.onFatalError,
     this.cache,
+    this.downloadWholeTrack = true,
     super.tag,
   });
+
+  /// With a [cache]: download the whole track to disk in one go, at network
+  /// speed, as soon as playback starts. The phone's radio then works for a
+  /// few seconds and sleeps for the rest of the track, instead of waking up
+  /// every minute or two to refill the player's buffer.
+  final bool downloadWholeTrack;
 
   final ResolvedStream stream;
 
@@ -79,9 +86,12 @@ class ChunkedAudioSource extends StreamAudioSource {
   /// The handler then stops loading and shows the error.
   final void Function(Object error) onFatalError;
 
-  /// Chunk size. 512 KB ≈ 30 s of audio at 128 kbit/s: few requests
-  /// (battery), but small enough not to be throttled.
+  /// First chunk size. 512 KB ≈ 30 s of audio at 128 kbit/s: arrives fast
+  /// for a quick start, small enough not to be throttled.
   static const chunkSize = 512 * 1024;
+
+  /// Following chunks: 1 MB, half as many requests for the rest of the file.
+  static const nextChunkSize = 1024 * 1024;
 
   static const _connectTimeout = Duration(seconds: 10);
 
@@ -132,6 +142,7 @@ class ChunkedAudioSource extends StreamAudioSource {
     try {
       final total = await _totalLength();
       _openCache(total);
+      if (downloadWholeTrack) _startFiller(total);
       // The player may probe past the end: clamp both bounds into the file
       // (num.clamp throws if lower > upper).
       final from = (start ?? 0).clamp(0, total);
@@ -150,34 +161,51 @@ class ChunkedAudioSource extends StreamAudioSource {
     }
   }
 
-  /// Serves [from, to[: what is already on disk first, then the network.
+  /// Serves [from, to[: what is already on disk first, then what the
+  /// whole-track download brings, or the network directly.
   Stream<List<int>> _readFrom(int from, int to, int total) async* {
     var position = from;
-    final onDisk = min(_written, to);
-    if (position < onDisk) {
-      final file = _completeFile ?? cache!.part;
-      if (position == 0) diag.log('Lecture depuis le disque jusqu\'à ${(onDisk / 1024).round()} Ko');
-      await for (final data in file.openRead(position, onDisk)) {
-        position += data.length;
-        bytesReceived += data.length;
-        yield data;
+    var loggedDisk = false;
+    while (position < to) {
+      final onDisk = min(_written, to);
+      if (position < onDisk) {
+        if (!loggedDisk && position == 0 && _filler == null) {
+          diag.log('Lecture depuis le disque jusqu\'à ${(onDisk / 1024).round()} Ko');
+        }
+        loggedDisk = true;
+        final file = _completeFile ?? cache!.part;
+        await for (final data in file.openRead(position, onDisk)) {
+          position += data.length;
+          bytesReceived += data.length;
+          yield data;
+        }
+        continue;
       }
+      // Not on disk yet. The whole-track download is about to bring it:
+      // wait for it rather than downloading the same bytes twice.
+      if (_filler != null && position - _written <= nextChunkSize) {
+        await (_progress ??= Completer<void>()).future;
+        continue;
+      }
+      // No download in progress, or the player jumped far ahead: network.
+      yield* _read(position, to, total, store: _filler == null);
+      return;
     }
-    if (position < to) yield* _read(position, to, total);
   }
 
   /// Chains the chunks [from, to[ and yields them as they arrive.
-  Stream<List<int>> _read(int from, int to, int total) async* {
+  Stream<List<int>> _read(int from, int to, int total, {bool store = true}) async* {
     var position = from;
     while (position < to) {
-      final chunkEnd = (position + chunkSize).clamp(position, to); // exclusive
+      final size = position == 0 ? chunkSize : nextChunkSize;
+      final chunkEnd = (position + size).clamp(position, to); // exclusive
       var attempt = 0;
       while (true) {
         final before = position;
         try {
           final response = await _open(position, chunkEnd - 1);
           await for (final data in response.timeout(_idleTimeout)) {
-            _store(position, data, total);
+            if (store) _store(position, data, total);
             position += data.length;
             bytesReceived += data.length;
             yield data;
@@ -289,6 +317,39 @@ class ChunkedAudioSource extends StreamAudioSource {
     } catch (e) {
       _disableCache(e);
     }
+    _signalProgress();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Whole-track download
+  // ---------------------------------------------------------------------------
+
+  StreamSubscription<List<int>>? _filler;
+
+  /// Completed when more bytes reach the disk, or the download stops.
+  Completer<void>? _progress;
+
+  void _signalProgress() {
+    final waiting = _progress;
+    _progress = null;
+    waiting?.complete();
+  }
+
+  void _startFiller(int total) {
+    if (_filler != null || _raf == null || _written >= total) return;
+    _filler = _read(_written, total, total).listen(
+      (_) {},
+      onError: (Object _) => _stopFiller(),
+      onDone: () {
+        _stopFiller();
+      },
+      cancelOnError: true,
+    );
+  }
+
+  void _stopFiller() {
+    _filler = null;
+    _signalProgress();
   }
 
   void _finishCache(int total) {
@@ -313,12 +374,16 @@ class ChunkedAudioSource extends StreamAudioSource {
 
   void _disableCache(Object error) {
     diag.error('Cache disque désactivé pour ce titre : $error');
+    // Nothing can be stored any more: the player reads from the network.
+    _filler?.cancel().ignore();
+    _filler = null;
     try {
       _raf?.closeSync();
     } catch (_) {}
     _raf = null;
     if (_completeFile == null) _written = 0;
     _releaseWriter();
+    _signalProgress();
   }
 
   void _releaseWriter() {
@@ -329,6 +394,8 @@ class ChunkedAudioSource extends StreamAudioSource {
   /// Stops writing to disk (the source is no longer used). What was written
   /// stays, and will be reused by the next source for this track.
   void closeCache() {
+    _filler?.cancel().ignore();
+    _stopFiller();
     try {
       _raf?.closeSync();
     } catch (_) {}

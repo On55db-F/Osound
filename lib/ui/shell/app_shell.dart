@@ -77,10 +77,16 @@ class _AppShellState extends ConsumerState<AppShell> {
           children: [
             for (var i = 0; i < _roots.length; i++)
               _visited.contains(i)
-                  ? Navigator(
-                      key: _navigatorKeys[i],
-                      onGenerateRoute: (_) => MaterialPageRoute<void>(
-                        builder: (_) => _roots[i],
+                  // Hidden tabs keep their state but their animations
+                  // (spinners, transitions) stop ticking: no frames are
+                  // computed for what isn't on screen.
+                  ? TickerMode(
+                      enabled: i == _index,
+                      child: Navigator(
+                        key: _navigatorKeys[i],
+                        onGenerateRoute: (_) => MaterialPageRoute<void>(
+                          builder: (_) => _roots[i],
+                        ),
                       ),
                     )
                   : const SizedBox.shrink(),

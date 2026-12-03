@@ -13,10 +13,10 @@
 // =============================================================================
 
 import 'dart:io' show HttpException;
-import 'dart:ui' show PlatformDispatcher;
 
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
@@ -26,6 +26,7 @@ import 'app.dart';
 import 'audio/osound_audio_handler.dart';
 import 'core/diagnostics.dart';
 import 'data/cache/audio_cache.dart';
+import 'data/cache/stream_url_store.dart';
 import 'data/repositories/library_repository.dart';
 import 'data/settings/app_settings.dart';
 import 'data/sources/innertube/innertube_music_source.dart';
@@ -35,9 +36,13 @@ import 'providers/core_providers.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 0. Diagnostics first: previous run's log + why the app stopped last
-  //    time, and every uncaught Dart error goes to the log from now on.
-  await diag.init();
+  // Release builds: debugPrint does nothing (no logcat writes, no
+  // throttling timer). The 🐞 log is unaffected.
+  if (kReleaseMode) debugPrint = (String? message, {int? wrapWidth}) {};
+
+  // 0. Diagnostics: previous run's log + why the app stopped last time,
+  //    and every uncaught Dart error goes to the log from now on.
+  final diagnosticsReady = diag.init();
   FlutterError.onError = (details) {
     diag.error('Erreur Flutter : ${details.exceptionAsString()}');
     FlutterError.presentError(details);
@@ -54,23 +59,25 @@ Future<void> main() async {
     return true; // handled: don't kill the app over a stray async error
   };
 
-  // Portrait only (the player layout is designed for portrait).
-  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  // Portrait only (the player layout is designed for portrait). Not
+  // awaited: nothing below depends on it.
+  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]).ignore();
 
-  // 1. Local storage.
+  // 1 to 3 run in parallel: storage, audio session, disk cache.
   await Hive.initFlutter('osound');
-  final library = await LibraryRepository.open();
-  final settings = await AppSettings.open();
-
-  // 2. Audio session.
-  final session = await AudioSession.instance;
-  await session.configure(const AudioSessionConfiguration.music());
-
-  // 3. Audio cache.
-  final cache = await AudioCache.create();
+  final (library, settings, urlStore, cache, _) = await (
+    LibraryRepository.open(),
+    AppSettings.open(),
+    StreamUrlStore.open(),
+    AudioCache.create(),
+    AudioSession.instance.then(
+        (session) => session.configure(const AudioSessionConfiguration.music())),
+  ).wait;
+  await diagnosticsReady;
 
   // 4. Music source. ← Replace here to switch provider.
-  final MusicSource source = InnerTubeMusicSource(settings: settings);
+  final MusicSource source =
+      InnerTubeMusicSource(settings: settings, urlStore: urlStore);
 
   // 5. Audio handler (Android foreground service / iOS audio).
   final handler = await AudioService.init<OsoundAudioHandler>(

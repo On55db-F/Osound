@@ -23,6 +23,7 @@ import '../../../core/errors.dart';
 import '../../../core/in_flight.dart';
 import '../../models/track.dart';
 import '../music_source.dart';
+import '../../cache/stream_url_store.dart';
 import '../../settings/app_settings.dart';
 import '../stream_server/instance_directory.dart';
 import '../stream_server/stream_server_client.dart';
@@ -37,12 +38,16 @@ class InnerTubeMusicSource implements MusicSource {
     InnerTubeClient? client,
     AppSettings? settings,
     StreamServerClient? streamServer,
+    this._urlStore,
   })  : _client = client ?? InnerTubeClient(),
         _settings = settings,
         _streamServer = streamServer ?? StreamServerClient(),
         _directory = settings == null ? null : InstanceDirectory(settings);
 
   final InnerTubeClient _client;
+
+  /// Resolved URLs kept across app restarts (null in tests).
+  final StreamUrlStore? _urlStore;
 
   /// User settings: holds the optional Invidious/Piped server for audio.
   final AppSettings? _settings;
@@ -130,6 +135,13 @@ class InnerTubeMusicSource implements MusicSource {
         ..remove(trackId)
         ..[trackId] = cached;
       return SynchronousFuture(cached);
+    }
+    // Resolved during a previous run and still valid: no request at all.
+    final stored = _urlStore?.get(trackId);
+    if (stored != null) {
+      diag.log('Adresse du flux réutilisée (déjà trouvée récemment)');
+      _streamCache[trackId] = stored;
+      return SynchronousFuture(stored);
     }
     return _inFlight.run(
       trackId,
@@ -400,6 +412,7 @@ class InnerTubeMusicSource implements MusicSource {
   }
 
   ResolvedStream _remember(String id, ResolvedStream stream) {
+    _urlStore?.put(id, stream);
     _streamCache
       ..remove(id)
       ..[id] = stream;
@@ -412,6 +425,7 @@ class InnerTubeMusicSource implements MusicSource {
   @override
   void invalidate(String trackId, {String? failedStrategy}) {
     _streamCache.remove(trackId);
+    _urlStore?.remove(trackId);
     if (failedStrategy != null && failedStrategy.isNotEmpty) {
       (_failedStrategies[trackId] ??= {}).add(failedStrategy);
       // Small memory bound.

@@ -101,7 +101,14 @@ class LibraryRepository {
 
   Stream<List<Track>> watchRecents() => _watch(_recents, () => recents);
 
+  /// Last track added to the history in this run.
+  String? _lastRecentId;
+
   Future<void> addRecent(Track track) async {
+    // Same track again (loop, retry): it is already first in the history,
+    // no need to write to disk and rebuild the home screen.
+    if (track.id == _lastRecentId && _recents.containsKey(track.id)) return;
+    _lastRecentId = track.id;
     await _recents.put(track.id, {
       ...track.toMap(),
       'playedAt': DateTime.now().millisecondsSinceEpoch,
