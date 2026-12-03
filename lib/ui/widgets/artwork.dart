@@ -10,6 +10,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion.dart';
+
 /// Disk cache for artwork. The default one keeps only 200 images, so a
 /// library bigger than that downloaded thumbnails again and again.
 /// Thumbnails weigh ~10 KB: 2000 of them is ~20 MB, kept 60 days.
@@ -49,7 +51,7 @@ class Artwork extends StatelessWidget {
                 memCacheWidth: cacheSize,
                 memCacheHeight: cacheSize,
                 fit: BoxFit.cover,
-                fadeInDuration: const Duration(milliseconds: 150),
+                fadeInDuration: context.motion(Motion.short),
                 placeholder: (_, _) => placeholder,
                 errorWidget: (_, _, _) => placeholder,
               ),

@@ -15,6 +15,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../data/models/track.dart';
 import '../../providers/artwork_color_provider.dart';
@@ -31,22 +32,26 @@ class NowPlayingScreen extends ConsumerWidget {
 
   static const artworkHeroTag = 'now-playing-artwork';
 
-  /// "Slide up from the bottom" transition, like streaming players.
-  static Route<void> route() => PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 320),
-        reverseTransitionDuration: const Duration(milliseconds: 260),
-        pageBuilder: (_, _, _) => const NowPlayingScreen(),
-        transitionsBuilder: (_, animation, _, child) => SlideTransition(
-          position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(
-            CurvedAnimation(
-              parent: animation,
-              curve: Curves.easeOutCubic,
-              reverseCurve: Curves.easeInCubic,
-            ),
+  /// "Slide up from the bottom" transition, like streaming players. With
+  /// reduced motion the player simply appears.
+  static Route<void> route(BuildContext context) {
+    final reduce = context.reduceMotion;
+    return PageRouteBuilder<void>(
+      transitionDuration: reduce ? Duration.zero : const Duration(milliseconds: 320),
+      reverseTransitionDuration: reduce ? Duration.zero : const Duration(milliseconds: 260),
+      pageBuilder: (_, _, _) => const NowPlayingScreen(),
+      transitionsBuilder: (_, animation, _, child) => SlideTransition(
+        position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(
+          CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
           ),
-          child: child,
         ),
-      );
+        child: child,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -113,7 +118,7 @@ class _DynamicBackground extends ConsumerWidget {
     // Smooth transition between two artwork colors.
     return TweenAnimationBuilder<Color?>(
       tween: ColorTween(end: target),
-      duration: const Duration(milliseconds: 600),
+      duration: context.motion(const Duration(milliseconds: 600)),
       curve: Curves.easeOut,
       builder: (context, color, _) => DecoratedBox(
         decoration: BoxDecoration(
@@ -176,7 +181,7 @@ class _AnimatedArtwork extends ConsumerWidget {
     final playing = ref.watch(isPlayingProvider);
     return AnimatedScale(
       scale: playing ? 1.0 : 0.88,
-      duration: const Duration(milliseconds: 350),
+      duration: context.motion(const Duration(milliseconds: 350)),
       curve: Curves.easeOutBack,
       child: Hero(
         tag: NowPlayingScreen.artworkHeroTag,
@@ -189,7 +194,7 @@ class _AnimatedArtwork extends ConsumerWidget {
           ),
           // AnimatedSwitcher: cross-fade between two artworks on track change.
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
+            duration: context.motion(Motion.medium),
             child: Artwork(
               key: ValueKey(track.id),
               url: track.artworkUrl(),
@@ -237,7 +242,7 @@ class _TitleRow extends ConsumerWidget {
             tooltip: isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris',
             onPressed: () => ref.read(libraryRepositoryProvider).toggleFavorite(track),
             icon: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
+              duration: context.motion(Motion.short),
               transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
               child: Icon(
                 isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,

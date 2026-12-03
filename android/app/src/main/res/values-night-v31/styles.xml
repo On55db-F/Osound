@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: the system splash screen API (logo on the app
+         background). Removed when Flutter draws its first frame, which shows
+         the same logo at the same place, plus "By On55db" and the version. -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@color/osound_background</item>
+        <item name="android:windowSplashScreenBackground">@color/osound_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_osound_splash</item>
+        <item name="android:statusBarColor">@color/osound_background</item>
+        <item name="android:navigationBarColor">@color/osound_background</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@color/osound_background</item>
+    </style>
+</resources>

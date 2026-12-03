@@ -1,12 +1,14 @@
 // =============================================================================
 // Generic AsyncValue display: loading, error (with a "Retry"
-// button), data.
+// button), data. Going from one state to another cross-fades (one short
+// fade, instant with reduced motion); a refresh keeps the data on screen.
 // =============================================================================
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/errors.dart';
+import '../../core/motion.dart';
 
 class AsyncView<T> extends StatelessWidget {
   const AsyncView({
@@ -24,18 +26,30 @@ class AsyncView<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return value.when(
+    var state = 'data';
+    final child = value.when(
       // Keep the previous data during a refresh.
       skipLoadingOnRefresh: true,
       data: data,
-      loading: () => SizedBox(
-        height: loadingHeight,
-        child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+      loading: () {
+        state = 'loading';
+        return SizedBox(
+          height: loadingHeight,
+          child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+        );
+      },
+      error: (error, _) {
+        state = 'error';
+        return ErrorMessage(message: userMessageFor(error), onRetry: onRetry);
+      },
+    );
+    return AnimatedSwitcher(
+      duration: context.motion(Motion.short),
+      layoutBuilder: (current, previous) => Stack(
+        alignment: Alignment.topCenter,
+        children: [...previous, ?current],
       ),
-      error: (error, _) => ErrorMessage(
-        message: userMessageFor(error),
-        onRetry: onRetry,
-      ),
+      child: KeyedSubtree(key: ValueKey(state), child: child),
     );
   }
 }

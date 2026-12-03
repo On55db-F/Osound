@@ -10,6 +10,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../providers/player_providers.dart';
 
@@ -113,7 +114,7 @@ class PlayPauseButton extends ConsumerWidget {
     final controller = ref.read(playerControllerProvider);
 
     final icon = AnimatedSwitcher(
-      duration: const Duration(milliseconds: 180),
+      duration: context.motion(Motion.short),
       transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: child),
       child: loading && !playing
           ? SizedBox(

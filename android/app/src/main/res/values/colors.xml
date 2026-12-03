@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same near-black as the app (OsoundTheme.background): no white flash
+         at launch, and black pixels are off on OLED screens. -->
+    <color name="osound_background">#FF0B0B0D</color>
+</resources>

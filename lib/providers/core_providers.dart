@@ -47,3 +47,20 @@ final appSettingsProvider = Provider<AppSettings>(
 final updateServiceProvider = Provider<UpdateService>(
   (ref) => UpdateService(ref.read(appSettingsProvider)),
 );
+
+/// "Réduire les animations" (Settings). Read once from [AppSettings], then
+/// updated by the Settings screen so the whole app follows right away.
+final reduceMotionProvider = NotifierProvider<ReduceMotion, bool>(ReduceMotion.new);
+
+class ReduceMotion extends Notifier<bool> {
+  @override
+  bool build() => ref.read(appSettingsProvider).reduceMotion;
+
+  Future<void> set(bool value) async {
+    await ref.read(appSettingsProvider).setReduceMotion(value);
+    state = value;
+  }
+
+  /// After a settings reset.
+  void reload() => state = ref.read(appSettingsProvider).reduceMotion;
+}

@@ -146,6 +146,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ref.read(audioCacheProvider).maxBytes = _settings.audioCacheLimitMb * 1024 * 1024;
     ref.read(audioHandlerProvider).prefetchNextHead = _settings.prefetchNext;
     await setPrivateScreen(_settings.privateScreen);
+    ref.read(reduceMotionProvider.notifier).reload();
     final source = ref.read(musicSourceProvider);
     if (source is InnerTubeMusicSource) {
       await source.setRememberSession(_settings.rememberYouTubeSession);
@@ -276,6 +277,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           // ---------------------------------------------------------------
           const SettingsSection('Général'),
+          SwitchListTile(
+            value: ref.watch(reduceMotionProvider),
+            onChanged: (v) => ref.read(reduceMotionProvider.notifier).set(v),
+            secondary: const Icon(Icons.animation),
+            title: const Text('Réduire les animations'),
+            subtitle: const Text(
+              'Les écrans changent sans animation. Le réglage « Supprimer les '
+              'animations » du téléphone fait la même chose.',
+            ),
+          ),
           SwitchListTile(
             value: advanced,
             onChanged: _setAdvanced,

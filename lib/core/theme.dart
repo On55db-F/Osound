@@ -22,7 +22,31 @@ class OsoundTheme {
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: background,
-      splashFactory: InkSparkle.splashFactory,
+      // Plain ripple: InkSparkle runs a shader on every touch, the ripple
+      // costs much less GPU for nearly the same look.
+      splashFactory: InkRipple.splashFactory,
+      // Messages float above the mini-player and the tabs instead of
+      // pushing them, and disappear on their own.
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: const Color(0xFF26262C),
+        contentTextStyle: const TextStyle(color: Colors.white, fontSize: 14),
+        actionTextColor: accent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        insetPadding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: surface,
+        showDragHandle: true,
+        dragHandleColor: Colors.white24,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: background,
         surfaceTintColor: Colors.transparent,

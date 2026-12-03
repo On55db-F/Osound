@@ -121,12 +121,13 @@ A `vX.Y.Z` release (with the universal `osound-vX.Y.Z.apk`, the per-ABI `osound-
 
 ```
 lib/
-├── main.dart                         Initialization (Hive, audio session, cache, source, AudioService)
-├── app.dart                          MaterialApp + theme
+├── main.dart                         Launch screen first, then setup (Hive, audio session, cache, source, AudioService)
+├── app.dart                          MaterialApp + theme + reduced motion
 ├── core/
 │   ├── constants.dart                Switches (audio offload, debounce…)
 │   ├── diagnostics.dart              In-memory playback diagnostics log
 │   ├── errors.dart                   Typed errors + user-facing messages (French)
+│   ├── motion.dart                   Animation durations + reduced motion
 │   └── theme.dart                    Dark theme (OLED)
 ├── data/
 │   ├── models/track.dart             Track model (+ MediaItem / Hive Map conversion)
@@ -150,6 +151,7 @@ lib/
 │   └── chunked_audio_source.dart     Chunked audio download fed to the player
 ├── providers/                        Riverpod (player state, library, lifecycle)
 └── ui/
+    ├── splash/                       Launch screen (OsoundBoot) and the logo drawn in code
     ├── shell/app_shell.dart          Tabs + nested Navigators + persistent mini-player
     ├── home/home_screen.dart         Home: recents, recommendations
     ├── search/search_screen.dart     Search (debounce)
@@ -217,10 +219,16 @@ lib/
 - Clearing the audio cache keeps the track being played and downloads in progress (`.part` / `.mime`).
 - The version shown at the bottom of Settings is `lib/core/app_version.dart`, kept in sync by `./tool/version.sh` (checked by `test/app_version_test.dart`).
 
+## Launch screen, logo and animations
+
+- Startup: the native launch screen (Android `res/drawable*/launch_background.xml`, `res/values-v31/styles.xml` for the Android 12+ splash API; iOS `Base.lproj/LaunchScreen.storyboard`) shows the logo at 96 dp/pt in the center of the dark background. `main()` then calls `runApp(OsoundBoot(...))` right away: Flutter's first frame is `SplashScreen` (same logo at the same place, plus "By On55db" and the version), and the setup (`_start` in `main.dart`: Hive, audio session, cache, source, AudioService) runs while it is shown. The app is built under the splash, which fades out; minimum time on screen: `kSplashMinVisible` (350 ms from the first frame).
+- Logo: one geometry, three places: `lib/ui/splash/osound_logo.dart` (drawn in code), `res/drawable/ic_osound_mark.xml` / `ic_osound_splash.xml` / `ic_launcher_foreground.xml` (Android vectors) and `tool/make_logo.py` (Pillow), which writes the bitmaps: Android legacy launcher icons, iOS app icons and the iOS `LaunchImage`. Change the geometry in all three, then run `python3 tool/make_logo.py`.
+- Animations: durations in `lib/core/motion.dart`. Every animation is one-shot (no repeating controller), and hidden tabs run with `TickerMode` off. Use `context.motion(duration)`, which returns zero when animations are reduced: the system setting or the app's "Réduire les animations" (`reduceMotionProvider`, applied to `MediaQuery.disableAnimations` in `app.dart`).
+
 ## What has been verified
 
 - `flutter analyze`: no issues.
-- `flutter test`: 50 tests pass (InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download and its disk cache against a local HTTP server, Invidious/Piped parsers, request sharing, the updater's version channels and APK choice, settings validation and reset, cache clearing, and the Settings screens in basic and advanced mode).
+- `flutter test`: 55 tests pass (InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download and its disk cache against a local HTTP server, Invidious/Piped parsers, request sharing, the updater's version channels and APK choice, settings validation and reset, cache clearing, the Settings screens in basic and advanced mode, and the launch screen).
 - The release APK builds on GitHub Actions.
 
 Playback and the built-in updater have been tested on a real Android phone. The iOS app builds on GitHub Actions; it has not been tested on a real iPhone yet (pre-release).
