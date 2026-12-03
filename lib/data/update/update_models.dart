@@ -12,6 +12,15 @@ const kUpdateRepoName = 'Osound';
 const kReleasesPageUrl =
     'https://github.com/$kUpdateRepoOwner/$kUpdateRepoName/releases';
 
+/// iOS: the Osound source for SideStore (and AltStore), published with each
+/// release. This address always points to the latest one.
+const kSideStoreSourceUrl =
+    '$kReleasesPageUrl/latest/download/osound-sidestore.json';
+
+/// iOS: README section explaining how to install Osound with SideStore.
+const kIosInstallGuideUrl =
+    'https://github.com/$kUpdateRepoOwner/$kUpdateRepoName#install-on-ios-pre-release';
+
 /// A MAJOR.MINOR.PATCH version ("v0.5.0", "0.5.0+12" and "0.5.0" all parse).
 class AppVersion implements Comparable<AppVersion> {
   const AppVersion(this.major, this.minor, this.patch);

@@ -34,7 +34,7 @@ Osound is an open-source music app for Android and iOS (iOS is a pre-release for
   - **Your data**: a page that explains everything Osound stores on your phone, where, and what goes out (and what never does), with a button to delete each item or everything at once;
   - **Security**: private screen (hides Osound in recent apps and blocks screenshots; on iPhone it hides the app's content in the app switcher, since iOS doesn't let apps block screenshots) and the list of protections that are always on;
   - the app version, at the bottom.
-- **Built-in updates**: when you open Osound, it checks the official releases and offers the new version with its patch notes. One tap downloads the right file for your phone and installs it over the current app, keeping all your data. In Settings you choose which updates you get: all (default), minor, major, or manual (opens this page). On iPhone, Osound tells you about the new version and opens its page; you install it the same way as the first time (see [Install on iOS](#install-on-ios-pre-release)).
+- **Built-in updates**: when you open Osound, it checks the official releases and offers the new version with its patch notes. One tap downloads the right file for your phone and installs it over the current app, keeping all your data. In Settings you choose which updates you get: all (default), minor, major, or manual (opens this page). On iPhone, the update is installed by SideStore in one tap (see [Install on iOS](#install-on-ios-pre-release)).
 - **Built-in diagnostics** (🐞 button on the Now Playing screen): if a song won't play, you can copy a short report and share it to help fix the problem. It never leaves your phone unless you share it yourself.
 
 The app is in French.
@@ -50,7 +50,7 @@ _Screenshots coming soon._
 | | |
 |---|---|
 | **Android** | Android 7.0 (Nougat) or newer |
-| **iOS** | iOS 15 or newer, iPhone and iPad (pre-release, installed with AltStore or Sideloadly) |
+| **iOS** | iOS 15 or newer, iPhone and iPad (pre-release, installed for free with SideStore, see below) |
 | **Internet** | Needed to search and play music |
 | **Storage** | About 60 MB to download; keep about 200 MB free |
 | **Account** | None needed |
@@ -77,18 +77,22 @@ Osound is not on the Google Play Store (see [Why not on the Play Store?](#why-no
 
 The iOS version is a **pre-release for testing**: it has the same features as the Android version and comes out at the same time, in the same release, but it hasn't been tested as much yet. Please report anything that doesn't work in an [issue](https://github.com/On55db-F/Osound/issues).
 
-Osound can't be on the App Store (see [Why not on the Play Store?](#why-not-on-the-play-store)), and the file isn't signed by Apple. You install it with a **sideloading tool**, which signs the app with your own Apple ID (a free one works):
+**Honest answer first.** Without the App Store, Apple only lets an app run on an iPhone if it is signed with an Apple ID, and a signature made with a free Apple ID lasts **7 days**. There is no way around that without paying Apple 99 € a year, and Osound won't ask you to. The simplest free solution is **SideStore**: a free, open-source app on your iPhone that installs Osound, renews it every week in the background and installs its updates. A computer is needed **once**, to install SideStore; after that, everything happens on the iPhone.
 
-1. On your computer, install **[AltStore](https://altstore.io)** or **[Sideloadly](https://sideloadly.io)** and follow its setup guide.
-2. On the **[Releases page](https://github.com/On55db-F/Osound/releases/latest)**, under **Assets**, download **`osound-vX.Y.Z-ios.ipa`**.
-3. Open that file with AltStore or Sideloadly, connect your iPhone, and install it with your Apple ID.
-4. On the iPhone, the first time: **Settings → General → VPN & Device Management**, tap your Apple ID and **Trust**. On iOS 16 and newer, also turn on **Settings → Privacy & Security → Developer Mode** when asked.
-5. Open **Osound** from your home screen.
+### One-time setup (about 15 minutes, with a computer)
 
-**Good to know:**
-- With a free Apple ID, Apple lets a sideloaded app run for **7 days**. AltStore renews it automatically when your phone and computer are on the same Wi-Fi; with Sideloadly, install it again. Your data is kept.
-- **To update**, Osound tells you when a new version is out and opens its page. Download the new `.ipa` and install it the same way, with the same Apple ID: it replaces the current app and keeps your favorites, playlists, history and settings.
-- An Apple ID with a paid developer account lifts the 7-day limit.
+1. On the iPhone, install **LocalDevVPN** from the App Store (free). SideStore uses it to talk to the iPhone itself; nothing leaves your phone. Open it, tap **Connect** and allow the VPN.
+2. On a computer (Windows, Mac or Linux), install **[iloader](https://iloader.app)** (on Windows, also install iTunes). Connect the iPhone with a cable, tap **Trust** on the iPhone, sign in with your Apple ID in iloader and choose **SideStore (Stable)**. iloader installs SideStore and its pairing file. You can unplug and forget the computer.
+3. On the iPhone: **Settings → General → VPN & Device Management**, tap your Apple ID and **Trust**. Then **Settings → Privacy & Security → Developer Mode**, turn it on, restart and confirm.
+4. Open SideStore, go to **Sources**, tap **+** and paste this address: `https://github.com/On55db-F/Osound/releases/latest/download/osound-sidestore.json`. Osound appears: tap **Install**.
+
+### Then, every day: nothing special
+
+- **Renewal**: SideStore renews Osound (and itself) before the 7 days are up, in the background, as long as LocalDevVPN is connected. To check, open SideStore → **My Apps**: the counter next to Osound goes back to **7 days** after a refresh (tap it to refresh by hand). If you ever see "App not available" or "Unable to verify integrity", open LocalDevVPN, then SideStore, and tap the counter.
+- **Updates**: when a new version is out, Osound shows it at startup. Tap **Mettre à jour**: SideStore opens and installs it over the current app, keeping your favorites, playlists, history and settings. SideStore also shows the update in its own list.
+- **Free Apple ID limits**: 3 sideloaded apps at a time (SideStore counts as one) and 10 new app IDs per week.
+
+_Prefer another tool?_ AltStore or Sideloadly also work: download `osound-vX.Y.Z-ios.ipa` from the [Releases page](https://github.com/On55db-F/Osound/releases/latest) and install it with them. AltStore can use the same source link.
 
 ---
 

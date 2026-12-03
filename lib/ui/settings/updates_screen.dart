@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_version.dart';
+import '../../data/update/update_models.dart';
 import '../../data/settings/app_settings.dart';
 import '../../providers/core_providers.dart';
 import '../update/update_dialog.dart';
@@ -69,6 +70,14 @@ class _UpdatesScreenState extends ConsumerState<UpdatesScreen> {
     }
   }
 
+  /// iOS: adds the Osound source to SideStore (updates listed there too).
+  Future<void> _addSideStoreSource() async {
+    final updater = ref.read(updateServiceProvider);
+    if (!await updater.addSideStoreSource()) {
+      await updater.openReleasesPage(kIosInstallGuideUrl);
+    }
+  }
+
   Future<void> _forgetSkipped() async {
     await _settings.setSkippedUpdateVersion(null);
     if (!mounted) return;
@@ -89,9 +98,9 @@ class _UpdatesScreenState extends ConsumerState<UpdatesScreen> {
           SettingsNote(Platform.isIOS
               ? 'Vérifiées au démarrage de l\'app (une fois, pas en continu), '
                   'uniquement depuis le dépôt officiel On55db-F/Osound. Sur '
-                  'iPhone, Osound te prévient et ouvre la page de la version : '
-                  'tu installes le fichier .ipa avec ton outil habituel '
-                  '(AltStore, Sideloadly…), par-dessus l\'app actuelle.'
+                  'iPhone, « Mettre à jour » passe la nouvelle version à '
+                  'SideStore, qui l\'installe par-dessus l\'app actuelle en '
+                  'gardant tes données.'
               : 'Vérifiées au démarrage de l\'app (une fois, pas en continu), '
                   'uniquement depuis le dépôt officiel On55db-F/Osound. Avant '
                   'l\'installation, le fichier est contrôlé : empreinte SHA-256, '
@@ -136,6 +145,18 @@ class _UpdatesScreenState extends ConsumerState<UpdatesScreen> {
               child: Center(child: CircularProgressIndicator()),
             ),
           if (_status != null) SettingsNote(_status!),
+          if (Platform.isIOS) ...[
+            const SettingsSection('SideStore'),
+            ListTile(
+              leading: const Icon(Icons.add_link),
+              title: const Text('Ajouter la source Osound à SideStore'),
+              subtitle: const Text(
+                'SideStore affichera Osound et ses mises à jour, et renouvelle '
+                'la signature de l\'app tous les 7 jours.',
+              ),
+              onTap: _addSideStoreSource,
+            ),
+          ],
           if (advanced && skipped != null) ...[
             const SettingsSection('Avancé'),
             ListTile(

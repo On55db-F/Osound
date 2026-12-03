@@ -80,8 +80,8 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
             icon: Icons.verified_outlined,
             title: 'Mises à jour vérifiées',
             text: Platform.isIOS
-                ? 'Proposées uniquement depuis le dépôt officiel. Sur iPhone, '
-                    'tu installes toi-même le fichier depuis GitHub.'
+                ? 'Proposées uniquement depuis le dépôt officiel, et installées '
+                    'par SideStore avec ta confirmation.'
                 : 'Uniquement depuis le dépôt officiel, avec contrôle de '
                     'l\'empreinte SHA-256 et de la clé de signature. Android '
                     'demande toujours ta confirmation.',

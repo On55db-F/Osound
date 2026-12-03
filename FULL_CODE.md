@@ -74,8 +74,9 @@ flutter:
 #
 #  - prepare: reads the version and decides whether a release is published.
 #  - android: signed APKs (one per architecture + universal).
-#  - ios:     unsigned .ipa (pre-release, for sideloading with AltStore,
-#             Sideloadly…; no Apple developer account needed).
+#  - ios:     unsigned .ipa (pre-release, installed with SideStore; no paid
+#             Apple developer account needed) and the SideStore source
+#             osound-sidestore.json that points to it.
 #  - release: only from main, only for a new version, only if BOTH builds
 #             succeeded.
 name: Build apps
@@ -140,7 +141,7 @@ jobs:
 
           ### iOS (pre-release)
 
-          \`osound-v$VERSION-ios.ipa\`: test build for iPhone and iPad (iOS 15 or later). It is not signed by Apple: install it with AltStore or Sideloadly (see the README). Same features as Android; updates are announced in the app but installed again with your sideloading tool.
+          \`osound-v$VERSION-ios.ipa\`: test build for iPhone and iPad (iOS 15 or later), same features as Android. It is not signed by Apple: install it with SideStore (see the README), which also installs updates and renews the app every 7 days. SideStore source: https://github.com/On55db-F/Osound/releases/latest/download/osound-sidestore.json
           EOF
 
       - name: Keep the release notes
@@ -259,11 +260,27 @@ jobs:
           zip -qry "dist/osound-v$V-ios.ipa" Payload
           ls -l dist
 
+      - name: Get the release notes
+        uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+
+      # SideStore source: lists this version and its .ipa. Attached to the
+      # release, so .../releases/latest/download/osound-sidestore.json always
+      # serves the latest one.
+      - name: Write the SideStore source
+        run: |
+          V=${{ needs.prepare.outputs.version }}
+          python3 tool/make_sidestore_source.py "$V" "dist/osound-v$V-ios.ipa" \
+            release-notes.md dist/osound-sidestore.json
+
       - name: Keep the IPA as an artifact
         uses: actions/upload-artifact@v4
         with:
           name: osound-v${{ needs.prepare.outputs.version }}-ios-build${{ github.run_number }}
-          path: dist/*.ipa
+          path: |
+            dist/*.ipa
+            dist/osound-sidestore.json
 
   release:
     needs: [prepare, android, ios]
@@ -285,6 +302,7 @@ jobs:
           files: |
             dist/*.apk
             dist/*.ipa
+            dist/osound-sidestore.json
 
       - name: Notify Discord on release
         env:
@@ -1296,9 +1314,12 @@ import UIKit
 //  - "org.osound/security" setPrivateScreen: covers the app's content while
 //    it is in the app switcher (lib/core/security.dart). iOS gives apps no
 //    way to block screenshots, so only the app switcher is covered.
-//  - "org.osound/updater" openUrl: opens the GitHub release page. A
-//    sideloaded app can't replace itself, so the update popup only points
-//    to the new .ipa (lib/data/update/update_service.dart).
+//  - "org.osound/updater": a sideloaded app can't replace itself, so
+//    updates go through SideStore (lib/data/update/update_service.dart):
+//    openSideStore asks SideStore to install the new .ipa
+//    (sidestore://install?url=…) or to add the Osound source
+//    (sidestore://source?url=…) and answers false when SideStore isn't
+//    installed; openUrl opens a GitHub page (fallback).
 //  - No cloud backup: the app's folders (library, settings, caches) are
 //    excluded from iCloud and computer backups, like allowBackup="false" on
 //    Android.
@@ -1336,11 +1357,29 @@ import UIKit
     FlutterMethodChannel(name: "org.osound/updater", binaryMessenger: messenger)
       .setMethodCallHandler { call, result in
         switch call.method {
+        case "openSideStore":
+          let args = call.arguments as? [String: Any]
+          guard let action = args?["action"] as? String,
+            action == "install" || action == "source",
+            let target = args?["url"] as? String,
+            AppDelegate.isOfficial(target),
+            var components = URLComponents(string: "sidestore://\(action)")
+          else {
+            result(false)
+            return
+          }
+          components.queryItems = [URLQueryItem(name: "url", value: target)]
+          guard let url = components.url else {
+            result(false)
+            return
+          }
+          // Completes with false when no installed app handles sidestore://.
+          UIApplication.shared.open(url, options: [:]) { opened in result(opened) }
         case "openUrl":
           let args = call.arguments as? [String: Any]
           // Only the official repository's pages are opened.
           if let text = args?["url"] as? String,
-            text.hasPrefix("https://github.com/On55db-F/Osound/"),
+            AppDelegate.isOfficial(text),
             let url = URL(string: text)
           {
             UIApplication.shared.open(url)
@@ -1350,6 +1389,12 @@ import UIKit
           result(FlutterMethodNotImplemented)
         }
       }
+  }
+
+  /// Only the official repository's pages and files are opened.
+  static func isOfficial(_ url: String) -> Bool {
+    url.hasPrefix("https://github.com/On55db-F/Osound/")
+      || url.hasPrefix("https://github.com/On55db-F/Osound#")
   }
 
   /// Documents (Hive storage) and Library (settings, caches, logs) are left
@@ -1409,6 +1454,105 @@ final class PrivacyCover {
     return windows.first { $0.isKeyWindow } ?? windows.first
   }
 }
+```
+
+## `tool/make_sidestore_source.py`
+
+```
+#!/usr/bin/env python3
+"""Writes the Osound source for SideStore / AltStore (iOS).
+
+Run by GitHub Actions for each release; the file is attached to the release
+as osound-sidestore.json, so the address
+https://github.com/On55db-F/Osound/releases/latest/download/osound-sidestore.json
+always serves the latest one. SideStore reads it to list Osound, offer its
+updates and refresh it.
+
+Format: AltStore source (v2), as also read by SideStore. The legacy
+top-level version fields are kept for older SideStore versions.
+
+Usage: make_sidestore_source.py VERSION IPA_PATH NOTES_PATH OUTPUT_PATH
+"""
+
+import datetime
+import json
+import os
+import re
+import sys
+
+REPO = "https://github.com/On55db-F/Osound"
+RAW = "https://raw.githubusercontent.com/On55db-F/Osound/main"
+
+
+def plain(markdown: str) -> str:
+    """Release notes as plain text (SideStore shows them as is)."""
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", markdown)
+    text = text.replace("**", "").replace("`", "")
+    text = re.sub(r"^#+\s*", "", text, flags=re.M)
+    text = re.sub(r"^(\s*)[-*] ", r"\1• ", text, flags=re.M)
+    return text.strip()[:4000]
+
+
+def main() -> None:
+    version, ipa, notes_path, output = sys.argv[1:5]
+    size = os.path.getsize(ipa)
+    with open(notes_path, encoding="utf-8") as f:
+        notes = plain(f.read())
+    now = datetime.datetime.now(datetime.timezone.utc)
+    date = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    url = f"{REPO}/releases/download/v{version}/{os.path.basename(ipa)}"
+
+    source = {
+        "name": "Osound",
+        "identifier": "org.osound.source",
+        "sourceURL": f"{REPO}/releases/latest/download/osound-sidestore.json",
+        "subtitle": "Free music streaming, no ads, no tracking.",
+        "website": REPO,
+        "tintColor": "2BD9A0",
+        "iconURL": f"{RAW}/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
+        "apps": [
+            {
+                "name": "Osound",
+                "bundleIdentifier": "org.osound.osound",
+                "developerName": "On55db",
+                "subtitle": "Free music streaming, no ads, no tracking.",
+                "localizedDescription": (
+                    "Open-source music app: search any song, build playlists "
+                    "and listen in the background, without an account, ads or "
+                    "tracking, built to save battery. iOS pre-release (same "
+                    "features as Android). The app is in French."
+                ),
+                "iconURL": f"{RAW}/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
+                "tintColor": "2BD9A0",
+                "beta": True,
+                "screenshotURLs": [],
+                "versions": [
+                    {
+                        "version": version,
+                        "date": date,
+                        "localizedDescription": notes,
+                        "downloadURL": url,
+                        "size": size,
+                        "minOSVersion": "15.0",
+                    }
+                ],
+                # Legacy fields (older SideStore / AltStore versions).
+                "version": version,
+                "versionDate": date,
+                "versionDescription": notes,
+                "downloadURL": url,
+                "size": size,
+            }
+        ],
+        "news": [],
+    }
+    with open(output, "w", encoding="utf-8") as f:
+        json.dump(source, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 ## `lib/main.dart`
@@ -4100,6 +4244,15 @@ const kUpdateRepoName = 'Osound';
 const kReleasesPageUrl =
     'https://github.com/$kUpdateRepoOwner/$kUpdateRepoName/releases';
 
+/// iOS: the Osound source for SideStore (and AltStore), published with each
+/// release. This address always points to the latest one.
+const kSideStoreSourceUrl =
+    '$kReleasesPageUrl/latest/download/osound-sidestore.json';
+
+/// iOS: README section explaining how to install Osound with SideStore.
+const kIosInstallGuideUrl =
+    'https://github.com/$kUpdateRepoOwner/$kUpdateRepoName#install-on-ios-pre-release';
+
 /// A MAJOR.MINOR.PATCH version ("v0.5.0", "0.5.0+12" and "0.5.0" all parse).
 class AppVersion implements Comparable<AppVersion> {
   const AppVersion(this.major, this.minor, this.patch);
@@ -4303,8 +4456,9 @@ String plainReleaseNotes(String markdown) {
 //
 // Android: the full flow below. iOS (pre-release, sideloaded .ipa): an app
 // that isn't from the App Store can't replace itself, so only the check and
-// the popup are used; "Télécharger" opens the release page and the .ipa is
-// installed again with the sideloading tool (AltStore, Sideloadly…).
+// the popup are used; "Mettre à jour" hands the new .ipa to SideStore
+// (sidestore://install), which installs it over the current app. Without
+// SideStore, the release page is opened instead.
 //
 //  1. check(): one request to the GitHub API of the official repository
 //     (api.github.com, no account, no identifier sent), at most once per
@@ -4542,6 +4696,34 @@ class UpdateService {
 
   Future<void> openReleasesPage([String url = kReleasesPageUrl]) =>
       _channel.invokeMethod<void>('openUrl', {'url': url});
+
+  /// iOS: asks SideStore to install the .ipa of [release]. Falls back to the
+  /// release page when SideStore isn't installed (or the release has no
+  /// .ipa).
+  Future<void> installWithSideStore(UpdateRelease release) async {
+    final ipa = pickIpa(release);
+    var opened = false;
+    if (ipa != null) {
+      try {
+        opened = await _channel.invokeMethod<bool>(
+                'openSideStore', {'action': 'install', 'url': ipa.url.toString()}) ??
+            false;
+      } catch (_) {}
+    }
+    if (!opened) await openReleasesPage(release.pageUrl);
+  }
+
+  /// iOS: adds the Osound source to SideStore, so SideStore lists Osound and
+  /// offers its updates. Returns false if SideStore isn't installed.
+  Future<bool> addSideStoreSource() async {
+    try {
+      return await _channel.invokeMethod<bool>(
+              'openSideStore', {'action': 'source', 'url': kSideStoreSourceUrl}) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
 
   Future<void> _onNativeCall(MethodCall call) async {
     if (call.method != 'installStatus') return;
@@ -8444,6 +8626,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_version.dart';
+import '../../data/update/update_models.dart';
 import '../../data/settings/app_settings.dart';
 import '../../providers/core_providers.dart';
 import '../update/update_dialog.dart';
@@ -8503,6 +8686,14 @@ class _UpdatesScreenState extends ConsumerState<UpdatesScreen> {
     }
   }
 
+  /// iOS: adds the Osound source to SideStore (updates listed there too).
+  Future<void> _addSideStoreSource() async {
+    final updater = ref.read(updateServiceProvider);
+    if (!await updater.addSideStoreSource()) {
+      await updater.openReleasesPage(kIosInstallGuideUrl);
+    }
+  }
+
   Future<void> _forgetSkipped() async {
     await _settings.setSkippedUpdateVersion(null);
     if (!mounted) return;
@@ -8523,9 +8714,9 @@ class _UpdatesScreenState extends ConsumerState<UpdatesScreen> {
           SettingsNote(Platform.isIOS
               ? 'Vérifiées au démarrage de l\'app (une fois, pas en continu), '
                   'uniquement depuis le dépôt officiel On55db-F/Osound. Sur '
-                  'iPhone, Osound te prévient et ouvre la page de la version : '
-                  'tu installes le fichier .ipa avec ton outil habituel '
-                  '(AltStore, Sideloadly…), par-dessus l\'app actuelle.'
+                  'iPhone, « Mettre à jour » passe la nouvelle version à '
+                  'SideStore, qui l\'installe par-dessus l\'app actuelle en '
+                  'gardant tes données.'
               : 'Vérifiées au démarrage de l\'app (une fois, pas en continu), '
                   'uniquement depuis le dépôt officiel On55db-F/Osound. Avant '
                   'l\'installation, le fichier est contrôlé : empreinte SHA-256, '
@@ -8570,6 +8761,18 @@ class _UpdatesScreenState extends ConsumerState<UpdatesScreen> {
               child: Center(child: CircularProgressIndicator()),
             ),
           if (_status != null) SettingsNote(_status!),
+          if (Platform.isIOS) ...[
+            const SettingsSection('SideStore'),
+            ListTile(
+              leading: const Icon(Icons.add_link),
+              title: const Text('Ajouter la source Osound à SideStore'),
+              subtitle: const Text(
+                'SideStore affichera Osound et ses mises à jour, et renouvelle '
+                'la signature de l\'app tous les 7 jours.',
+              ),
+              onTap: _addSideStoreSource,
+            ),
+          ],
           if (advanced && skipped != null) ...[
             const SettingsSection('Avancé'),
             ListTile(
@@ -9042,8 +9245,8 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
             icon: Icons.verified_outlined,
             title: 'Mises à jour vérifiées',
             text: Platform.isIOS
-                ? 'Proposées uniquement depuis le dépôt officiel. Sur iPhone, '
-                    'tu installes toi-même le fichier depuis GitHub.'
+                ? 'Proposées uniquement depuis le dépôt officiel, et installées '
+                    'par SideStore avec ta confirmation.'
                 : 'Uniquement depuis le dépôt officiel, avec contrôle de '
                     'l\'empreinte SHA-256 et de la clé de signature. Android '
                     'demande toujours ta confirmation.',
@@ -9107,7 +9310,8 @@ class _Protection extends StatelessWidget {
 // =============================================================================
 // Update popup: new version, its patch notes, and the install flow.
 // Android: download with progress -> checks -> Android's confirmation screen.
-// iOS: "Télécharger" opens the release page (the .ipa is sideloaded again).
+// iOS: "Mettre à jour" hands the new .ipa to SideStore (release page if
+// SideStore isn't installed).
 // =============================================================================
 
 import 'dart:async';
@@ -9182,7 +9386,7 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
 
   Future<void> _install() async {
     if (!UpdateService.canInstallInApp) {
-      await _service.openReleasesPage(widget.release.pageUrl);
+      await _service.installWithSideStore(widget.release);
       if (mounted) Navigator.of(context).pop();
       return;
     }
@@ -9267,11 +9471,9 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
                 Text(
                   UpdateService.canInstallInApp
                       ? 'Tes favoris, playlists, historique et réglages sont conservés.'
-                      : 'Sur iPhone : télécharge le fichier .ipa sur GitHub et '
-                          'installe-le avec ton outil habituel (AltStore, '
-                          'Sideloadly…) par-dessus l\'app actuelle, avec le même '
-                          'identifiant Apple, pour garder tes favoris, playlists '
-                          'et réglages.',
+                      : 'SideStore va s\'ouvrir et installer la nouvelle version '
+                          'par-dessus l\'app actuelle. Tes favoris, playlists, '
+                          'historique et réglages sont conservés.',
                   style: const TextStyle(color: Colors.white54, fontSize: 12),
                 ),
               ],
@@ -9331,7 +9533,7 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
               ? 'Réessayer'
               : UpdateService.canInstallInApp
                   ? 'Installer'
-                  : 'Télécharger'),
+                  : 'Mettre à jour'),
         ),
     ];
 

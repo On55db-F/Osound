@@ -9,9 +9,12 @@ import UIKit
 //  - "org.osound/security" setPrivateScreen: covers the app's content while
 //    it is in the app switcher (lib/core/security.dart). iOS gives apps no
 //    way to block screenshots, so only the app switcher is covered.
-//  - "org.osound/updater" openUrl: opens the GitHub release page. A
-//    sideloaded app can't replace itself, so the update popup only points
-//    to the new .ipa (lib/data/update/update_service.dart).
+//  - "org.osound/updater": a sideloaded app can't replace itself, so
+//    updates go through SideStore (lib/data/update/update_service.dart):
+//    openSideStore asks SideStore to install the new .ipa
+//    (sidestore://install?url=…) or to add the Osound source
+//    (sidestore://source?url=…) and answers false when SideStore isn't
+//    installed; openUrl opens a GitHub page (fallback).
 //  - No cloud backup: the app's folders (library, settings, caches) are
 //    excluded from iCloud and computer backups, like allowBackup="false" on
 //    Android.
@@ -49,11 +52,29 @@ import UIKit
     FlutterMethodChannel(name: "org.osound/updater", binaryMessenger: messenger)
       .setMethodCallHandler { call, result in
         switch call.method {
+        case "openSideStore":
+          let args = call.arguments as? [String: Any]
+          guard let action = args?["action"] as? String,
+            action == "install" || action == "source",
+            let target = args?["url"] as? String,
+            AppDelegate.isOfficial(target),
+            var components = URLComponents(string: "sidestore://\(action)")
+          else {
+            result(false)
+            return
+          }
+          components.queryItems = [URLQueryItem(name: "url", value: target)]
+          guard let url = components.url else {
+            result(false)
+            return
+          }
+          // Completes with false when no installed app handles sidestore://.
+          UIApplication.shared.open(url, options: [:]) { opened in result(opened) }
         case "openUrl":
           let args = call.arguments as? [String: Any]
           // Only the official repository's pages are opened.
           if let text = args?["url"] as? String,
-            text.hasPrefix("https://github.com/On55db-F/Osound/"),
+            AppDelegate.isOfficial(text),
             let url = URL(string: text)
           {
             UIApplication.shared.open(url)
@@ -63,6 +84,12 @@ import UIKit
           result(FlutterMethodNotImplemented)
         }
       }
+  }
+
+  /// Only the official repository's pages and files are opened.
+  static func isOfficial(_ url: String) -> Bool {
+    url.hasPrefix("https://github.com/On55db-F/Osound/")
+      || url.hasPrefix("https://github.com/On55db-F/Osound#")
   }
 
   /// Documents (Hive storage) and Library (settings, caches, logs) are left

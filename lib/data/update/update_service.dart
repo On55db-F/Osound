@@ -3,8 +3,9 @@
 //
 // Android: the full flow below. iOS (pre-release, sideloaded .ipa): an app
 // that isn't from the App Store can't replace itself, so only the check and
-// the popup are used; "Télécharger" opens the release page and the .ipa is
-// installed again with the sideloading tool (AltStore, Sideloadly…).
+// the popup are used; "Mettre à jour" hands the new .ipa to SideStore
+// (sidestore://install), which installs it over the current app. Without
+// SideStore, the release page is opened instead.
 //
 //  1. check(): one request to the GitHub API of the official repository
 //     (api.github.com, no account, no identifier sent), at most once per
@@ -242,6 +243,34 @@ class UpdateService {
 
   Future<void> openReleasesPage([String url = kReleasesPageUrl]) =>
       _channel.invokeMethod<void>('openUrl', {'url': url});
+
+  /// iOS: asks SideStore to install the .ipa of [release]. Falls back to the
+  /// release page when SideStore isn't installed (or the release has no
+  /// .ipa).
+  Future<void> installWithSideStore(UpdateRelease release) async {
+    final ipa = pickIpa(release);
+    var opened = false;
+    if (ipa != null) {
+      try {
+        opened = await _channel.invokeMethod<bool>(
+                'openSideStore', {'action': 'install', 'url': ipa.url.toString()}) ??
+            false;
+      } catch (_) {}
+    }
+    if (!opened) await openReleasesPage(release.pageUrl);
+  }
+
+  /// iOS: adds the Osound source to SideStore, so SideStore lists Osound and
+  /// offers its updates. Returns false if SideStore isn't installed.
+  Future<bool> addSideStoreSource() async {
+    try {
+      return await _channel.invokeMethod<bool>(
+              'openSideStore', {'action': 'source', 'url': kSideStoreSourceUrl}) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
 
   Future<void> _onNativeCall(MethodCall call) async {
     if (call.method != 'installStatus') return;

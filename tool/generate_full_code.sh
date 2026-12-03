@@ -22,6 +22,7 @@ files=(
   android/app/build.gradle.kts
   ios/Runner/Info.plist
   ios/Runner/AppDelegate.swift
+  tool/make_sidestore_source.py
   lib/main.dart
   lib/app.dart
   lib/core/constants.dart

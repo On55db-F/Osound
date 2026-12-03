@@ -3,8 +3,9 @@
 #
 #  - prepare: reads the version and decides whether a release is published.
 #  - android: signed APKs (one per architecture + universal).
-#  - ios:     unsigned .ipa (pre-release, for sideloading with AltStore,
-#             Sideloadly…; no Apple developer account needed).
+#  - ios:     unsigned .ipa (pre-release, installed with SideStore; no paid
+#             Apple developer account needed) and the SideStore source
+#             osound-sidestore.json that points to it.
 #  - release: only from main, only for a new version, only if BOTH builds
 #             succeeded.
 name: Build apps
@@ -69,7 +70,7 @@ jobs:
 
           ### iOS (pre-release)
 
-          \`osound-v$VERSION-ios.ipa\`: test build for iPhone and iPad (iOS 15 or later). It is not signed by Apple: install it with AltStore or Sideloadly (see the README). Same features as Android; updates are announced in the app but installed again with your sideloading tool.
+          \`osound-v$VERSION-ios.ipa\`: test build for iPhone and iPad (iOS 15 or later), same features as Android. It is not signed by Apple: install it with SideStore (see the README), which also installs updates and renews the app every 7 days. SideStore source: https://github.com/On55db-F/Osound/releases/latest/download/osound-sidestore.json
           EOF
 
       - name: Keep the release notes
@@ -188,11 +189,27 @@ jobs:
           zip -qry "dist/osound-v$V-ios.ipa" Payload
           ls -l dist
 
+      - name: Get the release notes
+        uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+
+      # SideStore source: lists this version and its .ipa. Attached to the
+      # release, so .../releases/latest/download/osound-sidestore.json always
+      # serves the latest one.
+      - name: Write the SideStore source
+        run: |
+          V=${{ needs.prepare.outputs.version }}
+          python3 tool/make_sidestore_source.py "$V" "dist/osound-v$V-ios.ipa" \
+            release-notes.md dist/osound-sidestore.json
+
       - name: Keep the IPA as an artifact
         uses: actions/upload-artifact@v4
         with:
           name: osound-v${{ needs.prepare.outputs.version }}-ios-build${{ github.run_number }}
-          path: dist/*.ipa
+          path: |
+            dist/*.ipa
+            dist/osound-sidestore.json
 
   release:
     needs: [prepare, android, ios]
@@ -214,6 +231,7 @@ jobs:
           files: |
             dist/*.apk
             dist/*.ipa
+            dist/osound-sidestore.json
 
       - name: Notify Discord on release
         env:

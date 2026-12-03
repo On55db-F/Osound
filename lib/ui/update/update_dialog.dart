@@ -1,7 +1,8 @@
 // =============================================================================
 // Update popup: new version, its patch notes, and the install flow.
 // Android: download with progress -> checks -> Android's confirmation screen.
-// iOS: "Télécharger" opens the release page (the .ipa is sideloaded again).
+// iOS: "Mettre à jour" hands the new .ipa to SideStore (release page if
+// SideStore isn't installed).
 // =============================================================================
 
 import 'dart:async';
@@ -76,7 +77,7 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
 
   Future<void> _install() async {
     if (!UpdateService.canInstallInApp) {
-      await _service.openReleasesPage(widget.release.pageUrl);
+      await _service.installWithSideStore(widget.release);
       if (mounted) Navigator.of(context).pop();
       return;
     }
@@ -161,11 +162,9 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
                 Text(
                   UpdateService.canInstallInApp
                       ? 'Tes favoris, playlists, historique et réglages sont conservés.'
-                      : 'Sur iPhone : télécharge le fichier .ipa sur GitHub et '
-                          'installe-le avec ton outil habituel (AltStore, '
-                          'Sideloadly…) par-dessus l\'app actuelle, avec le même '
-                          'identifiant Apple, pour garder tes favoris, playlists '
-                          'et réglages.',
+                      : 'SideStore va s\'ouvrir et installer la nouvelle version '
+                          'par-dessus l\'app actuelle. Tes favoris, playlists, '
+                          'historique et réglages sont conservés.',
                   style: const TextStyle(color: Colors.white54, fontSize: 12),
                 ),
               ],
@@ -225,7 +224,7 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
               ? 'Réessayer'
               : UpdateService.canInstallInApp
                   ? 'Installer'
-                  : 'Télécharger'),
+                  : 'Mettre à jour'),
         ),
     ];
 
