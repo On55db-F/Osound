@@ -2,9 +2,9 @@
 
 **Free music streaming, with no ads and no tracking, built to save your battery.**
 
-Osound is an open-source music app for Android (iOS planned). Search for any song, build your playlists and listen in the background, without an account, without ads and without anyone watching what you listen to.
+Osound is an open-source music app for Android and iOS (iOS is a pre-release for testing). Search for any song, build your playlists and listen in the background, without an account, without ads and without anyone watching what you listen to.
 
-> **Early version.** Osound is a young project (version 0.6). Search, playback, the library, settings and built-in updates work. The music comes from YouTube, which regularly changes the way it serves it, so a track may sometimes fail to play. See [Current status](#current-status).
+> **Early version.** Osound is a young project (version 0.7). Search, playback, the library, settings and built-in updates work. The iOS version is a first pre-release: same features as Android, but still being tested. The music comes from YouTube, which regularly changes the way it serves it, so a track may sometimes fail to play. See [Current status](#current-status).
 
 ---
 
@@ -32,9 +32,9 @@ Osound is an open-source music app for Android (iOS planned). Search for any son
   - audio cache size, and a button to empty it;
   - which updates you get;
   - **Your data**: a page that explains everything Osound stores on your phone, where, and what goes out (and what never does), with a button to delete each item or everything at once;
-  - **Security**: private screen (hides Osound in recent apps and blocks screenshots) and the list of protections that are always on;
+  - **Security**: private screen (hides Osound in recent apps and blocks screenshots; on iPhone it hides the app's content in the app switcher, since iOS doesn't let apps block screenshots) and the list of protections that are always on;
   - the app version, at the bottom.
-- **Built-in updates**: when you open Osound, it checks the official releases and offers the new version with its patch notes. One tap downloads the right file for your phone and installs it over the current app, keeping all your data. In Settings you choose which updates you get: all (default), minor, major, or manual (opens this page).
+- **Built-in updates**: when you open Osound, it checks the official releases and offers the new version with its patch notes. One tap downloads the right file for your phone and installs it over the current app, keeping all your data. In Settings you choose which updates you get: all (default), minor, major, or manual (opens this page). On iPhone, the update is installed by SideStore in one tap (see [Install on iOS](#install-on-ios-pre-release)).
 - **Built-in diagnostics** (🐞 button on the Now Playing screen): if a song won't play, you can copy a short report and share it to help fix the problem. It never leaves your phone unless you share it yourself.
 
 The app is in French.
@@ -50,7 +50,7 @@ _Screenshots coming soon._
 | | |
 |---|---|
 | **Android** | Android 7.0 (Nougat) or newer |
-| **iOS** | Not available yet (planned, iOS 15 or newer) |
+| **iOS** | iOS 15 or newer, iPhone and iPad (pre-release, installed for free with SideStore, see below) |
 | **Internet** | Needed to search and play music |
 | **Storage** | About 60 MB to download; keep about 200 MB free |
 | **Account** | None needed |
@@ -73,6 +73,27 @@ Osound is not on the Google Play Store (see [Why not on the Play Store?](#why-no
 
 **To uninstall**, remove it like any other app. Everything Osound stored is removed with it.
 
+## Install on iOS (pre-release)
+
+The iOS version is a **pre-release for testing**: it has the same features as the Android version and comes out at the same time, in the same release, but it hasn't been tested as much yet. Please report anything that doesn't work in an [issue](https://github.com/On55db-F/Osound/issues).
+
+**Honest answer first.** Without the App Store, Apple only lets an app run on an iPhone if it is signed with an Apple ID, and a signature made with a free Apple ID lasts **7 days**. There is no way around that without paying Apple 99 € a year, and Osound won't ask you to. The simplest free solution is **SideStore**: a free, open-source app on your iPhone that installs Osound, renews it every week in the background and installs its updates. A computer is needed **once**, to install SideStore; after that, everything happens on the iPhone.
+
+### One-time setup (about 15 minutes, with a computer)
+
+1. On the iPhone, install **LocalDevVPN** from the App Store (free). SideStore uses it to talk to the iPhone itself; nothing leaves your phone. Open it, tap **Connect** and allow the VPN.
+2. On a computer (Windows, Mac or Linux), install **[iloader](https://iloader.app)** (on Windows, also install iTunes). Connect the iPhone with a cable, tap **Trust** on the iPhone, sign in with your Apple ID in iloader and choose **SideStore (Stable)**. iloader installs SideStore and its pairing file. You can unplug and forget the computer.
+3. On the iPhone: **Settings → General → VPN & Device Management**, tap your Apple ID and **Trust**. Then **Settings → Privacy & Security → Developer Mode**, turn it on, restart and confirm.
+4. Open SideStore, go to **Sources**, tap **+** and paste this address: `https://github.com/On55db-F/Osound/releases/latest/download/osound-sidestore.json`. Osound appears: tap **Install**.
+
+### Then, every day: nothing special
+
+- **Renewal**: SideStore renews Osound (and itself) before the 7 days are up, in the background, as long as LocalDevVPN is connected. To check, open SideStore → **My Apps**: the counter next to Osound goes back to **7 days** after a refresh (tap it to refresh by hand). If you ever see "App not available" or "Unable to verify integrity", open LocalDevVPN, then SideStore, and tap the counter.
+- **Updates**: when a new version is out, Osound shows it at startup. Tap **Mettre à jour**: SideStore opens and installs it over the current app, keeping your favorites, playlists, history and settings. SideStore also shows the update in its own list.
+- **Free Apple ID limits**: 3 sideloaded apps at a time (SideStore counts as one) and 10 new app IDs per week.
+
+_Prefer another tool?_ AltStore or Sideloadly also work: download `osound-vX.Y.Z-ios.ipa` from the [Releases page](https://github.com/On55db-F/Osound/releases/latest) and install it with them. AltStore can use the same source link.
+
 ---
 
 ## Current status
@@ -85,7 +106,7 @@ Osound is not on the Google Play Store (see [Why not on the Play Store?](#why-no
 | Offline replay and battery savings | ✅ Works |
 | Built-in updates | ✅ Works |
 | Full Settings screen | ✅ Works |
-| iOS version | ⏳ Planned (next step) |
+| iOS version | 🧪 Pre-release, same features as Android, being tested |
 
 If a song doesn't play, open the **Now Playing** screen, tap **🐞**, copy the report and share it in an [issue](https://github.com/On55db-F/Osound/issues). It helps a lot.
 
@@ -102,13 +123,13 @@ Osound is built so the music source can be swapped. Other, fully open sources (f
 
 ## Why not on the Play Store?
 
-Because of where the music comes from (see above), Google Play and the App Store would reject Osound. Downloading it from this page is safe: the app is built automatically from the public source code you can read here.
+Because of where the music comes from (see above), Google Play and the App Store would reject Osound. Downloading it from this page is safe: both the Android and the iOS versions are built automatically from the public source code you can read here.
 
 ## Privacy
 
 - No account, no sign-in.
 - No analytics, no advertising, no crash reporting services.
-- Your favorites, history and playlists are stored only on your phone. They are not included in cloud backups, nor copied to a new phone.
+- Your favorites, history and playlists are stored only on your phone. They are not included in cloud backups (Google or iCloud), nor copied to a new phone.
 - You can turn the listening history off, and delete any stored data, in **Settings → Vos données**. That page also lists every server Osound talks to and why.
 - The only connections Osound makes are to fetch music and artwork: YouTube Music, and the Invidious/Piped server used for the sound (it sees which songs you play, like YouTube does). You can choose that server, or turn it off, in Settings.
 - When you open the app, Osound asks GitHub for the list of official releases (nothing about you is sent). Set updates to **Manuel** in Settings to turn this off.

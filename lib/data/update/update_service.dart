@@ -1,5 +1,11 @@
 // =============================================================================
-// Built-in updater (Android).
+// Built-in updater.
+//
+// Android: the full flow below. iOS (pre-release, sideloaded .ipa): an app
+// that isn't from the App Store can't replace itself, so only the check and
+// the popup are used; "Mettre à jour" hands the new .ipa to SideStore
+// (sidestore://install), which installs it over the current app. Without
+// SideStore, the release page is opened instead.
 //
 //  1. check(): one request to the GitHub API of the official repository
 //     (api.github.com, no account, no identifier sent), at most once per
@@ -22,6 +28,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/app_version.dart';
 import '../../core/diagnostics.dart';
 import '../../core/http.dart';
 import '../settings/app_settings.dart';
@@ -62,7 +69,12 @@ class UpdateService {
   /// Same folder as Updater.UPDATE_DIR on the native side.
   static const _updateDir = 'updates';
 
-  static bool get isSupported => Platform.isAndroid;
+  /// Whether new versions are looked for on this platform.
+  static bool get isSupported => Platform.isAndroid || Platform.isIOS;
+
+  /// Whether the app can download and install the update itself (Android).
+  /// Elsewhere the popup opens the release page instead.
+  static bool get canInstallInApp => Platform.isAndroid;
 
   final _dio = createSharedDio(BaseOptions(
     connectTimeout: const Duration(seconds: 10),
@@ -85,6 +97,14 @@ class UpdateService {
   Future<DeviceInfo> deviceInfo() async {
     final cached = _device;
     if (cached != null) return cached;
+    if (!canInstallInApp) {
+      // iOS: no APK to pick; the version is the one compiled in.
+      return _device = DeviceInfo(
+        version: AppVersion.tryParse(kAppVersion)!,
+        abis: const [],
+        sdkInt: 0,
+      );
+    }
     final raw = await _channel.invokeMapMethod<String, dynamic>('deviceInfo');
     final version = AppVersion.tryParse(raw?['versionName'] as String?);
     if (raw == null || version == null) {
@@ -102,7 +122,7 @@ class UpdateService {
   Future<AppVersion?> onLaunch() async {
     if (!isSupported) return null;
     try {
-      await _channel.invokeMethod<void>('cleanup');
+      if (canInstallInApp) await _channel.invokeMethod<void>('cleanup');
       final current = (await deviceInfo()).version;
       final previous = AppVersion.tryParse(_settings.lastRunVersion);
       await _settings.setLastRunVersion(current.toString());
@@ -146,7 +166,7 @@ class UpdateService {
     final releases = [
       for (final r in response.data ?? const [])
         if (r is Map<String, dynamic>) ?UpdateRelease.fromJson(r),
-    ];
+    ].where((r) => canInstallInApp || pickIpa(r) != null);
     return pickUpdate(releases,
         current, channel == UpdateChannel.manual ? UpdateChannel.all : channel);
   }
@@ -223,6 +243,34 @@ class UpdateService {
 
   Future<void> openReleasesPage([String url = kReleasesPageUrl]) =>
       _channel.invokeMethod<void>('openUrl', {'url': url});
+
+  /// iOS: asks SideStore to install the .ipa of [release]. Falls back to the
+  /// release page when SideStore isn't installed (or the release has no
+  /// .ipa).
+  Future<void> installWithSideStore(UpdateRelease release) async {
+    final ipa = pickIpa(release);
+    var opened = false;
+    if (ipa != null) {
+      try {
+        opened = await _channel.invokeMethod<bool>(
+                'openSideStore', {'action': 'install', 'url': ipa.url.toString()}) ??
+            false;
+      } catch (_) {}
+    }
+    if (!opened) await openReleasesPage(release.pageUrl);
+  }
+
+  /// iOS: adds the Osound source to SideStore, so SideStore lists Osound and
+  /// offers its updates. Returns false if SideStore isn't installed.
+  Future<bool> addSideStoreSource() async {
+    try {
+      return await _channel.invokeMethod<bool>(
+              'openSideStore', {'action': 'source', 'url': kSideStoreSourceUrl}) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
 
   Future<void> _onNativeCall(MethodCall call) async {
     if (call.method != 'installStatus') return;

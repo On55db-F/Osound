@@ -6,7 +6,21 @@ Format: `MAJOR.MINOR.PATCH`
 - **Patch** (`0.0.1`): fixes and small tweaks.
 
 To bump the version: `./tool/version.sh major|minor|patch`.
-Each version merged into `main` produces a `vX.Y.Z` release with the APK.
+Each version merged into `main` produces a `vX.Y.Z` release with the Android APKs and the iOS `.ipa`.
+
+## [0.7.0] - 2026-12-03
+
+First iOS version, as a pre-release for testing: same features as Android, built and released at the same time. No change for Android users.
+
+- iOS: every release now also contains `osound-vX.Y.Z-ios.ipa`, for iPhone and iPad on iOS 15 or newer. It is built by GitHub Actions from the same code as the APKs and published in the same release (a release is only published when both builds succeed), so both platforms always have the same version.
+- iOS: installed for free with **SideStore** (no paid Apple account, a computer only once to install SideStore; steps in the README). Each release also publishes the Osound source for SideStore (`osound-sidestore.json`, always at the same address): SideStore lists Osound, renews it every 7 days in the background and shows its updates.
+- iOS: background playback with lock screen, Control Center and headphone (Bluetooth) controls; search, library, history, audio cache and offline replay, Invidious/Piped sources and Settings work as on Android.
+- iOS updates: Osound checks the official releases at startup with the same channels (Toutes, Mineures, Majeures, Manuel) and shows the popup with the patch notes. **Mettre à jour** hands the new version to SideStore, which installs it over the current app and keeps your data (the release page opens if SideStore isn't installed). Settings → Mises à jour → **Ajouter la source Osound à SideStore**.
+- iOS security: **Écran privé** hides the app's content in the app switcher (iOS doesn't let apps block screenshots). Osound's data is excluded from iCloud and computer backups.
+- Settings and "Vos données": texts adapted to each platform.
+- Release notes now end with a short "iOS (pre-release)" note.
+- Build: the iOS job runs on a pinned `macos-15-intel` runner and stops after 45 minutes if stuck.
+- Tests: choice of the iOS file in a release.
 
 ## [0.6.0] - 2026-12-03
 

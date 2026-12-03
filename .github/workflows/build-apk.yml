@@ -1,4 +1,14 @@
-name: Build APK
+# Builds Osound for Android and iOS from the same commit and publishes both
+# in the same vX.Y.Z release, so the two platforms always ship together.
+#
+#  - prepare: reads the version and decides whether a release is published.
+#  - android: signed APKs (one per architecture + universal).
+#  - ios:     unsigned .ipa (pre-release, installed with SideStore; no paid
+#             Apple developer account needed) and the SideStore source
+#             osound-sidestore.json that points to it.
+#  - release: only from main, only for a new version, only if BOTH builds
+#             succeeded.
+name: Build apps
 
 on:
   push:
@@ -9,7 +19,68 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
+    steps:
+      - name: Clone the repository (SHA-256 compatible)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -rf repo_tmp
+          git clone --depth=1 --branch "${GITHUB_REF#refs/heads/}" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo_tmp
+          shopt -s dotglob nullglob
+          mv repo_tmp/* .
+          rmdir repo_tmp
+
+      - name: Read the version (pubspec.yaml)
+        id: version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HAS_KEY: ${{ secrets.OSOUND_KEYSTORE_BASE64 != '' }}
+        run: |
+          VERSION=$(sed -n 's/^version:[[:space:]]*\([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' pubspec.yaml)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [ "${GITHUB_REF_NAME}" != "main" ] && [ "${GITHUB_REF_NAME}" != "master" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "Built from ${GITHUB_REF_NAME}: APKs and IPA kept as artifacts, releases are only published from main." >> "$GITHUB_STEP_SUMMARY"
+          elif gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "Release v$VERSION already exists: apps built, no new release. Run ./tool/version.sh to bump the version." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$HAS_KEY" != "true" ]; then
+            # Every release must be signed with the same key, otherwise the
+            # built-in updater (and Android) refuse to install it over the
+            # previous one.
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No release signing key (OSOUND_KEYSTORE_BASE64 secret): APK signed with a throwaway debug key, no release published. See CONTRIBUTING.md, 'Release signing key'."
+            echo "No release signing key: no release published. See CONTRIBUTING.md, 'Release signing key'." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+          # Release notes: extract this version's section from CHANGELOG.md
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            on && /^## \[/ { exit }
+            on { print }
+          ' CHANGELOG.md > release-notes.md 2>/dev/null || true
+
+          cat >> release-notes.md <<EOF
+
+          ### iOS (pre-release)
+
+          \`osound-v$VERSION-ios.ipa\`: test build for iPhone and iPad (iOS 15 or later), same features as Android. It is not signed by Apple: install it with SideStore (see the README), which also installs updates and renews the app every 7 days. SideStore source: https://github.com/On55db-F/Osound/releases/latest/download/osound-sidestore.json
+          EOF
+
+      - name: Keep the release notes
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: release-notes.md
+
+  android:
+    needs: prepare
     runs-on: ubuntu-latest
     steps:
       - name: Clone the repository (SHA-256 compatible)
@@ -40,37 +111,6 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Read the version (pubspec.yaml)
-        id: version
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          HAS_KEY: ${{ secrets.OSOUND_KEYSTORE_BASE64 != '' }}
-        run: |
-          VERSION=$(sed -n 's/^version:[[:space:]]*\([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' pubspec.yaml)
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if [ "${GITHUB_REF_NAME}" != "main" ] && [ "${GITHUB_REF_NAME}" != "master" ]; then
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-            echo "Built from ${GITHUB_REF_NAME}: APKs kept as an artifact, releases are only published from main." >> "$GITHUB_STEP_SUMMARY"
-          elif gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-            echo "Release v$VERSION already exists: APK built, no new release. Run ./tool/version.sh to bump the version." >> "$GITHUB_STEP_SUMMARY"
-          elif [ "$HAS_KEY" != "true" ]; then
-            # Every release must be signed with the same key, otherwise the
-            # built-in updater (and Android) refuse to install it over the
-            # previous one.
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::No release signing key (OSOUND_KEYSTORE_BASE64 secret): APK signed with a throwaway debug key, no release published. See CONTRIBUTING.md, 'Release signing key'."
-            echo "No release signing key: no release published. See CONTRIBUTING.md, 'Release signing key'." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          fi
-          # Release notes: extract this version's section from CHANGELOG.md
-          awk -v v="$VERSION" '
-            $0 ~ "^## \\[" v "\\]" { on = 1; next }
-            on && /^## \[/ { exit }
-            on { print }
-          ' CHANGELOG.md > release-notes.md 2>/dev/null || true
-
       - name: Decode the release signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.OSOUND_KEYSTORE_BASE64 }}
@@ -90,7 +130,7 @@ jobs:
           OSOUND_KEY_ALIAS: ${{ secrets.OSOUND_KEY_ALIAS }}
           OSOUND_KEY_PASSWORD: ${{ secrets.OSOUND_KEY_PASSWORD }}
         run: |
-          V=${{ steps.version.outputs.version }}
+          V=${{ needs.prepare.outputs.version }}
           OUT=build/app/outputs/flutter-apk
           mkdir -p dist
           flutter build apk --release --split-per-abi \
@@ -107,24 +147,98 @@ jobs:
       - name: Keep the APKs as an artifact
         uses: actions/upload-artifact@v4
         with:
-          name: osound-v${{ steps.version.outputs.version }}-build${{ github.run_number }}
+          name: osound-v${{ needs.prepare.outputs.version }}-android-build${{ github.run_number }}
           path: dist/*.apk
 
+  ios:
+    needs: prepare
+    # Pinned macOS image (macos-latest moves without notice); Intel pool, as
+    # the Apple Silicon macos-15 pool often had no free runner. A stuck build
+    # stops after 45 min instead of holding a runner (a normal build takes
+    # about 10-15 min).
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - name: Clone the repository (SHA-256 compatible)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -rf repo_tmp
+          git clone --depth=1 --branch "${GITHUB_REF#refs/heads/}" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo_tmp
+          shopt -s dotglob nullglob
+          mv repo_tmp/* .
+          rmdir repo_tmp
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Unsigned build: sideloading tools sign the app on the user's side
+      # with their own Apple ID. Same version and build number as Android.
+      - name: Build the IPA
+        run: |
+          V=${{ needs.prepare.outputs.version }}
+          flutter build ios --release --no-codesign \
+            --build-name=$V --build-number=${{ github.run_number }}
+          mkdir -p dist Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry "dist/osound-v$V-ios.ipa" Payload
+          ls -l dist
+
+      - name: Get the release notes
+        uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+
+      # SideStore source: lists this version and its .ipa. Attached to the
+      # release, so .../releases/latest/download/osound-sidestore.json always
+      # serves the latest one.
+      - name: Write the SideStore source
+        run: |
+          V=${{ needs.prepare.outputs.version }}
+          python3 tool/make_sidestore_source.py "$V" "dist/osound-v$V-ios.ipa" \
+            release-notes.md dist/osound-sidestore.json
+
+      - name: Keep the IPA as an artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: osound-v${{ needs.prepare.outputs.version }}-ios-build${{ github.run_number }}
+          path: |
+            dist/*.ipa
+            dist/osound-sidestore.json
+
+  release:
+    needs: [prepare, android, ios]
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Collect the builds
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
       - name: Publish release vX.Y.Z
-        if: steps.version.outputs.publish == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.version.outputs.version }}
-          name: Osound v${{ steps.version.outputs.version }}
-          body_path: release-notes.md
-          files: dist/*.apk
+          tag_name: v${{ needs.prepare.outputs.version }}
+          name: Osound v${{ needs.prepare.outputs.version }}
+          body_path: dist/release-notes.md
+          files: |
+            dist/*.apk
+            dist/*.ipa
+            dist/osound-sidestore.json
 
       - name: Notify Discord on release
-        if: success() && steps.version.outputs.publish == 'true'
         env:
+          NOTES_FILE: dist/release-notes.md
           DISCORD_WEBHOOK_URL: ${{ secrets.OSOUND_DISCORD }}
-          VERSION: ${{ steps.version.outputs.version }}
-          NOTES_FILE: release-notes.md
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           if [ -z "$DISCORD_WEBHOOK_URL" ]; then
             echo "OSOUND_DISCORD is not set; skipping Discord notification."

@@ -1,6 +1,8 @@
 // =============================================================================
-// Update popup: new version, its patch notes, and the install flow
-// (download with progress -> checks -> Android's confirmation screen).
+// Update popup: new version, its patch notes, and the install flow.
+// Android: download with progress -> checks -> Android's confirmation screen.
+// iOS: "Mettre à jour" hands the new .ipa to SideStore (release page if
+// SideStore isn't installed).
 // =============================================================================
 
 import 'dart:async';
@@ -74,6 +76,11 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
   }
 
   Future<void> _install() async {
+    if (!UpdateService.canInstallInApp) {
+      await _service.installWithSideStore(widget.release);
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
     if (!await _service.canInstall()) {
       setState(() => _step = _Step.needsPermission);
       return;
@@ -152,9 +159,13 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
                 const SizedBox(height: 6),
                 Text(notes.isEmpty ? 'Pas de notes pour cette version.' : notes),
                 const SizedBox(height: 12),
-                const Text(
-                  'Tes favoris, playlists, historique et réglages sont conservés.',
-                  style: TextStyle(color: Colors.white54, fontSize: 12),
+                Text(
+                  UpdateService.canInstallInApp
+                      ? 'Tes favoris, playlists, historique et réglages sont conservés.'
+                      : 'SideStore va s\'ouvrir et installer la nouvelle version '
+                          'par-dessus l\'app actuelle. Tes favoris, playlists, '
+                          'historique et réglages sont conservés.',
+                  style: const TextStyle(color: Colors.white54, fontSize: 12),
                 ),
               ],
             ),
@@ -209,7 +220,11 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
       if (_step == _Step.offer || _step == _Step.error)
         FilledButton(
           onPressed: _install,
-          child: Text(_step == _Step.error ? 'Réessayer' : 'Installer'),
+          child: Text(_step == _Step.error
+              ? 'Réessayer'
+              : UpdateService.canInstallInApp
+                  ? 'Installer'
+                  : 'Mettre à jour'),
         ),
     ];
 

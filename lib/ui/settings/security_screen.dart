@@ -3,6 +3,8 @@
 // protections that are always on.
 // =============================================================================
 
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -48,10 +50,12 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
               onChanged: _setPrivateScreen,
               secondary: const Icon(Icons.visibility_off_outlined),
               title: const Text('Écran privé'),
-              subtitle: const Text(
-                'Masque Osound dans les applis récentes et bloque les captures '
-                'd\'écran. Ne change rien à la lecture.',
-              ),
+              subtitle: Text(Platform.isIOS
+                  ? 'Masque le contenu d\'Osound dans le sélecteur d\'applis. '
+                      'iOS ne permet pas de bloquer les captures d\'écran. Ne '
+                      'change rien à la lecture.'
+                  : 'Masque Osound dans les applis récentes et bloque les '
+                      'captures d\'écran. Ne change rien à la lecture.'),
             ),
           SwitchListTile(
             value: _settings.rememberYouTubeSession,
@@ -72,18 +76,24 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
             text: 'Tout le trafic Internet passe en HTTPS. Le HTTP non chiffré '
                 'n\'est accepté que pour un serveur de ton réseau local.',
           ),
-          const _Protection(
+          _Protection(
             icon: Icons.verified_outlined,
             title: 'Mises à jour vérifiées',
-            text: 'Uniquement depuis le dépôt officiel, avec contrôle de '
-                'l\'empreinte SHA-256 et de la clé de signature. Android '
-                'demande toujours ta confirmation.',
+            text: Platform.isIOS
+                ? 'Proposées uniquement depuis le dépôt officiel, et installées '
+                    'par SideStore avec ta confirmation.'
+                : 'Uniquement depuis le dépôt officiel, avec contrôle de '
+                    'l\'empreinte SHA-256 et de la clé de signature. Android '
+                    'demande toujours ta confirmation.',
           ),
-          const _Protection(
+          _Protection(
             icon: Icons.cloud_off_outlined,
             title: 'Aucune sauvegarde cloud',
-            text: 'Les données d\'Osound ne sont ni sauvegardées dans le cloud '
-                'ni copiées vers un nouveau téléphone par Android.',
+            text: Platform.isIOS
+                ? 'Les données d\'Osound sont exclues des sauvegardes iCloud et '
+                    'ordinateur.'
+                : 'Les données d\'Osound ne sont ni sauvegardées dans le cloud '
+                    'ni copiées vers un nouveau téléphone par Android.',
           ),
           const _Protection(
             icon: Icons.block,

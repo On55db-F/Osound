@@ -4,7 +4,7 @@
 // Basic mode (default): the essentials, simple and clear. Advanced mode (a
 // switch at the bottom) adds every other setting. Detailed screens:
 //  - Source audio      (audio_source_screen.dart)
-//  - Mises à jour      (updates_screen.dart, Android)
+//  - Mises à jour      (updates_screen.dart)
 //  - Vos données       (your_data_screen.dart): what is stored, where, and
 //                      where it goes
 //  - Sécurité          (security_screen.dart): the security layer

@@ -171,7 +171,7 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
                 text: '${size((u) => u.audioBytes)} sur '
                     '${formatMegabytes(settings.audioCacheLimitMb)}. Les titres '
                     'écoutés, pour les rejouer sans réseau. Dossier cache : '
-                    'Android peut le vider s\'il manque de place.',
+                    'le système peut le vider s\'il manque de place.',
                 onDelete: () => _run(
                   'Vider le cache audio ?',
                   'Les titres déjà téléchargés le seront de nouveau à la '
@@ -241,13 +241,14 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
                     'Pour les remettre à zéro : mode avancé, « Réinitialiser '
                     'les réglages ».',
               ),
-              const _DataTile(
-                icon: Icons.system_update_alt,
-                title: 'Mise à jour téléchargée',
-                text: 'Le fichier d\'une nouvelle version, le temps de '
-                    'l\'installer. Supprimé dès qu\'Android l\'a copié, et au '
-                    'démarrage suivant au plus tard.',
-              ),
+              if (Platform.isAndroid)
+                const _DataTile(
+                  icon: Icons.system_update_alt,
+                  title: 'Mise à jour téléchargée',
+                  text: 'Le fichier d\'une nouvelle version, le temps de '
+                      'l\'installer. Supprimé dès qu\'Android l\'a copié, et '
+                      'au démarrage suivant au plus tard.',
+                ),
 
               // ---------------------------------------------------------------
               const SettingsSection('Ce qui sort du téléphone'),
