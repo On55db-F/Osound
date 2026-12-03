@@ -2370,6 +2370,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t use the file'**
   String get presetsFileError;
+
+  /// No description provided for @repeatOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat: off'**
+  String get repeatOff;
+
+  /// No description provided for @repeatAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat all'**
+  String get repeatAll;
+
+  /// No description provided for @repeatOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat one'**
+  String get repeatOne;
+
+  /// No description provided for @backupLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up the library'**
+  String get backupLibrary;
+
+  /// No description provided for @backupLibraryDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites, playlists, history and settings in one file'**
+  String get backupLibraryDesc;
+
+  /// No description provided for @restoreLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore a backup'**
+  String get restoreLibrary;
+
+  /// No description provided for @restoreLibraryDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'On this phone or a new one'**
+  String get restoreLibraryDesc;
+
+  /// No description provided for @backupNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The file stays with you: no account, no server. Keep it somewhere safe, it holds your listening history.'**
+  String get backupNote;
+
+  /// No description provided for @backupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Library backed up'**
+  String get backupSaved;
+
+  /// No description provided for @backupFileError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t use the file'**
+  String get backupFileError;
+
+  /// No description provided for @backupInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This file isn\'t an Osound backup'**
+  String get backupInvalid;
+
+  /// No description provided for @restoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore this backup?'**
+  String get restoreTitle;
+
+  /// No description provided for @restoreMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites, playlists and history are added to what\'s already here; nothing is deleted. The settings from the file replace yours.'**
+  String get restoreMessage;
+
+  /// No description provided for @restoreAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restoreAction;
+
+  /// No description provided for @restoreDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup restored'**
+  String get restoreDone;
+
+  /// No description provided for @backupSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Your settings'**
+  String get backupSettings;
+
+  /// No description provided for @backupFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 liked song} other{{count} liked songs}}'**
+  String backupFavorites(int count);
+
+  /// No description provided for @backupPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 playlist} other{{count} playlists}}'**
+  String backupPlaylists(int count);
+
+  /// No description provided for @backupHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 song in the history} other{{count} songs in the history}}'**
+  String backupHistory(int count);
+
+  /// No description provided for @restoreFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup from {date}:'**
+  String restoreFrom(String date);
 }
 
 class _AppLocalizationsDelegate

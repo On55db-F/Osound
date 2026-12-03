@@ -9,10 +9,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/player_providers.dart';
+import '../widgets/anchored_sheet.dart';
 import '../widgets/artwork.dart';
 
-Future<void> showQueueSheet(BuildContext context) => showModalBottomSheet<void>(
+Future<void> showQueueSheet(BuildContext context, {BuildContext? anchor}) =>
+    showAnchoredSheet<void>(
       context: context,
+      anchor: anchor,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) => DraggableScrollableSheet(

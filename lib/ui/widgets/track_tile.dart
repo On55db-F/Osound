@@ -14,6 +14,7 @@ import '../../l10n/l10n.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/library_providers.dart';
 import '../../providers/player_providers.dart';
+import 'anchored_sheet.dart';
 import 'artwork.dart';
 
 class TrackTile extends ConsumerWidget {
@@ -47,10 +48,13 @@ class TrackTile extends ConsumerWidget {
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(color: Colors.white60),
       ),
-      trailing: IconButton(
-        icon: const Icon(Icons.more_vert_rounded),
-        tooltip: context.l10n.options,
-        onPressed: () => showTrackMenu(context, ref, track, playlistId: playlistId),
+      trailing: Builder(
+        builder: (button) => IconButton(
+          icon: const Icon(Icons.more_vert_rounded),
+          tooltip: context.l10n.options,
+          onPressed: () =>
+              showTrackMenu(context, ref, track, playlistId: playlistId, anchor: button),
+        ),
       ),
     );
   }
@@ -83,6 +87,7 @@ Future<void> showTrackMenu(
   WidgetRef ref,
   Track track, {
   String? playlistId,
+  BuildContext? anchor,
 }) {
   final player = ref.read(playerControllerProvider);
   final library = ref.read(libraryRepositoryProvider);
@@ -93,11 +98,11 @@ Future<void> showTrackMenu(
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 2)));
 
-  return showModalBottomSheet<void>(
+  return showAnchoredSheet<void>(
     context: context,
+    anchor: anchor,
     // Above the mini-player and the navigation bar.
     useRootNavigator: true,
-    showDragHandle: true,
     builder: (sheetContext) => SafeArea(
       child: Consumer(builder: (context, ref, _) {
         final isFavorite = ref.watch(isFavoriteProvider(track.id));
@@ -170,11 +175,10 @@ Future<void> _pickPlaylist(
   final playlists = library.playlists;
   final l = context.l10n;
 
-  final chosenId = await showModalBottomSheet<String>(
+  final chosenId = await showAnchoredSheet<String>(
     context: context,
     // Above the mini-player and the navigation bar.
     useRootNavigator: true,
-    showDragHandle: true,
     builder: (sheetContext) => SafeArea(
       child: ListView(
         shrinkWrap: true,

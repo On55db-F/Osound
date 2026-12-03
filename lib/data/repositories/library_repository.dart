@@ -138,6 +138,68 @@ class LibraryRepository {
     await _recents.clear();
   }
 
+  /// History with the time of each play, newest first (backup file).
+  List<({Track track, DateTime playedAt})> get recentsWithTime {
+    final entries = _recents.values.toList()
+      ..sort((a, b) => ((b['playedAt'] as int?) ?? 0)
+          .compareTo((a['playedAt'] as int?) ?? 0));
+    return [
+      for (final e in entries)
+        (
+          track: Track.fromMap(e),
+          playedAt: DateTime.fromMillisecondsSinceEpoch((e['playedAt'] as int?) ?? 0),
+        ),
+    ];
+  }
+
+  // ---------------------------------------------------------------------------
+  // Restoring a backup: added to what is already here, nothing is deleted.
+  // ---------------------------------------------------------------------------
+
+  /// Favorites missing here are added; playlists with the same id get the
+  /// file's missing tracks, new ones are added whole; history plays are
+  /// kept when newer than this phone's (then trimmed to the history size).
+  /// The history is skipped when [recordHistory] is off.
+  Future<void> restore({
+    required List<Track> favorites,
+    required List<Playlist> playlists,
+    required List<({Track track, DateTime playedAt})> history,
+  }) async {
+    await _favorites.putAll({
+      for (final t in favorites.reversed)
+        if (!_favorites.containsKey(t.id)) t.id: t.toMap(),
+    });
+
+    final lists = <String, Map<String, dynamic>>{};
+    for (final p in playlists) {
+      final raw = _playlists.get(p.id);
+      if (raw == null) {
+        lists[p.id] = p.toMap();
+        continue;
+      }
+      final here = Playlist.fromMap(raw);
+      final ids = here.tracks.map((t) => t.id).toSet();
+      lists[p.id] = Playlist(
+        id: here.id,
+        name: here.name,
+        tracks: [...here.tracks, ...p.tracks.where((t) => !ids.contains(t.id))],
+      ).toMap();
+    }
+    await _playlists.putAll(lists);
+
+    if (!recordHistory) return;
+    await _recents.putAll({
+      for (final h in history)
+        if (((_recents.get(h.track.id)?['playedAt'] as int?) ?? -1) <
+            h.playedAt.millisecondsSinceEpoch)
+          h.track.id: {
+            ...h.track.toMap(),
+            'playedAt': h.playedAt.millisecondsSinceEpoch,
+          },
+    });
+    await trimRecents();
+  }
+
   // ---------------------------------------------------------------------------
   // Counts and clearing (Settings > "Vos données")
   // ---------------------------------------------------------------------------

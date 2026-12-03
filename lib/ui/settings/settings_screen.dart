@@ -12,6 +12,9 @@
 //  - Volume limiter    (limiter_screen.dart)
 //  - Settings presets  (presets_screen.dart): ready-made and custom
 //                      presets, export / import as a file
+//  - Library backup    (library_backup_actions.dart): favorites,
+//                      playlists, history and settings to a file, and back
+// Settings is a tab of its own in the bottom bar.
 // The language is a basic setting (first tile of "General").
 // At the bottom: the app version and "By On55db".
 // =============================================================================
@@ -22,15 +25,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../audio/audio_quality.dart';
 import '../../core/app_version.dart';
 import '../../core/constants.dart';
-import '../../core/security.dart';
 import '../../data/settings/app_settings.dart';
-import '../../data/sources/innertube/innertube_music_source.dart';
 import '../../data/update/update_service.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/settings_apply.dart';
+import '../shell/tab_scroll.dart';
 import 'audio_source_screen.dart';
 import 'equalizer_screen.dart';
+import 'library_backup_actions.dart';
 import 'limiter_screen.dart';
 import 'presets_screen.dart';
 import 'security_screen.dart';
@@ -204,17 +207,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (!ok) return;
     await _settings.resetPreferences();
     // Apply the defaults right away.
-    ref.read(libraryRepositoryProvider)
-      ..recordHistory = _settings.keepHistory
-      ..maxRecents = _settings.historySize;
-    ref.read(audioCacheProvider).maxBytes = _settings.audioCacheLimitMb * 1024 * 1024;
-    ref.read(audioHandlerProvider).prefetchNextHead = _settings.prefetchNext;
-    await setPrivateScreen(_settings.privateScreen);
-    await applyPresetSettings(ref);
-    final source = ref.read(musicSourceProvider);
-    if (source is InnerTubeMusicSource) {
-      await source.setRememberSession(_settings.rememberYouTubeSession);
-    }
+    await applyAllSettings(ref);
     if (!mounted) return;
     showSettingsSnack(context, l.settingsWereReset);
     setState(() {});
@@ -231,6 +224,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l.settingsTitle)),
       body: ListView(
+        controller: TabScroll.maybeOf(context),
         padding: const EdgeInsets.only(bottom: 8),
         children: [
           // ---------------------------------------------------------------
@@ -315,6 +309,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             title: Text(l.clearHistory),
             onTap: _clearHistory,
           ),
+          ListTile(
+            leading: const Icon(Icons.save_alt_rounded),
+            title: Text(l.backupLibrary),
+            subtitle: Text(l.backupLibraryDesc),
+            onTap: () => backupLibrary(context, ref),
+          ),
+          ListTile(
+            leading: const Icon(Icons.settings_backup_restore_rounded),
+            title: Text(l.restoreLibrary),
+            subtitle: Text(l.restoreLibraryDesc),
+            onTap: () async {
+              if (await restoreLibrary(context, ref) && mounted) setState(() {});
+            },
+          ),
+          SettingsNote(l.backupNote, small: true),
 
           // ---------------------------------------------------------------
           SettingsSection(l.sectionStorage),

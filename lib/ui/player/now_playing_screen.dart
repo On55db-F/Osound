@@ -5,7 +5,7 @@
 //  - artwork in a Hero from the mini-player, which "breathes" (shrinks
 //    slightly) when paused;
 //  - interactive progress bar, controls, favorite, queue;
-//  - swipe down to close.
+//  - swipe down to close (the screen follows the finger).
 //
 // Battery/GPU choice: no BackdropFilter (full-screen blur is expensive on
 // every frame); a simple animated gradient looks close for a
@@ -24,6 +24,7 @@ import '../../providers/core_providers.dart';
 import '../../providers/library_providers.dart';
 import '../../providers/player_providers.dart';
 import '../widgets/artwork.dart';
+import '../widgets/one_shot.dart';
 import 'diagnostics_sheet.dart';
 import 'player_controls.dart';
 import 'queue_sheet.dart';
@@ -64,10 +65,7 @@ class NowPlayingScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      body: GestureDetector(
-        onVerticalDragEnd: (d) {
-          if ((d.primaryVelocity ?? 0) > 300) Navigator.of(context).maybePop();
-        },
+      body: _DragToClose(
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -100,6 +98,68 @@ class NowPlayingScreen extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Swipe down to close: the player follows the finger, closes past a
+/// quarter of the screen (or with a quick flick down), otherwise slides back
+/// up. Only a Transform moves during the drag: nothing is rebuilt.
+class _DragToClose extends StatefulWidget {
+  const _DragToClose({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_DragToClose> createState() => _DragToCloseState();
+}
+
+class _DragToCloseState extends State<_DragToClose> with SingleTickerProviderStateMixin {
+  final _dy = ValueNotifier<double>(0);
+  late final AnimationController _settle =
+      AnimationController(vsync: this, duration: Motion.short)
+        ..addListener(() => _dy.value = _settleFrom * (1 - _settle.value));
+  double _settleFrom = 0;
+  bool _closing = false;
+
+  @override
+  void dispose() {
+    _settle.dispose();
+    _dy.dispose();
+    super.dispose();
+  }
+
+  void _onEnd(DragEndDetails d) {
+    final height = context.size?.height ?? 1;
+    if (_dy.value > height / 4 || (d.primaryVelocity ?? 0) > 700) {
+      // The route's own closing slide takes it from here.
+      _closing = true;
+      Navigator.of(context).maybePop();
+      return;
+    }
+    if (context.reduceMotion || _dy.value == 0) {
+      _dy.value = 0;
+    } else {
+      _settleFrom = _dy.value;
+      _settle.forward(from: 0);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onVerticalDragStart: (_) => _settle.stop(),
+      onVerticalDragUpdate: (d) {
+        if (!_closing) _dy.value = (_dy.value + d.delta.dy).clamp(0.0, double.infinity);
+      },
+      onVerticalDragEnd: _onEnd,
+      onVerticalDragCancel: () => _dy.value = 0,
+      child: ValueListenableBuilder<double>(
+        valueListenable: _dy,
+        child: widget.child,
+        builder: (context, dy, child) =>
+            dy == 0 ? child! : Transform.translate(offset: Offset(0, dy), child: child),
       ),
     );
   }
@@ -156,15 +216,19 @@ class _Header extends ConsumerWidget {
             style: const TextStyle(fontSize: 12, letterSpacing: 1.5, fontWeight: FontWeight.w700),
           ),
         ),
-        IconButton(
-          tooltip: context.l10n.playbackDiagnostics,
-          icon: const Icon(Icons.bug_report_outlined),
-          onPressed: () => showDiagnosticsSheet(context),
+        Builder(
+          builder: (button) => IconButton(
+            tooltip: context.l10n.playbackDiagnostics,
+            icon: const Icon(Icons.bug_report_outlined),
+            onPressed: () => showDiagnosticsSheet(context, anchor: button),
+          ),
         ),
-        IconButton(
-          tooltip: context.l10n.queue,
-          icon: const Icon(Icons.queue_music_rounded),
-          onPressed: () => showQueueSheet(context),
+        Builder(
+          builder: (button) => IconButton(
+            tooltip: context.l10n.queue,
+            icon: const Icon(Icons.queue_music_rounded),
+            onPressed: () => showQueueSheet(context, anchor: button),
+          ),
         ),
       ],
     );
@@ -242,13 +306,19 @@ class _TitleRow extends ConsumerWidget {
           IconButton(
             tooltip: isFavorite ? context.l10n.removeFromFavorites : context.l10n.addToFavorites,
             onPressed: () => ref.read(libraryRepositoryProvider).toggleFavorite(track),
-            icon: AnimatedSwitcher(
-              duration: context.motion(Motion.short),
-              transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-              child: Icon(
-                isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                key: ValueKey(isFavorite),
-                color: isFavorite ? OsoundTheme.accent : Colors.white,
+            // The heart pops once when liked.
+            icon: OneShotOnChange<bool>(
+              value: isFavorite,
+              when: (_, liked) => liked,
+              builder: popTransform,
+              child: AnimatedSwitcher(
+                duration: context.motion(Motion.short),
+                transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+                child: Icon(
+                  isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                  key: ValueKey(isFavorite),
+                  color: isFavorite ? OsoundTheme.accent : Colors.white,
+                ),
               ),
             ),
           ),

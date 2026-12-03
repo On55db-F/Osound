@@ -7,6 +7,9 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/security.dart';
+import '../data/sources/innertube/innertube_music_source.dart';
+
 import 'app_close_provider.dart';
 import 'core_providers.dart';
 
@@ -38,4 +41,21 @@ Future<void> applyPresetSettings(WidgetRef ref) async {
     ..maxBytes = settings.audioCacheLimitMb * 1024 * 1024;
   await cache.trim();
   ref.read(reduceMotionProvider.notifier).reload();
+}
+
+/// Every saved setting, after a reset or a restored backup: the library
+/// rules, the player, the cache, the screen protection, the YouTube session
+/// and the display. The language is applied by its own provider.
+Future<void> applyAllSettings(WidgetRef ref) async {
+  final settings = ref.read(appSettingsProvider);
+  ref.read(libraryRepositoryProvider)
+    ..recordHistory = settings.keepHistory
+    ..maxRecents = settings.historySize;
+  await ref.read(libraryRepositoryProvider).trimRecents();
+  await setPrivateScreen(settings.privateScreen);
+  await applyPresetSettings(ref);
+  final source = ref.read(musicSourceProvider);
+  if (source is InnerTubeMusicSource) {
+    await source.setRememberSession(settings.rememberYouTubeSession);
+  }
 }

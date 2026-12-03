@@ -8,6 +8,28 @@ Format: `MAJOR.MINOR.PATCH`
 To bump the version: `./tool/version.sh major|minor|patch`.
 Each version merged into `main` produces a `vX.Y.Z` release with the Android APKs and the iOS `.ipa`.
 
+## [1.1.0] - 2026-12-03
+
+Livelier controls, easier navigation, and a backup of your library. None of it uses the network, and nothing keeps running once the screen is still.
+
+- **Repeat in the mini player**: a repeat button next to play/pause (off → repeat all → repeat one), so repeat no longer needs the full player.
+- **Short animations that answer each tap**: play and pause morph into each other, the repeat arrows turn once around when repeat is turned on, the shuffle arrows cross over, the heart pops when you like a song, and menus and sheets (song options, queue, diagnostics) grow out of the button you tapped. Each one runs once for a few hundred milliseconds, then stops. They are drawn by Flutter's built-in animations (no image, no download) and are turned off by **Reduce animations** and by the system setting.
+- **Settings in the bottom bar**: a tab of its own, after Library. The gear on the Home screen is gone.
+- **Swipe between tabs**: swipe left or right to go to the next or previous tab (Home, Search, Library, Settings). Each tab keeps its scroll position and the screens opened in it. Inside a sub-screen (a playlist, the equalizer…) sideways gestures stay with that screen's sliders and lists.
+- **Comfort touches**:
+  - swipe the full player down to close it: it follows your finger and slides back up if you let go early;
+  - swipe the mini player left or right to change song: it follows your finger too;
+  - tap the current tab to go back to its first screen, and once there, back to the top of the list.
+- **Battery**: only the tab on screen is built (plus its neighbor while you swipe). Tabs you left are kept as they were but not rebuilt, and their animations stop. Tapping a far tab jumps straight to it instead of sliding through the tabs in between. During a drag, only the moving card is redrawn.
+- **Backup and transfer** (Settings → Library): save your favorites, playlists, listening history and settings to one file (`osound-backup-YYYY-MM-DD.json`) through the system's file picker, and restore it on this phone or a new one. Local only: no account, no server, no storage permission.
+  - Before restoring, Osound shows what the file holds and its date.
+  - Restoring adds to what's already there and deletes nothing: missing favorites are added, a playlist that exists on both phones gets the missing songs, history plays are merged. The settings from the file replace the current ones (language included) and apply right away.
+  - Not in the file: things that belong to the phone, not to you (the list of public servers, the last server that worked, the version skipped in the updater).
+  - The format (`osound-library`, version 1) is ready for the next roadmap items: sharing a playlist will use the same file with only that playlist, and imports from other apps will be turned into it.
+  - Hardening: an opened file is size-limited (16 MB), every song and name is checked and cleaned, artwork addresses must be https, counts are capped, settings are only accepted from their allowed values, and a file with nothing valid is refused.
+- Roadmap: the repeat button, navigation and backup items are done.
+- Tests: backup round trip, restore merge on another phone, hostile files, and one-shot animations (run once, then idle; skipped with reduced motion).
+
 ## [1.0.1] - 2026-12-03
 
 Fix: after a while, songs refused to start until the app was restarted.

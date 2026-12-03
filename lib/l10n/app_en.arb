@@ -786,5 +786,53 @@
     }
   },
   "importAction": "Import",
-  "presetsFileError": "Couldn't use the file"
+  "presetsFileError": "Couldn't use the file",
+  "repeatOff": "Repeat: off",
+  "repeatAll": "Repeat all",
+  "repeatOne": "Repeat one",
+  "backupLibrary": "Back up the library",
+  "backupLibraryDesc": "Favorites, playlists, history and settings in one file",
+  "restoreLibrary": "Restore a backup",
+  "restoreLibraryDesc": "On this phone or a new one",
+  "backupNote": "The file stays with you: no account, no server. Keep it somewhere safe, it holds your listening history.",
+  "backupSaved": "Library backed up",
+  "backupFileError": "Couldn't use the file",
+  "backupInvalid": "This file isn't an Osound backup",
+  "restoreTitle": "Restore this backup?",
+  "restoreMessage": "Favorites, playlists and history are added to what's already here; nothing is deleted. The settings from the file replace yours.",
+  "restoreAction": "Restore",
+  "restoreDone": "Backup restored",
+  "backupSettings": "Your settings",
+  "backupFavorites": "{count, plural, one{1 liked song} other{{count} liked songs}}",
+  "@backupFavorites": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupPlaylists": "{count, plural, one{1 playlist} other{{count} playlists}}",
+  "@backupPlaylists": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupHistory": "{count, plural, one{1 song in the history} other{{count} songs in the history}}",
+  "@backupHistory": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restoreFrom": "Backup from {date}:",
+  "@restoreFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

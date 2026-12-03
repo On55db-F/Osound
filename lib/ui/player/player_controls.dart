@@ -14,6 +14,7 @@ import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/player_providers.dart';
+import '../widgets/one_shot.dart';
 
 // -----------------------------------------------------------------------------
 // Interactive progress bar
@@ -102,18 +103,50 @@ class _SeekBarState extends ConsumerState<SeekBar> {
 // Buttons
 // -----------------------------------------------------------------------------
 
-class PlayPauseButton extends ConsumerWidget {
+class PlayPauseButton extends ConsumerStatefulWidget {
   const PlayPauseButton({super.key, this.size = 72, this.filled = true});
 
   final double size;
   final bool filled;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PlayPauseButton> createState() => _PlayPauseButtonState();
+}
+
+/// Play and pause morph into each other (Flutter's built-in animated icon,
+/// no asset): one short run per change, then the controller is idle.
+class _PlayPauseButtonState extends ConsumerState<PlayPauseButton>
+    with SingleTickerProviderStateMixin {
+  late bool _playing = ref.read(isPlayingProvider);
+  late final AnimationController _morph =
+      AnimationController(vsync: this, duration: Motion.short, value: _playing ? 1 : 0);
+
+  @override
+  void dispose() {
+    _morph.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final playing = ref.watch(isPlayingProvider);
     final loading = ref.watch(isLoadingProvider);
     final controller = ref.read(playerControllerProvider);
+    final size = widget.size;
+    final filled = widget.filled;
 
+    if (playing != _playing) {
+      _playing = playing;
+      if (context.reduceMotion) {
+        _morph.value = playing ? 1 : 0;
+      } else if (playing) {
+        _morph.forward();
+      } else {
+        _morph.reverse();
+      }
+    }
+
+    final color = filled ? Colors.black : Colors.white;
     final icon = AnimatedSwitcher(
       duration: context.motion(Motion.short),
       transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: child),
@@ -122,16 +155,14 @@ class PlayPauseButton extends ConsumerWidget {
               key: const ValueKey('loading'),
               width: size * 0.4,
               height: size * 0.4,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                color: filled ? Colors.black : Colors.white,
-              ),
+              child: CircularProgressIndicator(strokeWidth: 2.5, color: color),
             )
-          : Icon(
-              playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-              key: ValueKey(playing),
+          : AnimatedIcon(
+              key: const ValueKey('icon'),
+              icon: AnimatedIcons.play_pause,
+              progress: _morph,
               size: size * 0.55,
-              color: filled ? Colors.black : Colors.white,
+              color: color,
             ),
     );
 
@@ -168,24 +199,66 @@ class ShuffleButton extends ConsumerWidget {
     return IconButton(
       tooltip: context.l10n.shuffle,
       onPressed: ref.read(playerControllerProvider).toggleShuffle,
-      icon: Icon(Icons.shuffle_rounded, color: on ? OsoundTheme.accent : Colors.white70),
+      // The two arrows squeeze together and cross over (a vertical flip
+      // through flat), once per change.
+      icon: OneShotOnChange(
+        value: on,
+        duration: Motion.medium,
+        builder: crossOverTransform,
+        child: Icon(Icons.shuffle_rounded, color: on ? OsoundTheme.accent : Colors.white70),
+      ),
     );
   }
 }
 
-class RepeatButton extends ConsumerWidget {
-  const RepeatButton({super.key});
+class RepeatButton extends ConsumerStatefulWidget {
+  const RepeatButton({super.key, this.size});
+
+  /// Icon size (null: the IconButton default).
+  final double? size;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RepeatButton> createState() => _RepeatButtonState();
+}
+
+class _RepeatButtonState extends ConsumerState<RepeatButton> {
+  /// Full turns done so far: +1 each time repeat is turned on.
+  int _turns = 0;
+
+  @override
+  Widget build(BuildContext context) {
     final mode = ref.watch(repeatModeProvider);
+    ref.listen(repeatModeProvider, (previous, next) {
+      if (previous == AudioServiceRepeatMode.none && next != AudioServiceRepeatMode.none) {
+        setState(() => _turns++);
+      }
+    });
     final active = mode != AudioServiceRepeatMode.none;
+    final l = context.l10n;
+    final one = mode == AudioServiceRepeatMode.one;
     return IconButton(
-      tooltip: context.l10n.repeat,
+      tooltip: switch (mode) {
+        AudioServiceRepeatMode.none => l.repeatOff,
+        AudioServiceRepeatMode.one => l.repeatOne,
+        _ => l.repeatAll,
+      },
+      iconSize: widget.size,
       onPressed: ref.read(playerControllerProvider).cycleRepeat,
-      icon: Icon(
-        mode == AudioServiceRepeatMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded,
-        color: active ? OsoundTheme.accent : Colors.white70,
+      // The arrows turn once around when repeat is turned on.
+      icon: AnimatedRotation(
+        turns: _turns.toDouble(),
+        duration: context.motion(Motion.medium),
+        curve: Motion.curve,
+        child: AnimatedSwitcher(
+          duration: context.motion(Motion.short),
+          transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: child),
+          child: Icon(
+            one ? Icons.repeat_one_rounded : Icons.repeat_rounded,
+            key: ValueKey(one),
+            size: widget.size,
+            color: active ? OsoundTheme.accent : Colors.white70,
+          ),
+        ),
       ),
     );
   }

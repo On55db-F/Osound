@@ -11,6 +11,7 @@ import '../../l10n/l10n.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/library_providers.dart';
 import '../../providers/player_providers.dart';
+import '../shell/tab_scroll.dart';
 import '../widgets/track_tile.dart';
 
 class LibraryScreen extends ConsumerWidget {
@@ -24,6 +25,7 @@ class LibraryScreen extends ConsumerWidget {
     final l = context.l10n;
 
     return CustomScrollView(
+      controller: TabScroll.maybeOf(context),
       slivers: [
         SliverAppBar(
           floating: true,
