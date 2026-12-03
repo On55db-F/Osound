@@ -10,6 +10,9 @@
 
 import 'package:hive_ce/hive.dart';
 
+import '../../audio/audio_quality.dart';
+import '../../audio/sound_settings.dart';
+
 /// Where audio streams come from.
 enum StreamServerMode {
   /// Public Invidious / Piped instances, picked from their official lists.
@@ -38,6 +41,21 @@ enum UpdateChannel {
   manual,
 }
 
+/// What Osound does once it is out of sight (Settings > Battery).
+enum CloseBehavior {
+  /// In the background with nothing playing: stops after 5 minutes
+  /// (default).
+  idle,
+
+  /// Stops completely when its window is closed (swiped away from the recent
+  /// apps), even if music is playing.
+  windowClosed,
+
+  /// Stops as soon as it leaves the screen (home button, other app, screen
+  /// off), music included.
+  leaveScreen,
+}
+
 class AppSettings {
   AppSettings._(this._box);
 
@@ -60,6 +78,14 @@ class AppSettings {
   static const _privateScreenKey = 'privateScreen';
   static const _reduceMotionKey = 'reduceMotion';
   static const _languageKey = 'language';
+  static const _closeBehaviorKey = 'closeBehavior';
+  static const _audioQualityKey = 'audioQuality';
+  static const _normalizationKey = 'volumeNormalization';
+  static const _eqEnabledKey = 'equalizerEnabled';
+  static const _eqPresetKey = 'equalizerPreset';
+  static const _eqCustomKey = 'equalizerCustom';
+  static const _limiterKey = 'volumeLimiterDb';
+  static const _customPresetsKey = 'customPresets';
 
   /// Keys reset by [resetPreferences]. The bookkeeping keys (public instance
   /// list, last run version…) are not user choices and are kept. The language
@@ -77,6 +103,13 @@ class AppSettings {
     _historySizeKey,
     _rememberSessionKey,
     _privateScreenKey,
+    _closeBehaviorKey,
+    _audioQualityKey,
+    _normalizationKey,
+    _eqEnabledKey,
+    _eqPresetKey,
+    _eqCustomKey,
+    _limiterKey,
   ];
 
   /// Allowed sizes of the on-disk audio cache, in MB. 512 MB ≈ 500 tracks.
@@ -237,6 +270,77 @@ class AppSettings {
     }
     return _box.put(_languageKey, code);
   }
+
+  // ---------------------------------------------------------------------------
+  // Battery and sound (1.0.0)
+  // ---------------------------------------------------------------------------
+
+  T _enum<T extends Enum>(String key, List<T> values, T fallback) {
+    final value = _box.get(key);
+    return values.firstWhere((v) => v.name == value, orElse: () => fallback);
+  }
+
+  CloseBehavior get closeBehavior =>
+      _enum(_closeBehaviorKey, CloseBehavior.values, CloseBehavior.idle);
+
+  Future<void> setCloseBehavior(CloseBehavior value) =>
+      _box.put(_closeBehaviorKey, value.name);
+
+  AudioQuality get audioQuality =>
+      _enum(_audioQualityKey, AudioQuality.values, AudioQuality.high);
+
+  Future<void> setAudioQuality(AudioQuality value) =>
+      _box.put(_audioQualityKey, value.name);
+
+  /// Same loudness for every track (on by default).
+  bool get normalization => _bool(_normalizationKey, true);
+
+  Future<void> setNormalization(bool value) => _box.put(_normalizationKey, value);
+
+  bool get equalizerEnabled => _bool(_eqEnabledKey, false);
+
+  Future<void> setEqualizerEnabled(bool value) => _box.put(_eqEnabledKey, value);
+
+  EqPreset get equalizerPreset =>
+      _enum(_eqPresetKey, EqPreset.values, EqPreset.flat);
+
+  Future<void> setEqualizerPreset(EqPreset value) =>
+      _box.put(_eqPresetKey, value.name);
+
+  /// The user's own equalizer curve (preset "Custom").
+  List<EqPoint> get equalizerCustom => sanitizeCurve(_box.get(_eqCustomKey)) ?? const [];
+
+  Future<void> setEqualizerCustom(List<EqPoint> curve) =>
+      _box.put(_eqCustomKey, curveToJson(curve));
+
+  /// Output ceiling in dBFS, 0 = no limiter.
+  int get limiterDb => _choice(_limiterKey, limiterChoices, 0);
+
+  Future<void> setLimiterDb(int db) {
+    if (!limiterChoices.contains(db)) {
+      throw ArgumentError.value(db, 'db', 'not an allowed limiter level');
+    }
+    return _box.put(_limiterKey, db);
+  }
+
+  /// Everything the player needs to shape the sound.
+  SoundConfig get soundConfig => SoundConfig(
+        normalization: normalization,
+        eqEnabled: equalizerEnabled,
+        eqPreset: equalizerPreset,
+        eqCustom: equalizerCustom,
+        limiterDb: limiterDb,
+      );
+
+  /// The three custom presets, as stored (validated by SettingsPresets).
+  /// Kept by [resetPreferences]: they are the user's saved work.
+  List<Object?> get customPresetsRaw {
+    final raw = _box.get(_customPresetsKey);
+    return raw is List ? raw : const [];
+  }
+
+  Future<void> setCustomPresetsRaw(List<Object?> value) =>
+      _box.put(_customPresetsKey, value);
 
   /// Languages Osound is translated into (lib/l10n).
   static const supportedLanguages = ['en', 'fr', 'es', 'de'];

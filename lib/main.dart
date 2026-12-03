@@ -16,7 +16,7 @@
 //  6. ProviderScope with the injected singletons.
 // =============================================================================
 
-import 'dart:io' show HttpException;
+import 'dart:io' show HttpException, Platform;
 
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
@@ -28,10 +28,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'ui/splash/splash_screen.dart';
+import 'audio/audio_quality.dart';
 import 'audio/osound_audio_handler.dart';
 import 'core/diagnostics.dart';
 import 'core/security.dart';
 import 'data/cache/audio_cache.dart';
+import 'data/cache/loudness_store.dart';
 import 'data/cache/stream_url_store.dart';
 import 'data/repositories/library_repository.dart';
 import 'data/settings/app_settings.dart';
@@ -79,11 +81,12 @@ Future<void> main() async {
 Future<Widget> _start(Future<void> diagnosticsReady) async {
   // 1 to 3 run in parallel: storage, audio session, disk cache.
   await Hive.initFlutter('osound');
-  final (library, settings, urlStore, cache, _) = await (
+  final (library, settings, urlStore, cache, loudness, _) = await (
     LibraryRepository.open(),
     AppSettings.open(),
     StreamUrlStore.open(),
     AudioCache.create(),
+    LoudnessStore.open(),
     AudioSession.instance.then(
         (session) => session.configure(const AudioSessionConfiguration.music())),
   ).wait;
@@ -101,12 +104,31 @@ Future<Widget> _start(Future<void> diagnosticsReady) async {
   final texts = currentL10n = l10nFor(settings.language ?? deviceLanguage());
 
   // 4. Music source. ← Replace here to switch provider.
-  final MusicSource source =
-      InnerTubeMusicSource(settings: settings, urlStore: urlStore);
+  // Audio quality is read at each resolution: a change in Settings applies
+  // to the next track. WebM/Opus only where the player can play it.
+  final allowWebm = Platform.isAndroid;
+  final MusicSource source = InnerTubeMusicSource(
+    settings: settings,
+    urlStore: urlStore,
+    formatChoice: () => (
+      quality: effectiveQuality(settings.audioQuality,
+          measuredKbps: NetworkSpeed.instance.kbps),
+      allowWebm: allowWebm,
+    ),
+  );
 
   // 5. Audio handler (Android foreground service / iOS audio).
   final handler = await AudioService.init<OsoundAudioHandler>(
-    builder: () => OsoundAudioHandler(source: source, cache: cache, library: library),
+    builder: () => OsoundAudioHandler(
+      source: source,
+      cache: cache,
+      library: library,
+      loudness: loudness,
+      sound: settings.soundConfig,
+      // Android audio effects only when a feature needs them (see
+      // OsoundAudioHandler._equalizer).
+      attachEffects: settings.normalization || settings.equalizerEnabled,
+    ),
     config: AudioServiceConfig(
       androidNotificationChannelId: 'org.osound.osound.channel.audio',
       androidNotificationChannelName: texts.notificationChannelName,
