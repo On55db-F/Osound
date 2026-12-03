@@ -16,6 +16,7 @@ files=(
   android/app/src/main/AndroidManifest.xml
   android/app/src/main/res/xml/network_security_config.xml
   android/app/src/main/res/raw/keep.xml
+  android/app/src/main/res/xml/data_extraction_rules.xml
   android/app/src/main/kotlin/org/osound/osound/MainActivity.kt
   android/app/src/main/kotlin/org/osound/osound/Updater.kt
   android/app/build.gradle.kts
@@ -26,12 +27,15 @@ files=(
   lib/core/diagnostics.dart
   lib/core/errors.dart
   lib/core/in_flight.dart
+  lib/core/app_version.dart
+  lib/core/security.dart
   lib/core/theme.dart
   lib/data/models/track.dart
   lib/data/sources/music_source.dart
   lib/data/sources/innertube/innertube_client.dart
   lib/data/sources/innertube/innertube_parser.dart
   lib/data/sources/innertube/innertube_music_source.dart
+  lib/data/settings/app_settings.dart
   lib/data/repositories/library_repository.dart
   lib/data/cache/audio_cache.dart
   lib/data/update/update_models.dart
@@ -52,6 +56,12 @@ files=(
   lib/ui/player/player_controls.dart
   lib/ui/player/queue_sheet.dart
   lib/ui/player/diagnostics_sheet.dart
+  lib/ui/settings/settings_screen.dart
+  lib/ui/settings/settings_widgets.dart
+  lib/ui/settings/audio_source_screen.dart
+  lib/ui/settings/updates_screen.dart
+  lib/ui/settings/your_data_screen.dart
+  lib/ui/settings/security_screen.dart
   lib/ui/update/update_dialog.dart
   lib/ui/widgets/artwork.dart
   lib/ui/widgets/track_tile.dart
@@ -60,6 +70,8 @@ files=(
   test/chunked_audio_source_test.dart
   test/in_flight_test.dart
   test/update_models_test.dart
+  test/settings_test.dart
+  test/settings_screen_test.dart
 )
 
 lang_for() {

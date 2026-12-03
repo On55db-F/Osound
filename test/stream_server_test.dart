@@ -76,5 +76,14 @@ other | https://api.other.example/ | 🇩🇪 | No | ![](https://api.other.examp
     expect(normalizeServerUrl('http://192.168.1.2:3000').toString(), 'http://192.168.1.2:3000');
     expect(normalizeServerUrl(''), isNull);
     expect(normalizeServerUrl('ftp://x'), isNull);
+    // Hardening: plain HTTP only on the local network, no credentials,
+    // query, fragment or whitespace.
+    expect(normalizeServerUrl('http://inv.example'), isNull);
+    expect(normalizeServerUrl('http://172.32.0.1'), isNull);
+    expect(normalizeServerUrl('http://nas.local:3000').toString(), 'http://nas.local:3000');
+    expect(normalizeServerUrl('https://user:pw@inv.example'), isNull);
+    expect(normalizeServerUrl('https://inv.example/?a=1'), isNull);
+    expect(normalizeServerUrl('https://inv.example/#x'), isNull);
+    expect(normalizeServerUrl('https://inv example'), isNull);
   });
 }

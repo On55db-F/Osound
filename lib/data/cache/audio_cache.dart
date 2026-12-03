@@ -26,8 +26,8 @@ class AudioCache {
   final Directory _dir;
 
   /// Max size of the audio cache. 512 MB ≈ 500 tracks in 128 kb/s AAC.
-  /// ASSUMPTION: reasonable default, to be exposed in settings.
-  final int maxBytes;
+  /// Set from the Settings screen ([AppSettings.audioCacheLimitMb]).
+  int maxBytes;
 
   static Future<AudioCache> create({int maxBytes = 512 * 1024 * 1024}) async {
     // "cache" folder: the OS may purge it when space runs low, by design.
@@ -87,14 +87,15 @@ class AudioCache {
   /// blocks.
   Future<void> trim() => compute(_trimDirectory, (_dir.path, maxBytes));
 
-  Future<int> sizeInBytes() => compute(_directorySize, _dir.path);
+  Future<int> sizeInBytes() => compute(directorySize, _dir.path);
 
-  Future<void> clear() async {
-    if (_dir.existsSync()) {
-      await _dir.delete(recursive: true);
-      await _dir.create(recursive: true);
-    }
-  }
+  /// Deletes the cached tracks (Settings). Downloads in progress (.part /
+  /// .mime) and the track being played ([keepTrackId]) are kept: the player
+  /// may be reading them right now. Returns the number of bytes freed.
+  Future<int> clear({String? keepTrackId}) => compute(
+        _clearDirectory,
+        (_dir.path, keepTrackId == null ? null : _safe(keepTrackId)),
+      );
 
   void _cleanupPartials() {
     _dir.list().listen((entity) {
@@ -113,13 +114,38 @@ class AudioCache {
 
 // Top-level functions run through compute().
 
-int _directorySize(String path) {
+/// Total size of the files in a folder and its subfolders (0 if missing).
+/// Synchronous: run it through compute().
+int directorySize(String path) {
   final dir = Directory(path);
   if (!dir.existsSync()) return 0;
-  return dir
-      .listSync()
-      .whereType<File>()
-      .fold<int>(0, (sum, f) => sum + f.lengthSync());
+  var total = 0;
+  for (final entity in dir.listSync(recursive: true, followLinks: false)) {
+    if (entity is File) {
+      try {
+        total += entity.lengthSync();
+      } catch (_) {}
+    }
+  }
+  return total;
+}
+
+int _clearDirectory((String, String?) args) {
+  final (path, keep) = args;
+  final dir = Directory(path);
+  if (!dir.existsSync()) return 0;
+  var freed = 0;
+  for (final f in dir.listSync().whereType<File>()) {
+    final name = f.uri.pathSegments.last;
+    if (name.endsWith('.part') || name.endsWith('.mime')) continue;
+    if (keep != null && name.startsWith('$keep.')) continue;
+    try {
+      final size = f.lengthSync();
+      f.deleteSync();
+      freed += size;
+    } catch (_) {}
+  }
+  return freed;
 }
 
 void _trimDirectory((String, int) args) {
