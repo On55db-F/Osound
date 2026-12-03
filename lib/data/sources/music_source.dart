@@ -76,7 +76,11 @@ abstract interface class MusicSource {
   Future<List<Track>> search(String query);
 
   /// Fetches the direct audio stream URL for a track identifier.
-  Future<ResolvedStream> resolveStream(String trackId);
+  /// [prefetch]: background resolution of the next track. Only the first,
+  /// cheap strategy is tried; if it fails, the full search runs when the
+  /// track actually starts (saves battery and network, and avoids hammering
+  /// servers for a track that may never be played).
+  Future<ResolvedStream> resolveStream(String trackId, {bool prefetch = false});
 
   /// "Radio" recommendations from a seed track.
   Future<List<Track>> related(String trackId);

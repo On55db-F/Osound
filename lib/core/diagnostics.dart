@@ -16,6 +16,7 @@
 // few hundred lines and is deleted with the app.
 // =============================================================================
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -123,7 +124,17 @@ class PlaybackDiagnostics {
     }
   }
 
+  static final _tagKey = Object();
+
+  /// Runs [body] with every line it logs (including from its async
+  /// continuations) prefixed by [tag], e.g. "[titre suivant] ". Keeps the
+  /// background work on the next track apart from the current track's lines.
+  Future<T> tagged<T>(String tag, Future<T> Function() body) =>
+      runZoned(body, zoneValues: {_tagKey: tag});
+
   void log(String message, {bool error = false}) {
+    final tag = Zone.current[_tagKey];
+    if (tag is String) message = '$tag$message';
     if (kDebugMode) debugPrint('[Diagnostic] $message');
     final entry = DiagnosticEntry(DateTime.now(), message, isError: error);
     final next = [...entries.value, entry];

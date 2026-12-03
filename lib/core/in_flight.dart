@@ -10,6 +10,9 @@ class InFlight<K, V> {
   /// Number of requests currently running (for tests).
   int get length => _running.length;
 
+  /// The request running for [key], if any.
+  Future<V>? current(K key) => _running[key];
+
   /// Returns the running request for [key], or starts [task].
   Future<V> run(K key, Future<V> Function() task) {
     final existing = _running[key];

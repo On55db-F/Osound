@@ -8,6 +8,21 @@ Format: `MAJOR.MINOR.PATCH`
 To bump the version: `./tool/version.sh major|minor|patch`.
 Each version merged into `main` produces a `vX.Y.Z` release with the Android APKs and the iOS `.ipa`.
 
+## [1.0.1] - 2026-12-03
+
+Fix: after a while, songs refused to start until the app was restarted.
+
+- **Cause**: when a public Invidious/Piped server failed once, for any reason, Osound put it at the end of its list until the app was restarted. One HTTP 500 for a single song (often while quietly preparing the next song in the background) was enough to push away the only server that worked. Osound tries 3 servers per song, so that server was never tried again and every following song failed, then playback stopped after 3 failures in a row. Restarting the app cleared the list, which is why it "fixed itself".
+- **Servers are now judged fairly**:
+  - an error that only concerns one song (HTTP 500, song missing, stream refused) only moves the server back for that song; it stays first for all the others;
+  - a server that is really down (unreachable, timeout, 502/503/504, rate limited) is set aside for 1 minute, then 2, 4… up to 15 minutes, and tried again after that; one success clears it;
+  - when every server is set aside, the one coming back soonest is tried first.
+- **Lighter next-song preparation**: preparing the next song in the background now asks only the first source (the servers), once. Before, it also ran every YouTube fallback (up to 20 s of requests for a song that might never play). If it finds nothing, the full search runs when the song actually starts, and a failed preparation never counts against a server for that song.
+- **Fresh start after a failure**: picking a song, Next, Previous or Play after playback stopped on errors now starts counting failures from zero again, instead of giving up after the first new failure.
+- **Clearer diagnostics log**: everything done in the background for the next song is prefixed with `[titre suivant]` (it used to look like the current song was searched again), the servers tried are listed, each failure says whether the server is set aside or stays first, and failures show the attempt number.
+- Roadmap: two interface items added at the top of the list: a repeat button in the mini player with short animations on taps (repeat, shuffle, play, menus), and easier navigation (Settings in the bottom bar, swipe between tabs). Both without extra battery or network use.
+- Tests: server health rules, including the exact sequence from the bug report.
+
 ## [1.0.0] - 2026-12-03
 
 Osound 1.0: control over the sound and the battery. Everything below is in **Settings**, works on the phone only, and keeps Osound as light as before.
