@@ -63,7 +63,8 @@ iOS specifics (minimum iOS 15, bundle id `org.osound.osound`):
 ## Branches and releases
 
 - Work happens on the `dev` branch. Changes reach `main` through a pull request from `dev`, reviewed and merged by the maintainer.
-- On each push to `main`, GitHub Actions (`.github/workflows/build-apk.yml`) builds the Android APKs (Ubuntu runner) and the unsigned iOS `.ipa` (macOS 15 Intel runner) from the same commit. A new version's release `vX.Y.Z` gets both, and is published only if both builds succeed, so Android and iOS always ship together. Asset names: `osound-vX.Y.Z[-<abi>].apk`, `osound-vX.Y.Z-ios.ipa` and `osound-sidestore.json`.
+- On each push to `main`, GitHub Actions (`.github/workflows/build-apk.yml`) builds the Android APKs (Ubuntu runner) and the unsigned iOS `.ipa` (macOS 15 Intel runner) from the same commit. A new version's release `vX.Y.Z` gets both, and is published only if both builds succeed, so Android and iOS always ship together. Asset names: `osound-vX.Y.Z[-<abi>].apk`, `osound-vX.Y.Z-ios.ipa`, `osound-ios.ipa` (same file, fixed name for the install page) and `osound-sidestore.json`.
+- Install page: `docs/index.html`, served by GitHub Pages (Settings → Pages → Deploy from a branch → `main`, folder `/docs`) at https://on55db-f.github.io/Osound/. Static, no external script; the `sidestore://` buttons only work there (GitHub strips them from Markdown).
 - Running the workflow by hand on `dev` (Actions → Build apps → Run workflow) builds both as artifacts, without a release.
 
 ## Built-in updater

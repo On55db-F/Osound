@@ -16,6 +16,9 @@ Simpler iOS install: no computer on iOS 27 or newer, and the 7-day signature ren
 - Automatic renewal: a one-minute Shortcuts automation (every night, SideStore "Refresh All Apps") keeps Osound signed, so the 7-day limit of a free Apple ID never shows up.
 - iOS: Osound reads when its signature expires. **Réglages → Mises à jour** shows the date ("Signature valable jusqu'au…"), and at startup a message warns when it expires within 2 days, with a **Renouveler** button that opens SideStore.
 - README: comparison of every way to install on iPhone (SideStore, TrollStore, AltStore, Sideloadly, AltStore PAL, paid signing services, web app), with why SideStore is the default.
+- **Install page for iPhone** (`docs/`, GitHub Pages): open it in Safari and follow the buttons, one per step: LocalDevVPN, SideStore (SideInstaller on iOS 27+), **Installer Osound** in one tap (SideStore opens and installs the latest version), the SideStore source, and the Shortcuts automation. Also links to the APK for Android.
+- Releases: the iOS file is also published as `osound-ios.ipa` (fixed name), so `releases/latest/download/osound-ios.ipa` always gives the latest version.
+- README: the iOS comparison now also covers the paid options (TestFlight, Ad Hoc), with their cost and limits.
 - Tests: renewal reminder and its delay text.
 
 ## [0.8.0] - 2026-12-03

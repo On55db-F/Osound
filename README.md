@@ -81,6 +81,8 @@ The iOS version is a **pre-release for testing**: it has the same features as th
 
 **Honest answer first.** Outside the App Store, Apple only lets an app run on an iPhone if it is signed with an Apple ID, and a signature made with a free Apple ID lasts **7 days**. Nobody can remove that limit for free: only Apple's paid developer program (99 € a year) does, and Osound won't ask you to pay. What Osound does instead: **SideStore** (free, open source) installs Osound, and an iPhone **Shortcuts automation** renews it every night, so you never have to think about the 7 days. On **iOS 27 or newer, no computer is needed at all**.
 
+> **Easiest: open the install page on your iPhone, in Safari: [on55db-f.github.io/Osound](https://on55db-f.github.io/Osound/).** Each step is one button (install LocalDevVPN, install SideStore, install Osound in one tap, set up the automatic renewal). The steps below are the same, in writing.
+
 ### Which setup for your iPhone?
 
 | Your iPhone | Computer needed? | How |
@@ -118,6 +120,8 @@ To see your version: **Settings → General → About → iOS Version**.
 | AltStore PAL (EU, Japan, Brazil) | None | Never expires | 99 €/year for the developer | Not possible for a free project: needs Apple's paid program and Apple's approval (notarization) |
 | Paid signing services (UDID registration) | None | Yearly | About 20 €/year for you | Legal if they use their own developer account, but not free. Avoid the "free certificate" sites: they use stolen enterprise certificates that Apple revokes, and they can see what you install |
 | Web app (Safari "Add to Home Screen") | None | Never expires | Free | Not possible for Osound: Safari blocks direct access to the music servers and cuts playback in the background |
+| TestFlight public link | None | Each build lasts 90 days, updates in Apple's TestFlight app | 99 €/year for the developer | Closest to an APK (one link, one tap), but every build goes through Apple's review, which is likely to refuse an app streaming from YouTube |
+| Ad Hoc (web install link) | None | 1 year | 99 €/year for the developer | One-tap install from Safari, but each iPhone must be registered first (its UDID), 100 iPhones per year at most |
 
 The `.ipa` file is also on the [Releases page](https://github.com/On55db-F/Osound/releases/latest) (`osound-vX.Y.Z-ios.ipa`) for any other tool.
 

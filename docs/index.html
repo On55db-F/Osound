@@ -1,0 +1,150 @@
+<!doctype html>
+<!--
+  Osound install page (GitHub Pages, served from /docs on main).
+  Mainly for iPhone: each step is one button. The sidestore:// links are
+  only allowed here (GitHub strips them from the README).
+  No script from outside, no tracker, no cookie: a plain static page.
+-->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Installer Osound</title>
+<meta name="description" content="Installer Osound sur iPhone ou Android : musique gratuite, sans pub, sans pistage.">
+<style>
+  :root {
+    --bg: #0b0b0d; --surface: #16161a; --line: #26262c;
+    --text: #f2f2f4; --muted: #a0a0aa; --accent: #2bd9a0; --on-accent: #06281d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  a { color: var(--accent); }
+  main { max-width: 560px; margin: 0 auto; padding: 32px 16px 48px; }
+  header { text-align: center; margin-bottom: 28px; }
+  header img { width: 72px; height: 72px; border-radius: 18px; }
+  h1 { font-size: 26px; margin: 12px 0 4px; }
+  h2 { font-size: 19px; margin: 32px 0 12px; }
+  p { margin: 8px 0; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .tabs { display: flex; gap: 8px; margin: 20px 0 8px; }
+  .tabs a {
+    flex: 1; text-align: center; padding: 10px; border-radius: 12px;
+    background: var(--surface); color: var(--text); text-decoration: none;
+    border: 1px solid var(--line); font-weight: 600;
+  }
+  ol.steps { list-style: none; padding: 0; margin: 0; counter-reset: s; }
+  ol.steps > li {
+    counter-increment: s; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 16px; padding: 16px; margin: 12px 0; position: relative;
+  }
+  ol.steps > li::before {
+    content: counter(s); position: absolute; top: 16px; left: 16px;
+    width: 28px; height: 28px; border-radius: 50%; background: var(--accent);
+    color: var(--on-accent); font-weight: 700; text-align: center; line-height: 28px;
+  }
+  ol.steps > li > * { margin-left: 40px; }
+  ol.steps > li > h3 { margin-top: 2px; margin-bottom: 6px; font-size: 17px; }
+  .btn {
+    display: block; text-align: center; margin-top: 12px; padding: 14px;
+    border-radius: 12px; background: var(--accent); color: var(--on-accent);
+    font-weight: 700; text-decoration: none;
+  }
+  .btn.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: var(--accent); }
+  code { background: #1f1f25; padding: 2px 6px; border-radius: 6px; font-size: 13px; word-break: break-all; }
+  .note {
+    border-left: 3px solid var(--accent); padding: 8px 12px; margin: 16px 0;
+    background: var(--surface); border-radius: 0 12px 12px 0;
+  }
+  footer { text-align: center; margin-top: 40px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="https://raw.githubusercontent.com/On55db-F/Osound/main/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png" alt="">
+    <h1>Installer Osound</h1>
+    <p class="muted">Musique gratuite, sans pub, sans compte et sans pistage.</p>
+    <div class="tabs">
+      <a href="#iphone">iPhone / iPad</a>
+      <a href="#android">Android</a>
+    </div>
+  </header>
+
+  <section id="iphone">
+    <h2>Sur iPhone et iPad (iOS 15 ou plus récent)</h2>
+    <p>Ouvre cette page <strong>sur ton iPhone, dans Safari</strong>, et suis les boutons dans l'ordre. C'est à faire une seule fois (environ 10 minutes). Ensuite, Osound se renouvelle et se met à jour tout seul.</p>
+
+    <ol class="steps">
+      <li>
+        <h3>LocalDevVPN</h3>
+        <p>Appli gratuite de l'App Store. Elle permet à SideStore de parler à ton iPhone ; rien ne sort du téléphone. Ouvre-la, touche <strong>Connect</strong> et autorise le VPN. Laisse-la connectée.</p>
+        <a class="btn" href="https://apps.apple.com/app/localdevvpn/id6755608044">Installer LocalDevVPN</a>
+      </li>
+
+      <li>
+        <h3>SideStore</h3>
+        <p><strong>iOS 27 ou plus récent : sans ordinateur.</strong> Installe SideInstaller, choisis <strong>SideStore</strong>, connecte-toi avec ton identifiant Apple (gratuit, il reste sur le téléphone) et tape le code de jumelage qu'il affiche dans la fenêtre que Réglages ouvre.</p>
+        <a class="btn" href="https://sideinstaller.net/">Ouvrir SideInstaller</a>
+        <details>
+          <summary>iOS 17.4 à 26 : avec un ordinateur, une seule fois</summary>
+          <p>Sur un ordinateur (Windows, Mac ou Linux), installe <a href="https://iloader.app/">iloader</a> (sur Windows, installe aussi iTunes). Branche l'iPhone, touche <strong>Se fier</strong>, connecte-toi avec ton identifiant Apple et choisis <strong>SideStore (Stable)</strong>. Tu peux ensuite oublier l'ordinateur.</p>
+        </details>
+        <p class="muted">Quelle version ? Réglages → Général → Informations → Version d'iOS.</p>
+      </li>
+
+      <li>
+        <h3>Autoriser SideStore</h3>
+        <p>Réglages → Général → <strong>VPN et gestion de l'appareil</strong> → ton identifiant Apple → <strong>Faire confiance</strong>.<br>
+        Puis Réglages → Confidentialité et sécurité → <strong>Mode développeur</strong> → activer, redémarrer et confirmer.</p>
+      </li>
+
+      <li>
+        <h3>Installer Osound</h3>
+        <p>Un seul geste : SideStore s'ouvre et installe la dernière version d'Osound.</p>
+        <a class="btn" href="sidestore://install?url=https%3A%2F%2Fgithub.com%2FOn55db-F%2FOsound%2Freleases%2Flatest%2Fdownload%2Fosound-ios.ipa">Installer Osound</a>
+        <a class="btn secondary" href="sidestore://source?url=https%3A%2F%2Fgithub.com%2FOn55db-F%2FOsound%2Freleases%2Flatest%2Fdownload%2Fosound-sidestore.json">Ajouter la source Osound (mises à jour dans SideStore)</a>
+        <details>
+          <summary>Le bouton ne fait rien ?</summary>
+          <p>Ouvre SideStore → <strong>Sources</strong> → <strong>+</strong> et colle :<br><code>https://github.com/On55db-F/Osound/releases/latest/download/osound-sidestore.json</code><br>puis installe Osound depuis cette source.</p>
+        </details>
+      </li>
+
+      <li>
+        <h3>Renouvellement automatique</h3>
+        <p>Une signature gratuite dure 7 jours. Pour ne jamais y penser, crée une fois cette automatisation (1 minute) :</p>
+        <p>App <strong>Raccourcis</strong> → <strong>Automatisation</strong> → <strong>+</strong> → <strong>Heure de la journée</strong> : 3:00, <strong>Tous les jours</strong>, <strong>Exécuter immédiatement</strong>. Action : cherche <strong>SideStore</strong> → <strong>Refresh All Apps</strong>.</p>
+        <a class="btn secondary" href="shortcuts://">Ouvrir Raccourcis</a>
+        <p class="muted">Chaque nuit, SideStore renouvelle Osound pour 7 jours (LocalDevVPN connecté). Osound affiche aussi la date d'expiration dans Réglages → Mises à jour et te prévient 2 jours avant.</p>
+      </li>
+    </ol>
+
+    <div class="note">
+      <p><strong>Mises à jour :</strong> au démarrage, Osound annonce la nouvelle version ; touche <strong>Mettre à jour</strong> et SideStore l'installe en gardant tes favoris, playlists et réglages.</p>
+    </div>
+
+    <details>
+      <summary>Pourquoi pas aussi simple qu'un APK ?</summary>
+      <p>Hors App Store, Apple n'accepte une app que si elle est signée par un identifiant Apple. Avec un identifiant gratuit, la signature dure 7 jours et doit être faite par une appli comme SideStore. Seul le programme développeur payant d'Apple (99 $ par an) permet une installation en un geste qui n'expire pas, et Osound reste gratuit. Toutes les options sont comparées dans le <a href="https://github.com/On55db-F/Osound#install-on-ios-pre-release">README</a>.</p>
+    </details>
+  </section>
+
+  <section id="android">
+    <h2>Sur Android (7.0 ou plus récent)</h2>
+    <p>Télécharge le fichier, ouvre-le, touche <strong>Installer</strong>. Ensuite Osound se met à jour tout seul.</p>
+    <a class="btn" href="https://github.com/On55db-F/Osound/releases/latest">Télécharger l'APK</a>
+    <p class="muted">Prends le fichier <code>osound-vX.Y.Z.apk</code>. Si Android le demande, autorise l'installation d'applis inconnues.</p>
+  </section>
+
+  <footer class="muted">
+    <p>Osound est un logiciel libre (AGPL-3.0). <a href="https://github.com/On55db-F/Osound">Code source</a></p>
+    <p>By On55db</p>
+  </footer>
+</main>
+</body>
+</html>

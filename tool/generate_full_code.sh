@@ -23,6 +23,7 @@ files=(
   ios/Runner/Info.plist
   ios/Runner/AppDelegate.swift
   tool/make_sidestore_source.py
+  docs/index.html
   tool/make_logo.py
   android/app/src/main/res/values-v31/styles.xml
   android/app/src/main/res/drawable/launch_background.xml
