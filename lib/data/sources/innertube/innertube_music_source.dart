@@ -18,6 +18,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart' as yte;
 
+import '../../../audio/audio_quality.dart';
 import '../../../core/diagnostics.dart';
 import '../../../core/errors.dart';
 import '../../../core/in_flight.dart';
@@ -39,13 +40,19 @@ class InnerTubeMusicSource implements MusicSource {
     AppSettings? settings,
     StreamServerClient? streamServer,
     this._urlStore,
-  })  : _client = client ??
+    FormatChoice Function()? formatChoice,
+  })  : _formatChoice = formatChoice ?? (() => kDefaultFormatChoice),
+        _client = client ??
             InnerTubeClient(persistSession: settings?.rememberYouTubeSession ?? true),
         _settings = settings,
         _streamServer = streamServer ?? StreamServerClient(),
         _directory = settings == null ? null : InstanceDirectory(settings);
 
   final InnerTubeClient _client;
+
+  /// Audio format to pick, read at each resolution (Settings > Audio
+  /// quality; Automatic follows the measured speed).
+  final FormatChoice Function() _formatChoice;
 
   /// Resolved URLs kept across app restarts (null in tests).
   final StreamUrlStore? _urlStore;
@@ -175,6 +182,8 @@ class InnerTubeMusicSource implements MusicSource {
   /// IOS clients increasingly require a PoToken: they come last.
   Future<ResolvedStream> _resolveUncached(String trackId) async {
     final failures = <String>[];
+    final choice = _formatChoice();
+    diag.log('Qualité audio : ${choice.quality.name}');
 
     final mode = _settings?.streamServerMode ?? StreamServerMode.off;
     final server = _settings?.streamServer;
@@ -182,14 +191,17 @@ class InnerTubeMusicSource implements MusicSource {
       // Invidious / Piped first (settings): they deal with YouTube's
       // protections on their side.
       if (mode == StreamServerMode.manual && server != null)
-        ('serveur ${server.host}', () => _resolveWithServer(server, trackId)),
+        ('serveur ${server.host}', () => _resolveWithServer(server, trackId, choice)),
       if (mode == StreamServerMode.auto && _directory != null)
-        (_publicLabel, () => _resolveWithPublicInstances(trackId)),
-      ('direct ANDROID_VR', () => _resolveDirect(trackId, InnerTubeClientProfile.androidVr)),
-      ('explode ANDROID_VR', () => _resolveWithExplode(trackId, [yte.YoutubeApiClient.androidVr])),
-      ('explode défaut', () => _resolveWithExplode(trackId, null)),
-      ('direct IOS', () => _resolveDirect(trackId, InnerTubeClientProfile.ios)),
-      ('explode IOS', () => _resolveWithExplode(trackId, [yte.YoutubeApiClient.ios])),
+        (_publicLabel, () => _resolveWithPublicInstances(trackId, choice)),
+      ('direct ANDROID_VR',
+          () => _resolveDirect(trackId, InnerTubeClientProfile.androidVr, choice)),
+      ('explode ANDROID_VR',
+          () => _resolveWithExplode(trackId, [yte.YoutubeApiClient.androidVr], choice)),
+      ('explode défaut', () => _resolveWithExplode(trackId, null, choice)),
+      ('direct IOS', () => _resolveDirect(trackId, InnerTubeClientProfile.ios, choice)),
+      ('explode IOS',
+          () => _resolveWithExplode(trackId, [yte.YoutubeApiClient.ios], choice)),
     ];
     // Strategies that already failed for this track go last.
     final failed = _failedStrategies[trackId] ?? const <String>{};
@@ -209,7 +221,8 @@ class InnerTubeMusicSource implements MusicSource {
         if (verified != null) {
           final result = verified.copyWith(strategy: label);
           diag.log('Flux trouvé via $label en ${watch.elapsedMilliseconds} ms '
-              '(${result.mimeType ?? '?'}, ${_kb(result.contentLength)}, ${hostOf(result.url)})');
+              '(${result.mimeType ?? '?'}, ${_kbps(result.bitrate)}, '
+              '${_kb(result.contentLength)}, ${hostOf(result.url)})');
           return _remember(trackId, result);
         }
         failures.add('$label: URL refusée par le serveur');
@@ -239,6 +252,9 @@ class InnerTubeMusicSource implements MusicSource {
   static String _kb(int? bytes) =>
       bytes == null ? 'taille inconnue' : '${(bytes / 1024).round()} Ko';
 
+  static String _kbps(int? bitrate) =>
+      bitrate == null || bitrate <= 0 ? '? kbit/s' : '${(bitrate / 1000).round()} kbit/s';
+
   static String _short(Object e) {
     final text = e.toString().split('\n').first;
     return text.length > 160 ? '${text.substring(0, 160)}…' : text;
@@ -259,13 +275,8 @@ class InnerTubeMusicSource implements MusicSource {
     if (ok(bare.status)) {
       final length = known ?? bare.totalLength;
       if (!await (endCheck ?? _endReachable(stream.url, length))) return null;
-      return ResolvedStream(
-        url: stream.url,
-        mimeType: stream.mimeType,
-        bitrate: stream.bitrate,
-        expiresAt: stream.expiresAt,
-        contentLength: length,
-      );
+      // Plays without the client's headers: drop them.
+      return stream.copyWith(headers: const {}, contentLength: length);
     }
     if (bare.status == null) {
       // The probe itself failed (unstable network): give the player a
@@ -304,7 +315,8 @@ class InnerTubeMusicSource implements MusicSource {
     return true;
   }
 
-  Future<ResolvedStream> _resolveDirect(String trackId, InnerTubeClientProfile profile) async {
+  Future<ResolvedStream> _resolveDirect(
+      String trackId, InnerTubeClientProfile profile, FormatChoice choice) async {
     await _client.ensureVisitorData();
     final result = await _client.post(
       client: profile,
@@ -314,7 +326,7 @@ class InnerTubeMusicSource implements MusicSource {
         'contentCheckOk': true,
         'racyCheckOk': true,
       },
-      parser: parsePlayerResponse,
+      parser: playerParserFor(choice),
       // No retry here: the next strategy takes over.
       maxRetries: 0,
     );
@@ -334,13 +346,15 @@ class InnerTubeMusicSource implements MusicSource {
       mimeType: format.mimeType,
       bitrate: format.bitrate,
       expiresAt: format.expiresAt,
+      loudnessDb: format.loudnessDb,
     );
   }
 
   /// Tries up to [_maxInstancesPerTrack] public instances (the last one
   /// that worked first, the ones that failed this session last) and returns
   /// the first stream that passes [_verify].
-  Future<ResolvedStream> _resolveWithPublicInstances(String trackId) async {
+  Future<ResolvedStream> _resolveWithPublicInstances(
+      String trackId, FormatChoice choice) async {
     final all = await _directory!.instances();
     if (all.isEmpty) {
       throw const StreamUnavailableException('aucune instance publique disponible');
@@ -353,7 +367,7 @@ class InnerTubeMusicSource implements MusicSource {
     for (final url in ordered.take(_maxInstancesPerTrack)) {
       final base = Uri.parse(url);
       try {
-        final candidate = await _resolveWithServer(base, trackId)
+        final candidate = await _resolveWithServer(base, trackId, choice)
             .timeout(const Duration(seconds: 10));
         final verified = await _verify(candidate);
         if (verified != null) {
@@ -374,9 +388,10 @@ class InnerTubeMusicSource implements MusicSource {
     throw StreamUnavailableException(errors.join(' ; '));
   }
 
-  Future<ResolvedStream> _resolveWithServer(Uri server, String trackId) async {
+  Future<ResolvedStream> _resolveWithServer(
+      Uri server, String trackId, FormatChoice choice) async {
     try {
-      return await _streamServer.resolve(server, trackId);
+      return await _streamServer.resolve(server, trackId, choice: choice);
     } on NetworkException catch (e) {
       // The user's server is unreachable: that says nothing about the
       // phone's network, so the other strategies still run.
@@ -385,7 +400,7 @@ class InnerTubeMusicSource implements MusicSource {
   }
 
   Future<ResolvedStream> _resolveWithExplode(
-      String trackId, List<yte.YoutubeApiClient>? clients) async {
+      String trackId, List<yte.YoutubeApiClient>? clients, FormatChoice choice) async {
     final explode = _explode ??= yte.YoutubeExplode();
     final manifest = await explode.videos.streams
         .getManifest(trackId, ytClients: clients)
@@ -395,11 +410,15 @@ class InnerTubeMusicSource implements MusicSource {
     if (audio.isEmpty) {
       throw const StreamUnavailableException('aucun flux audio (explode)');
     }
-    // Same logic as the direct path: AAC/MP4 first (plays everywhere,
-    // including iOS, and is hardware-decoded).
-    final mp4 = audio.where((s) => s.container == yte.StreamContainer.mp4);
-    final best = (mp4.isNotEmpty ? mp4 : audio)
-        .reduce((a, b) => a.bitrate.bitsPerSecond >= b.bitrate.bitsPerSecond ? a : b);
+    // Same logic as the direct path: AAC/MP4 first at equal quality (plays
+    // everywhere, including iOS, and is hardware-decoded).
+    final best = pickAudioFormat(
+      audio.toList(),
+      mime: (s) => s.codec.mimeType,
+      bitrate: (s) => s.bitrate.bitsPerSecond,
+      quality: choice.quality,
+      allowWebm: choice.allowWebm,
+    );
     final expire = int.tryParse(best.url.queryParameters['expire'] ?? '');
     return ResolvedStream(
       url: best.url,
@@ -434,6 +453,12 @@ class InnerTubeMusicSource implements MusicSource {
         _failedStrategies.remove(_failedStrategies.keys.first);
       }
     }
+  }
+
+  @override
+  Future<void> forgetResolvedStreams() async {
+    _streamCache.clear();
+    await _urlStore?.clear();
   }
 
   /// Settings: keep (or not) the YouTube visitor session across launches.

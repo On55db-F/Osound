@@ -38,6 +38,7 @@ import '../core/diagnostics.dart';
 import '../core/errors.dart';
 import '../core/http.dart';
 import '../data/sources/music_source.dart';
+import 'audio_quality.dart';
 
 /// Where a source stores what it downloads.
 class CacheTarget {
@@ -202,6 +203,7 @@ class ChunkedAudioSource extends StreamAudioSource {
       var attempt = 0;
       while (true) {
         final before = position;
+        final timer = Stopwatch()..start();
         try {
           final response = await _open(position, chunkEnd - 1);
           await for (final data in response.timeout(_idleTimeout)) {
@@ -210,6 +212,8 @@ class ChunkedAudioSource extends StreamAudioSource {
             bytesReceived += data.length;
             yield data;
           }
+          // Download speed, for the Automatic audio quality.
+          NetworkSpeed.instance.record(position - before, timer.elapsed);
           if (!_firstChunkLogged) {
             _firstChunkLogged = true;
             diag.log('Premier morceau reçu (${(bytesReceived / 1024).round()} Ko) : '
