@@ -151,7 +151,11 @@ jobs:
 
   ios:
     needs: prepare
-    runs-on: macos-latest
+    # Pinned macOS image (macos-latest moves without notice). A stuck build
+    # stops after 45 min instead of holding a runner (a normal build takes
+    # about 10-15 min).
+    runs-on: macos-15
+    timeout-minutes: 45
     steps:
       - name: Clone the repository (SHA-256 compatible)
         env:

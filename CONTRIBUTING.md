@@ -61,7 +61,7 @@ iOS specifics (minimum iOS 15, bundle id `org.osound.osound`):
 ## Branches and releases
 
 - Work happens on the `dev` branch. Changes reach `main` through a pull request from `dev`, reviewed and merged by the maintainer.
-- On each push to `main`, GitHub Actions (`.github/workflows/build-apk.yml`) builds the Android APKs (Ubuntu runner) and the unsigned iOS `.ipa` (macOS runner) from the same commit. A new version's release `vX.Y.Z` gets both, and is published only if both builds succeed, so Android and iOS always ship together. Asset names: `osound-vX.Y.Z[-<abi>].apk` and `osound-vX.Y.Z-ios.ipa`.
+- On each push to `main`, GitHub Actions (`.github/workflows/build-apk.yml`) builds the Android APKs (Ubuntu runner) and the unsigned iOS `.ipa` (macOS 15 runner) from the same commit. A new version's release `vX.Y.Z` gets both, and is published only if both builds succeed, so Android and iOS always ship together. Asset names: `osound-vX.Y.Z[-<abi>].apk` and `osound-vX.Y.Z-ios.ipa`.
 - Running the workflow by hand on `dev` (Actions → Build apps → Run workflow) builds both as artifacts, without a release.
 
 ## Built-in updater
