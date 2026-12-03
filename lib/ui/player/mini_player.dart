@@ -3,7 +3,9 @@
 //
 //  - tap or swipe up: opens the full-screen player;
 //  - horizontal swipe: the card follows the finger, next / previous track;
-//  - repeat (off -> all -> one) and play/pause buttons;
+//  - like button (long press: "save to which playlist?"), repeat
+//    (off -> all -> one) and play/pause buttons. Repeat keeps a clear gap
+//    from play/pause so one is not hit instead of the other;
 //  - thin progress bar at the bottom (the only sub-widget that follows the
 //    position).
 // Invisible (zero size) as long as no track is loaded; slides open when the
@@ -15,9 +17,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion.dart';
 import '../../core/theme.dart';
+import '../../data/models/track.dart';
+import '../../l10n/l10n.dart';
 import '../../providers/artwork_color_provider.dart';
+import '../../providers/core_providers.dart';
+import '../../providers/library_providers.dart';
 import '../../providers/player_providers.dart';
 import '../widgets/artwork.dart';
+import '../widgets/one_shot.dart';
+import '../widgets/track_tile.dart';
 import 'now_playing_screen.dart';
 import 'player_controls.dart';
 
@@ -38,11 +46,7 @@ class MiniPlayer extends ConsumerWidget {
           : _SwipeToSkip(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
-                child: _MiniPlayerCard(
-                  artUrl: track.thumbnailUrl,
-                  title: track.title,
-                  artist: track.artist,
-                ),
+                child: _MiniPlayerCard(track: track),
               ),
             ),
     );
@@ -127,21 +131,18 @@ class _SwipeToSkipState extends ConsumerState<_SwipeToSkip>
 }
 
 class _MiniPlayerCard extends ConsumerWidget {
-  const _MiniPlayerCard({
-    required this.artUrl,
-    required this.title,
-    required this.artist,
-  });
+  const _MiniPlayerCard({required this.track});
 
-  final String? artUrl;
-  final String title;
-  final String artist;
+  final Track track;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final artUrl = track.thumbnailUrl;
+    final title = track.title;
+    final artist = track.artist;
     final color = artUrl == null
         ? OsoundTheme.surface
-        : ref.watch(artworkColorProvider(artUrl!)).value ?? OsoundTheme.surface;
+        : ref.watch(artworkColorProvider(artUrl)).value ?? OsoundTheme.surface;
 
     return AnimatedContainer(
       duration: context.motion(Motion.color),
@@ -155,7 +156,7 @@ class _MiniPlayerCard extends ConsumerWidget {
       child: Stack(
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            padding: const EdgeInsets.only(left: 8, right: 4),
             child: Row(
               children: [
                 Hero(
@@ -187,15 +188,64 @@ class _MiniPlayerCard extends ConsumerWidget {
                     ),
                   ),
                 ),
+                _MiniLikeButton(track: track),
                 // Repeat right in the mini player: no need to open the
-                // full player for it.
-                const RepeatButton(size: 22),
+                // full player for it. Fixed-size slots: an IconButton's
+                // default 48 px minimum is not guaranteed inside this tight
+                // 60 px row, which could squeeze the button out of view.
+                const SizedBox.square(dimension: 44, child: RepeatButton(size: 22)),
+                // Clear gap so a tap meant for repeat never lands on
+                // play/pause (and the other way around).
+                const SizedBox(width: 14),
                 const PlayPauseButton(size: 44, filled: false),
               ],
             ),
           ),
           const Positioned(left: 8, right: 8, bottom: 0, child: _MiniProgress()),
         ],
+      ),
+    );
+  }
+}
+
+/// Heart: tap likes / unlikes; long press asks which playlist to save the
+/// track to.
+class _MiniLikeButton extends ConsumerWidget {
+  const _MiniLikeButton({required this.track});
+
+  final Track track;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isFavorite = ref.watch(isFavoriteProvider(track.id));
+    final l = context.l10n;
+    return SizedBox.square(
+      dimension: 44,
+      child: Semantics(
+        onLongPressHint: l.addToPlaylist,
+        child: IconButton(
+          padding: EdgeInsets.zero,
+          // No tooltip: it would also open on long press, over the sheet.
+          onPressed: () => ref.read(libraryRepositoryProvider).toggleFavorite(track),
+          onLongPress: () => showAddToPlaylistSheet(context, ref, track),
+          // The heart pops once when liked.
+          icon: OneShotOnChange<bool>(
+            value: isFavorite,
+            when: (_, liked) => liked,
+            builder: popTransform,
+            child: AnimatedSwitcher(
+              duration: context.motion(Motion.short),
+              transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+              child: Icon(
+                isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                key: ValueKey(isFavorite),
+                size: 22,
+                color: isFavorite ? OsoundTheme.accent : Colors.white70,
+                semanticLabel: isFavorite ? l.removeFromFavorites : l.addToFavorites,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

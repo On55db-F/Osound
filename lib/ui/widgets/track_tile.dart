@@ -176,6 +176,20 @@ Future<void> showTrackMenu(
   );
 }
 
+/// "Save to which playlist?" sheet (also used by the mini player's like
+/// button, on long press).
+Future<void> showAddToPlaylistSheet(BuildContext context, WidgetRef ref, Track track) {
+  final messenger = ScaffoldMessenger.of(context);
+  return _pickPlaylist(
+    context,
+    ref,
+    track,
+    (text) => messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 2))),
+  );
+}
+
 Future<void> _pickPlaylist(
   BuildContext context,
   WidgetRef ref,
