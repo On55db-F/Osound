@@ -9,6 +9,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:osound/core/app_version.dart';
 import 'package:osound/data/cache/audio_cache.dart';
 import 'package:osound/data/cache/stream_url_store.dart';
+import 'package:osound/data/local/local_library.dart';
+import 'package:osound/ui/library/import_playlist_screen.dart';
+import 'package:osound/ui/library/library_screen.dart';
 import 'package:osound/data/repositories/library_repository.dart';
 import 'package:osound/data/settings/app_settings.dart';
 import 'package:osound/l10n/l10n.dart';
@@ -37,7 +40,9 @@ void main() {
     final library = await LibraryRepository.open();
     final streams = await StreamUrlStore.open();
     final cache = await AudioCache.create();
+    final local = await LocalLibrary.open();
     overrides = [
+      localLibraryProvider.overrideWithValue(local),
       appSettingsProvider.overrideWithValue(settings),
       libraryRepositoryProvider.overrideWithValue(library),
       streamUrlStoreProvider.overrideWithValue(streams),
@@ -101,6 +106,16 @@ void main() {
     await tester.pumpWidget(app(const LimiterScreen()));
     expect(find.text('Aucune limite'), findsOneWidget);
     expect(find.text('−6 dBFS'), findsOneWidget);
+  });
+
+  testWidgets('library shows the phone songs entry; import screen renders', (tester) async {
+    await tester.pumpWidget(app(const Scaffold(body: LibraryScreen())));
+    await tester.pump();
+    expect(find.text('Sur ce téléphone'), findsOneWidget);
+    expect(find.text('Ajoutez vos propres fichiers audio'), findsOneWidget);
+    await tester.pumpWidget(app(const ImportPlaylistScreen(), language: 'en'));
+    expect(find.text('Open a file'), findsOneWidget);
+    expect(find.text('Paste a link or text'), findsOneWidget);
   });
 
   testWidgets('your data screen renders', (tester) async {

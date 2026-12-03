@@ -834,5 +834,162 @@
         "type": "String"
       }
     }
-  }
+  },
+  "libraryAdd": "Add",
+  "sharePlaylist": "Share playlist",
+  "shareAsText": "Share as text",
+  "shareAsTextHint": "A list of the songs to paste in any message app; Osound opens it back",
+  "shareAsFile": "Share as file",
+  "shareAsFileHint": "An Osound playlist file (.osound.json)",
+  "savePlaylistFile": "Save as file",
+  "playlistFileSaved": "Playlist saved",
+  "shareFailed": "Couldn't open the share menu",
+  "shareMoreSongs": "{count, plural, one{…and 1 more song} other{…and {count} more songs}}",
+  "@shareMoreSongs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareTextFooter": "To open it in Osound (free, ad-free): Library → + → Import a playlist → Paste, with this whole message.",
+  "importPlaylist": "Import a playlist",
+  "importPlaylistHint": "Shared with you, from another app, or from a link",
+  "importFromFile": "Open a file",
+  "importFromFileHint": "Osound playlist, CSV or JSON export (Spotify, Deezer, Apple Music tools…), M3U, Apple Music text or XML",
+  "importFromText": "Paste a link or text",
+  "importFromTextHint": "Public playlist link (YouTube Music, Deezer, Spotify, Apple Music), a shared Osound playlist, or one song per line",
+  "importPasteHint": "Paste here",
+  "paste": "Paste",
+  "importPrivacyNote": "Files and shared Osound playlists are read on this phone. A link is read once, from the service in the link, after you confirm. Songs are then found with the search, like in the Search tab. No account, nothing kept anywhere else.",
+  "importLinkTitle": "Read this playlist?",
+  "importLinkMessage": "Osound will open the public page of this playlist on {host}, once, to read its song list. {host} sees this request like a visit from a browser, without any account.",
+  "@importLinkMessage": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "importLinkNotFound": "This playlist couldn't be read. It may be private or deleted; an export file works for any playlist.",
+  "importNothingFound": "No songs found in it. Supported: Osound playlists, CSV, JSON, M3U, Apple Music text or XML, and lists with one song per line.",
+  "importedPlaylistName": "Imported playlist",
+  "importSearchNote": "{count, plural, one{1 song will be looked up with the search.} other{{count} songs will be looked up with the search (one search each).}}",
+  "@importSearchNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importProgress": "{done} / {total} · {found} found",
+  "@importProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "found": {
+        "type": "int"
+      }
+    }
+  },
+  "importStop": "Stop and keep what was found",
+  "importStopping": "Stopping…",
+  "importDone": "Added to your library: {names}",
+  "@importDone": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "importNoneFound": "No songs could be found",
+  "importResult": "{found} found · {missing} not found",
+  "@importResult": {
+    "placeholders": {
+      "found": {
+        "type": "int"
+      },
+      "missing": {
+        "type": "int"
+      }
+    }
+  },
+  "importMissingTitle": "Not found",
+  "copyList": "Copy list",
+  "copied": "Copied",
+  "done": "Done",
+  "onThisPhone": "On this phone",
+  "onThisPhoneEmpty": "Add your own music files",
+  "localSongsEmpty": "Music files from this phone play here, offline, alongside everything else: favorites, playlists, queue. Pick them in the file picker; Osound keeps its own copy, so no storage permission is needed.",
+  "addLocalSongs": "Add music files",
+  "addLocalSongsHint": "Songs stored on this phone, played offline",
+  "addingLocalSongs": "{count, plural, one{Adding 1 file…} other{Adding {count} files…}}",
+  "@addingLocalSongs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "localSongsAdded": "{count, plural, one{1 song added} other{{count} songs added}}",
+  "@localSongsAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "localSongsAlreadyThere": "{count, plural, one{1 already there} other{{count} already there}}",
+  "@localSongsAlreadyThere": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "localSongsUnsupported": "{count, plural, one{1 format not supported} other{{count} formats not supported}}",
+  "@localSongsUnsupported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "localSongsFailed": "{count, plural, one{1 couldn't be copied} other{{count} couldn't be copied}}",
+  "@localSongsFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "removeLocalSong": "Remove from Osound",
+  "removeLocalSongTitle": "Remove this song?",
+  "removeLocalSongMessage": "\"{title}\" will be removed from Osound, its playlists and favorites. The original file on your phone stays where it is.",
+  "@removeLocalSongMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "errorLocalFileMissing": "This song's file is no longer in Osound. Add it again from Library → On this phone.",
+  "dataLocalSongsText": "{songs} from your own music files, copied into Osound ({size}). Played offline, never sent anywhere. Deleting removes Osound's copies (and these songs from your playlists and favorites), not your original files.",
+  "@dataLocalSongsText": {
+    "placeholders": {
+      "songs": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clearLocalSongsTitle": "Delete songs from this phone?",
+  "clearLocalSongsMessage": "Osound's copies of your music files are deleted, and those songs leave your playlists and favorites. Your original files are not touched.",
+  "localSongsCleared": "Songs from this phone deleted"
 }

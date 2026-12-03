@@ -235,6 +235,44 @@ class LibraryRepository {
     return playlist;
   }
 
+  /// A new playlist with its songs (imported or opened from a share).
+  /// Same name as an existing playlist: " (2)", " (3)"… is added.
+  Future<Playlist> addPlaylist(String name, List<Track> tracks) async {
+    final names = _playlists.values.map((p) => p['name']).toSet();
+    final base = name.trim().isEmpty ? 'Playlist' : name.trim();
+    var unique = base;
+    for (var i = 2; names.contains(unique); i++) {
+      unique = '$base ($i)';
+    }
+    final seen = <String>{};
+    final playlist = Playlist(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      name: unique,
+      tracks: [for (final t in tracks) if (seen.add(t.id)) t],
+    );
+    await _playlists.put(playlist.id, playlist.toMap());
+    return playlist;
+  }
+
+  /// A song removed from Osound (a phone file deleted): out of favorites,
+  /// playlists and history too, so nothing points to a missing file.
+  Future<void> forgetTrack(String trackId) async {
+    await _favorites.delete(trackId);
+    await _recents.delete(trackId);
+    final changed = <String, Map<String, dynamic>>{};
+    for (final raw in _playlists.values) {
+      final p = Playlist.fromMap(raw);
+      if (p.tracks.any((t) => t.id == trackId)) {
+        changed[p.id] = Playlist(
+          id: p.id,
+          name: p.name,
+          tracks: p.tracks.where((t) => t.id != trackId).toList(),
+        ).toMap();
+      }
+    }
+    if (changed.isNotEmpty) await _playlists.putAll(changed);
+  }
+
   Future<void> deletePlaylist(String playlistId) => _playlists.delete(playlistId);
 
   Future<void> addToPlaylist(String playlistId, Track track) async {

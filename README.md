@@ -4,7 +4,7 @@
 
 Osound is an open-source music app for Android and iOS (iOS is a pre-release for testing). Search for any song, build your playlists and listen in the background, without an account, without ads and without anyone watching what you listen to.
 
-> **Version 1.1.** Search, playback, the library and its backup, sound settings (quality, normalization, equalizer, volume limiter), battery settings, presets and built-in updates work. The iOS version is a first pre-release: same features as Android, but still being tested. The music comes from YouTube, which regularly changes the way it serves it, so a track may sometimes fail to play. See [Current status](#current-status).
+> **Version 1.2.** Search, playback, the library and its backup, playlist sharing, imports from other music apps, your own music files, sound settings (quality, normalization, equalizer, volume limiter), battery settings, presets and built-in updates work. The iOS version is a first pre-release: same features as Android, but still being tested. The music comes from YouTube, which regularly changes the way it serves it, so a track may sometimes fail to play. See [Current status](#current-status).
 
 ---
 
@@ -21,6 +21,14 @@ Osound is an open-source music app for Android and iOS (iOS is a pre-release for
 - **Search** songs, artists and albums, with instant results as you type.
 - **Home screen** with your recently played tracks and recommendations.
 - **Library**: favorites and your own playlists.
+- **Share a playlist**: open a playlist and tap the share button. Send it as a text (a readable list of the songs, to paste in any message app) or as a small file. Whoever gets it opens it in Osound with **Library → + → Import a playlist**. No link and no server: it goes straight from you to them.
+- **Import playlists from other apps** (**Library → + → Import a playlist**):
+  - a **link** to a public playlist on YouTube Music, YouTube, Deezer, Spotify or Apple Music, pasted as is (Spotify only shows the first 100 songs of a playlist this way: use an export file for longer ones);
+  - an **export file**: CSV or JSON from export tools such as Exportify, TuneMyMusic or Soundiiz (Spotify, Deezer, Apple Music, Tidal…), your Spotify account data download, Apple Music's **File → Library → Export Playlist** (text or XML), or an M3U playlist;
+  - or a simple list, one song per line ("Artist - Title").
+
+  Osound finds each song with its search and shows the ones it couldn't find, with a button to copy that list. You can stop at any time and keep what was found.
+- **Your own music files**: **Library → On this phone** plays songs stored on your phone, offline, together with everything else (favorites, playlists, queue, lock screen). Pick them in your phone's file picker: Osound keeps its own copy, so it needs no permission to read your storage. Removing a song from Osound never touches the original file.
 - **Backup and transfer**: save your favorites, playlists, history and settings to one file, and restore it on this phone or a new one (Settings → Library). The file stays with you: no account, no server. What's restored is added to what's already there; nothing is deleted.
 - **Now Playing** screen with large artwork, progress bar, shuffle and repeat. Swipe it down to close it.
 - **Mini-player** that stays at the bottom of every screen, with play/pause and a **repeat** button (off → repeat all → repeat one). Swipe it left or right to change song, tap or swipe it up to open the full player.
@@ -144,6 +152,7 @@ The `.ipa` file is also on the [Releases page](https://github.com/On55db-F/Osoun
 |---|---|
 | Search, artwork, home screen | ✅ Works |
 | Favorites, playlists, history | ✅ Works |
+| Playlist sharing, imports from other apps, your own music files | ✅ Works (new in 1.2: please report any file or link that doesn't import) |
 | Playback | ✅ Works, through Invidious/Piped servers (a track may sometimes fail when YouTube changes something) |
 | Offline replay and battery savings | ✅ Works |
 | Built-in updates | ✅ Works |
@@ -164,7 +173,9 @@ Osound currently gets its music from YouTube Music, through the same public inte
 
 To play the sound, Osound can go through **Invidious** or **Piped** servers, free and open-source projects that handle YouTube's restrictions on their side. By default, Osound picks public servers from their official lists. You can also enter your own server in **Settings** (last tab of the bottom bar). Public servers come and go, so if playback fails, try again later or use another server.
 
-Osound is built so the music source can be swapped. Other, fully open sources (free music libraries, your own music server, files on your phone) may be added later.
+Your own music files (**Library → On this phone**) don't come from YouTube at all: they play straight from your phone.
+
+Osound is built so the music source can be swapped. Other, fully open sources (free music libraries, your own music server) may be added later.
 
 ## Why not on the Play Store?
 
@@ -178,6 +189,9 @@ Because of where the music comes from (see above), Google Play and the App Store
 - You can turn the listening history off, and delete any stored data, in **Settings → Your data**. That page also lists every server Osound talks to and why.
 - The only connections Osound makes are to fetch music and artwork: YouTube Music, and the Invidious/Piped server used for the sound (it sees which songs you play, like YouTube does). You can choose that server, or turn it off, in Settings.
 - Settings presets are exported to a file that you save yourself; Osound never uploads them.
+- Sharing a playlist goes through your phone's share menu, to whoever you choose: no Osound server is involved. Songs from your own files are shared by title and artist only, never by file name.
+- Importing a playlist from a file reads it on your phone. Importing from a link asks first, then reads that one public page once, from the service in the link (Deezer, Spotify, Apple Music or YouTube Music), like a browser would, without any account. The songs are then found with the same search as the Search tab.
+- Your own music files are copied into Osound's private storage on your phone and never sent anywhere.
 - When you open the app, Osound asks GitHub for the list of official releases (nothing about you is sent). Set updates to **Manuel** in Settings to turn this off.
 
 ---

@@ -24,34 +24,25 @@ What's planned for Osound, in order of priority. Details of each release are in 
 - ✅ **Repeat button and livelier controls** (1.1.0): repeat in the mini player (off → all → one); one-shot animations on taps (play/pause morph, repeat turn, shuffle cross-over, heart pop, menus opening from the tapped button), turned off by "reduce animations" and the system setting.
 - ✅ **More intuitive navigation** (1.1.0): Settings as a tab of its own, swipe between tabs keeping their scroll position, swipe down to close the full player, swipe the mini player to change song, tap the current tab to go back to the top. Hidden tabs are not rebuilt.
 - ✅ **Backup and local transfer** (1.1.0): favorites, playlists, history and settings saved to a file and restored on any phone, added to what's already there. Local only, no account, no server.
+- ✅ **Playlist sharing and export** (1.2.0): share a playlist as text (readable list + a code Osound reads back) or as a file in the backup format, through the phone's share menu; open one shared by someone else. No link, no server.
+- ✅ **Import playlists from other services** (1.2.0): public links (YouTube Music, YouTube, Deezer, Spotify up to 100 songs, Apple Music), export files (CSV/JSON from export tools, Spotify account data, Apple Music text/XML, M3U) and plain lists; songs found with the search, the ones not found listed.
+- ✅ **Local player** (1.2.0): music files from the phone in the same library (favorites, playlists, queue), picked with the system file picker, no storage permission.
 
 ## Next
 
-Ordered by priority. Items that others depend on come first: sharing and importing build on the backup file format (1.1.0), the local player before the desktop version that reuses it. Anything that sends data outside Osound is off by default and explained before it is turned on.
+Ordered by priority. Items that others depend on come first: the desktop version reuses the local player and the backup file. Anything that sends data outside Osound is off by default and explained before it is turned on.
 
-### 1. Playlist sharing and export
-
-- Share an Osound playlist (file or link-free text) and open one shared by someone else; built on the backup file format.
-
-### 2. Import playlists from other services
-
-- Bring playlists from other music apps (from their export files or public playlist links).
-
-### 3. Local player
-
-- Play music files stored on the phone, in the same library.
-
-### 4. Desktop version (Windows, Linux, macOS)
+### 1. Desktop version (Windows, Linux, macOS)
 
 - Osound on computers, with the same features, settings and presets as on phones; the backup file moves a library between phone and computer.
 - Media keys and the system's media controls (Windows media overlay, MPRIS on Linux, Now Playing on macOS), and the close behavior settings applied to the window.
 - Built and published in the same release as Android and iOS: installer and portable version for Windows, AppImage for Linux, `.dmg` for macOS (not signed by Apple at first, with honest install steps).
 
-### 5. Podcasts
+### 2. Podcasts
 
 - Search, subscribe and listen to podcasts (public RSS feeds), with resume where you stopped.
 
-### 6. Privacy proxy
+### 3. Privacy proxy
 
 - Hide the user's real IP address from YouTube Music and the Invidious/Piped servers, without slowing loading or costing battery.
 - Automatic: a community proxy (Piped/Invidious proxies or volunteer-run servers), chosen by availability, speed and latency.
@@ -59,21 +50,21 @@ Ordered by priority. Items that others depend on come first: sharing and importi
 - Direct connection: no extra protection (today's behavior).
 - The "Your data" page will say who sees what in each mode.
 
-### 7. YouTube account sync
+### 4. YouTube account sync
 
 - Optional sign-in with a YouTube account to sync playlists, recent plays and more, both ways.
 - Off by default, with a clear notice before sign-in: more data (account, listening activity) goes to YouTube.
 
-### 8. Discord Rich Presence
+### 5. Discord Rich Presence
 
 - Show what you're listening to on Discord.
 - Off by default; turning it on shows a notice and asks for confirmation, because the track and artist then leave Osound and are sent to Discord.
 
-### 9. Jam
+### 6. Jam
 
 - Listen together: several people share one queue in real time.
 
-### 10. MCP
+### 7. MCP
 
 - An MCP server so an AI assistant can control Osound (search, play, queue, playlists) on the user's request.
 

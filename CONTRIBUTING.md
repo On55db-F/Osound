@@ -136,6 +136,15 @@ lib/
 ├── data/
 │   ├── models/track.dart             Track model (+ MediaItem / Hive Map conversion)
 │   ├── backup/library_backup.dart    Library backup file (osound-library format), validated on read
+│   ├── sharing/playlist_share.dart   Shared playlist: file (backup format) and text code (osound:pl1:)
+│   ├── import/
+│   │   ├── imported_playlist.dart    Playlist from outside: entries with a track, or title/artist to find
+│   │   ├── playlist_file_parsers.dart  CSV/TSV, JSON, M3U, Apple Music XML, plain lines (untrusted input)
+│   │   ├── playlist_links.dart       Public links: YouTube Music, Deezer API, Spotify embed, Apple Music page
+│   │   └── track_matcher.dart        Finds each song with MusicSource.search (score, 3 at a time, cancel)
+│   ├── local/
+│   │   ├── local_library.dart        Songs from the phone: copies in app storage, Hive box local_tracks
+│   │   └── audio_tags.dart           Minimal ID3 / Vorbis comment / MP4 tag readers
 │   ├── sources/
 │   │   ├── music_source.dart         ★ Audio source interface (decoupling point)
 │   │   ├── innertube/
@@ -168,7 +177,7 @@ lib/
     ├── shell/tab_scroll.dart         Each tab's main scroll controller (tap the tab -> back to top)
     ├── home/home_screen.dart         Home: recents, recommendations
     ├── search/search_screen.dart     Search (debounce)
-    ├── library/library_screen.dart   Favorites, playlists
+    ├── library/                      Favorites, On this phone, playlists, share menu, import screen
     ├── player/                       Now Playing, mini-player, controls, queue, diagnostics
     ├── settings/                     Settings: main screen (basic / advanced), audio source,
     │                                 updates, "Your data", security, equalizer, volume limiter,
@@ -273,10 +282,16 @@ lib/
 - Restoring merges (`LibraryRepository.restore`): nothing is deleted. Settings (`BackupSettings`) are applied first, then pushed to the running app with `applyAllSettings`, so the history rules from the file decide whether the history is restored.
 - Hardening: 16 MB max, tracks and names cleaned (control characters, lengths), https-only artwork, capped counts, settings from their allowed sets only (`normalizeServerUrl` for a manual server; manual mode is skipped without a valid server).
 
+## Sharing, import and local player (1.2.0)
+
+- **Sharing** (`lib/data/sharing/playlist_share.dart`, UI in `ui/library/playlist_share_actions.dart`): the file is the backup format with only `playlists` (older versions can restore it). The text is a readable list plus one line `osound:pl1:<base64url(gzip(json))>` that `decodeShareCode` finds anywhere in pasted text. Songs with a `local:` id are shared without id (title, artist, album, duration) so the receiver finds them through the search; artwork URLs are left out of the code and rebuilt from the YouTube id. The system share sheet comes from `share_plus` (no permission).
+- **Import** (`lib/data/import/`, UI in `ui/library/import_playlist_screen.dart`): everything becomes an `ImportedPlaylist` of `ImportEntry`s; an entry either has a `Track` already (Osound shares, YouTube links) or only text, which `TrackMatcher` turns into a track with one `MusicSource.search` per song (best result over a score threshold, words compared without accents or "(feat. …)", "- Remastered" tags, duration gap and karaoke/cover/loop versions penalized; never more than 3 searches at once; cancelled when the screen closes). Files are parsed in an isolate. Links are read once, only from the service in the link, after a confirmation dialog: YouTube via InnerTube `browse` (`MusicSource.playlist`), Deezer via its public API (`api.deezer.com`), Spotify via the public embed page (`__NEXT_DATA__`, first 100 songs), Apple Music via the playlist page's `serialized-server-data`. Only public pages, no sign-in, nothing bypassed. Page parsers are pure functions with tests; if a site changes its page, fix the parser and its test.
+- **Local player** (`lib/data/local/local_library.dart`): files picked with `FilePicker.pickFiles(type: FileType.audio)` (SAF on Android, the Files picker on iOS; no permission), copied once to `<app support>/local_music/<random>.<ext>` (the only way to keep access on both systems), tags read from the copy, stored in the Hive box `local_tracks`. Ids are `local:<random>.<ext>`; `fileFor` only accepts that shape. The audio handler plays them with `AudioSource.file` and skips everything network (resolution, disk cache, prefetch, retries); the recommendations ignore them. Removing one deletes Osound's copy and `LibraryRepository.forgetTrack` takes it out of favorites, playlists and history. iOS only accepts formats AVPlayer plays (no Ogg/Opus).
+
 ## What has been verified
 
 - `flutter analyze`: no issues.
-- `flutter test`: 103 tests pass (library backup format, restore merge and hostile backup files, one-shot animations, audio quality picking, Automatic thresholds, normalization and limiter math, equalizer curves, presets and their file format (including hostile files), close behavior timing, InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download and its disk cache against a local HTTP server, Invidious/Piped parsers, request sharing, the updater's version channels and APK choice, settings validation and reset, cache clearing, the Settings screens in basic and advanced mode, the launch screen, and the languages: setting, plurals, sizes, first-launch screen, Settings in English).
+- `flutter test`: 130 tests pass (playlist sharing (text code and file, local songs shared by name only), imports from CSV, Apple Music text and XML, Spotify account data, JSON, M3U and plain lines, hostile import files, Deezer / Spotify / Apple Music page parsers, link recognition, song matching (versions, durations, swapped lines, cancel), audio tag readers, the local songs library (copy, duplicates, formats per platform, removal), library backup format, restore merge and hostile backup files, one-shot animations, audio quality picking, Automatic thresholds, normalization and limiter math, equalizer curves, presets and their file format (including hostile files), close behavior timing, InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download and its disk cache against a local HTTP server, Invidious/Piped parsers, request sharing, the updater's version channels and APK choice, settings validation and reset, cache clearing, the Settings screens in basic and advanced mode, the launch screen, and the languages: setting, plurals, sizes, first-launch screen, Settings in English).
 - The release APK builds on GitHub Actions.
 
 Playback and the built-in updater have been tested on a real Android phone. The iOS app builds on GitHub Actions; it has not been tested on a real iPhone yet (pre-release).

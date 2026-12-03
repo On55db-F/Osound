@@ -10,7 +10,7 @@
 name: osound
 description: "Osound: open source music streaming, free, ad-free and tracking-free."
 publish_to: 'none'
-version: 1.1.0+1
+version: 1.2.0+1
 
 environment:
   sdk: ^3.14.0
@@ -56,8 +56,12 @@ dependencies:
   cached_network_image: 4.1.1
   flutter_cache_manager: 3.5.0
   # Save / open the settings presets file (Android Storage Access Framework,
-  # iOS Files). No storage permission needed.
+  # iOS Files). No storage permission needed. Also picks the music files
+  # of the local player and the playlist files to import.
   file_picker: 13.3.3
+  # System share sheet for sharing a playlist (text or file). No
+  # permission; nothing goes through a server.
+  share_plus: 13.3.1
 
 dev_dependencies:
   flutter_test:

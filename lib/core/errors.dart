@@ -63,6 +63,15 @@ class StreamUnavailableException extends SourceException {
   }
 }
 
+/// A song from the phone's files whose copy is gone (storage cleared,
+/// restored from another phone's backup).
+class LocalFileMissingException extends SourceException {
+  const LocalFileMissingException(super.message);
+
+  @override
+  String get userMessage => currentL10n.errorLocalFileMissing;
+}
+
 /// Converts any error into a user-facing message.
 String userMessageFor(Object error) =>
     error is SourceException ? error.userMessage : currentL10n.errorUnexpected;

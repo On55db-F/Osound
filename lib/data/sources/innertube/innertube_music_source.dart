@@ -110,6 +110,40 @@ class InnerTubeMusicSource implements MusicSource {
   }
 
   // ---------------------------------------------------------------------------
+  // Public playlist (import from a link)
+  // ---------------------------------------------------------------------------
+
+  /// Pages of ~100 songs read at most (bounds the network use).
+  static const _maxPlaylistPages = 20;
+
+  @override
+  Future<({String name, List<Track> tracks})> playlist(String playlistId) async {
+    final browseId = playlistId.startsWith('VL') ? playlistId : 'VL$playlistId';
+    var page = await _client.post(
+      client: InnerTubeClientProfile.webRemix,
+      endpoint: 'browse',
+      body: {'browseId': browseId},
+      parser: parsePlaylistBrowseResponse,
+    );
+    final name = page.name ?? '';
+    final tracks = <Track>[...page.tracks];
+    final ids = {for (final t in tracks) t.id};
+    for (var i = 1; i < _maxPlaylistPages && page.continuation != null; i++) {
+      page = await _client.post(
+        client: InnerTubeClientProfile.webRemix,
+        endpoint: 'browse',
+        body: {'continuation': page.continuation},
+        parser: parsePlaylistBrowseResponse,
+      );
+      final fresh = page.tracks.where((t) => ids.add(t.id)).toList();
+      // A page with nothing new: the end (or a suggestions shelf).
+      if (fresh.isEmpty) break;
+      tracks.addAll(fresh);
+    }
+    return (name: name, tracks: tracks);
+  }
+
+  // ---------------------------------------------------------------------------
   // Radio / recommendations
   // ---------------------------------------------------------------------------
 
