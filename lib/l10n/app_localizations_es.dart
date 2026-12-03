@@ -1493,4 +1493,248 @@ class AppLocalizationsEs extends AppLocalizations {
   String restoreFrom(String date) {
     return 'Copia del $date:';
   }
+
+  @override
+  String get libraryAdd => 'Añadir';
+
+  @override
+  String get sharePlaylist => 'Compartir la playlist';
+
+  @override
+  String get shareAsText => 'Compartir como texto';
+
+  @override
+  String get shareAsTextHint =>
+      'La lista de canciones para pegar en cualquier app de mensajes; Osound la vuelve a abrir';
+
+  @override
+  String get shareAsFile => 'Compartir como archivo';
+
+  @override
+  String get shareAsFileHint =>
+      'Un archivo de playlist de Osound (.osound.json)';
+
+  @override
+  String get savePlaylistFile => 'Guardar en un archivo';
+
+  @override
+  String get playlistFileSaved => 'Playlist guardada';
+
+  @override
+  String get shareFailed => 'No se pudo abrir el menú de compartir';
+
+  @override
+  String shareMoreSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '…y $count canciones más',
+      one: '…y 1 canción más',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shareTextFooter =>
+      'Para abrirla en Osound (gratis, sin anuncios): Biblioteca → + → Importar una playlist → Pegar, con todo este mensaje.';
+
+  @override
+  String get importPlaylist => 'Importar una playlist';
+
+  @override
+  String get importPlaylistHint =>
+      'Compartida contigo, de otra app o desde un enlace';
+
+  @override
+  String get importFromFile => 'Abrir un archivo';
+
+  @override
+  String get importFromFileHint =>
+      'Playlist de Osound, exportación CSV o JSON (herramientas de Spotify, Deezer, Apple Music…), M3U, texto o XML de Apple Music';
+
+  @override
+  String get importFromText => 'Pegar un enlace o texto';
+
+  @override
+  String get importFromTextHint =>
+      'Enlace de playlist pública (YouTube Music, Deezer, Spotify, Apple Music), una playlist de Osound compartida o una canción por línea';
+
+  @override
+  String get importPasteHint => 'Pega aquí';
+
+  @override
+  String get paste => 'Pegar';
+
+  @override
+  String get importPrivacyNote =>
+      'Los archivos y las playlists de Osound compartidas se leen en este teléfono. Un enlace se lee una sola vez, desde el servicio del enlace, tras tu confirmación. Luego las canciones se buscan como en la pestaña Buscar. Sin cuenta, nada se guarda en otro sitio.';
+
+  @override
+  String get importLinkTitle => '¿Leer esta playlist?';
+
+  @override
+  String importLinkMessage(String host) {
+    return 'Osound abrirá una vez la página pública de esta playlist en $host para leer la lista de canciones. $host ve esta petición como la visita de un navegador, sin ninguna cuenta.';
+  }
+
+  @override
+  String get importLinkNotFound =>
+      'No se pudo leer esta playlist. Puede que sea privada o se haya eliminado; un archivo de exportación sirve para cualquier playlist.';
+
+  @override
+  String get importNothingFound =>
+      'No se encontraron canciones. Compatibles: playlists de Osound, CSV, JSON, M3U, texto o XML de Apple Music y listas con una canción por línea.';
+
+  @override
+  String get importedPlaylistName => 'Playlist importada';
+
+  @override
+  String importSearchNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count canciones se buscarán con el buscador (una búsqueda cada una).',
+      one: '1 canción se buscará con el buscador.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importProgress(int done, int total, int found) {
+    return '$done / $total · $found encontradas';
+  }
+
+  @override
+  String get importStop => 'Parar y guardar lo encontrado';
+
+  @override
+  String get importStopping => 'Parando…';
+
+  @override
+  String importDone(String names) {
+    return 'Añadida a tu biblioteca: $names';
+  }
+
+  @override
+  String get importNoneFound => 'No se pudo encontrar ninguna canción';
+
+  @override
+  String importResult(int found, int missing) {
+    return '$found encontradas · $missing no encontradas';
+  }
+
+  @override
+  String get importMissingTitle => 'No encontradas';
+
+  @override
+  String get copyList => 'Copiar la lista';
+
+  @override
+  String get copied => 'Copiado';
+
+  @override
+  String get done => 'Listo';
+
+  @override
+  String get onThisPhone => 'En este teléfono';
+
+  @override
+  String get onThisPhoneEmpty => 'Añade tus propios archivos de música';
+
+  @override
+  String get localSongsEmpty =>
+      'Los archivos de música de este teléfono se reproducen aquí, sin conexión, junto con todo lo demás: favoritos, playlists, cola. Elígelos en el selector de archivos; Osound guarda su propia copia, así que no hace falta permiso de almacenamiento.';
+
+  @override
+  String get addLocalSongs => 'Añadir archivos de música';
+
+  @override
+  String get addLocalSongsHint =>
+      'Canciones guardadas en este teléfono, sin conexión';
+
+  @override
+  String addingLocalSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Añadiendo $count archivos…',
+      one: 'Añadiendo 1 archivo…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String localSongsAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count canciones añadidas',
+      one: '1 canción añadida',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String localSongsAlreadyThere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ya estaban',
+      one: '1 ya estaba',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String localSongsUnsupported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count formatos no compatibles',
+      one: '1 formato no compatible',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String localSongsFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count no se pudieron copiar',
+      one: '1 no se pudo copiar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get removeLocalSong => 'Quitar de Osound';
+
+  @override
+  String get removeLocalSongTitle => '¿Quitar esta canción?';
+
+  @override
+  String removeLocalSongMessage(String title) {
+    return '\"$title\" se quitará de Osound, de sus playlists y favoritos. El archivo original se queda en tu teléfono.';
+  }
+
+  @override
+  String get errorLocalFileMissing =>
+      'El archivo de esta canción ya no está en Osound. Vuelve a añadirlo desde Biblioteca → En este teléfono.';
+
+  @override
+  String dataLocalSongsText(String songs, String size) {
+    return '$songs de tus propios archivos de música, copiadas en Osound ($size). Se reproducen sin conexión y nunca se envían a ningún sitio. Borrar elimina las copias de Osound (y esas canciones de tus playlists y favoritos), no tus archivos originales.';
+  }
+
+  @override
+  String get clearLocalSongsTitle => '¿Borrar las canciones de este teléfono?';
+
+  @override
+  String get clearLocalSongsMessage =>
+      'Se borran las copias de tus archivos de música hechas por Osound, y esas canciones salen de tus playlists y favoritos. Tus archivos originales no se tocan.';
+
+  @override
+  String get localSongsCleared => 'Canciones de este teléfono borradas';
 }

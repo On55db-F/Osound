@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../audio/osound_audio_handler.dart';
 import '../data/cache/audio_cache.dart';
 import '../data/cache/stream_url_store.dart';
+import '../data/local/local_library.dart';
 import '../data/repositories/library_repository.dart';
 import '../data/settings/app_settings.dart';
 import '../data/sources/music_source.dart';
@@ -30,6 +31,11 @@ final audioHandlerProvider = Provider<OsoundAudioHandler>(
 
 final libraryRepositoryProvider = Provider<LibraryRepository>(
   (ref) => throw UnimplementedError('libraryRepositoryProvider must be overridden'),
+);
+
+/// Songs from the phone's own files.
+final localLibraryProvider = Provider<LocalLibrary>(
+  (ref) => throw UnimplementedError('localLibraryProvider must be overridden'),
 );
 
 final audioCacheProvider = Provider<AudioCache>(

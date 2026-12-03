@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/constants.dart';
+import '../data/local/local_library.dart';
 import '../data/models/track.dart';
 import '../data/repositories/library_repository.dart';
 import 'core_providers.dart';
@@ -32,6 +33,11 @@ final favoriteIdsProvider = StreamProvider<Set<String>>((ref) {
 final isFavoriteProvider = Provider.family<bool, String>((ref, trackId) {
   return ref.watch(
       favoriteIdsProvider.select((ids) => ids.value?.contains(trackId) ?? false));
+});
+
+/// Songs from the phone's own files, newest first.
+final localTracksProvider = StreamProvider<List<Track>>((ref) {
+  return ref.watch(localLibraryProvider).watch();
 });
 
 final playlistsProvider = StreamProvider<List<Playlist>>((ref) {
@@ -72,7 +78,12 @@ final searchResultsProvider =
 /// and when the user pulls to refresh (ref.invalidate).
 final recommendationsProvider = FutureProvider<List<Track>>((ref) async {
   final source = ref.watch(musicSourceProvider);
-  final recents = ref.read(libraryRepositoryProvider).recents;
+  // Songs from the phone's files have no radio: the last streamed one.
+  final recents = ref
+      .read(libraryRepositoryProvider)
+      .recents
+      .where((t) => !isLocalTrackId(t.id))
+      .toList();
   final tracks = recents.isNotEmpty
       ? await source.related(recents.first.id)
       : await source.search(kDefaultDiscoveryQuery);

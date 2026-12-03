@@ -8,6 +8,27 @@ Format: `MAJOR.MINOR.PATCH`
 To bump the version: `./tool/version.sh major|minor|patch`.
 Each version merged into `main` produces a `vX.Y.Z` release with the Android APKs and the iOS `.ipa`.
 
+## [1.2.0] - 2026-12-03
+
+Playlists that travel: share yours, bring the ones you made elsewhere, and play your own music files. No account, no server, no new permission.
+
+- **Share a playlist** (share button on a playlist):
+  - **as text**: a readable list of the songs, to paste in any message app, followed by one line of code that Osound reads back;
+  - **as a file** (`.osound.json`), or **saved** to a file. It's the backup file format with just that playlist, so even Osound 1.1 can open it through Restore.
+  - Songs from your own files are shared by title and artist only (never the file name); the other phone finds them with the search.
+- **Import a playlist** (Library → + → Import a playlist), from:
+  - a **public link**: YouTube Music and YouTube, Deezer (whole playlist), Spotify (first 100 songs, a limit of Spotify's public page), Apple Music. Osound says which site it will contact and waits for your OK, then reads that one public page once, without any account;
+  - an **export file**: CSV or JSON from export tools (Exportify, TuneMyMusic, Soundiiz…), Spotify's account data download, Apple Music's Export Playlist (text or XML), M3U playlists;
+  - **pasted text**: a shared Osound playlist, or one song per line.
+  - Each song is found with the search (one search per song, at most three at a time). Live versions, covers, karaoke, loops and songs of a very different length are not taken for the real one. You see the progress, can stop at any time and keep what was found, and get the list of songs that couldn't be found, with a button to copy it.
+  - A file with several playlists (account data, a CSV with a playlist column) lets you pick which ones to import. A name already used gets " (2)".
+- **Your own music files** (Library → On this phone): add songs from your phone with the system file picker (MP3, M4A/AAC, FLAC, WAV, and Ogg/Opus on Android). They play offline with everything else: favorites, playlists, queue, lock screen, Bluetooth. Titles, artists and albums are read from the files' tags (or their names).
+  - No storage or media permission: Osound keeps its own copy of each file you pick, in its private storage. Removing a song from Osound deletes that copy, never your original.
+  - Settings → Your data shows how much space they take and can delete them all.
+- **Battery and network**: nothing new runs in the background. Imports only use the network while the import screen is open; songs from your phone never touch it (no search, no cache, no preloading).
+- Roadmap: playlist sharing, imports from other services and the local player are done. Next: the desktop version.
+- Tests: share text and file round trips, every import format and hostile files, the link page parsers, song matching, audio tag readers, the local songs library.
+
 ## [1.1.0] - 2026-12-03
 
 Livelier controls, easier navigation, and a backup of your library. None of it uses the network, and nothing keeps running once the screen is still.

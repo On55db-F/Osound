@@ -198,6 +198,42 @@ Track? _parseResponsiveListItem(Map<String, dynamic> item) {
 }
 
 // -----------------------------------------------------------------------------
+// Playlist (/youtubei/v1/browse with browseId "VL<playlistId>")
+// -----------------------------------------------------------------------------
+
+/// One page of a playlist: its name (first page only), its songs, and the
+/// token of the next page if any.
+typedef PlaylistPage = ({String? name, TrackList tracks, String? continuation});
+
+PlaylistPage parsePlaylistBrowseResponse(String body) {
+  final json = _decode(body);
+  final tracks = <Track>[];
+  final seen = <String>{};
+  _walk(json, 'musicResponsiveListItemRenderer', (item) {
+    final track = _parseResponsiveListItem(item);
+    if (track != null && seen.add(track.id)) tracks.add(track);
+  });
+
+  String? name;
+  for (final header in const [
+    'musicResponsiveHeaderRenderer',
+    'musicDetailHeaderRenderer',
+    'musicEditablePlaylistDetailHeaderRenderer',
+  ]) {
+    _walk(json, header, (h) {
+      final text = _runsText(h['title']);
+      if (name == null && text.isNotEmpty) name = text;
+    });
+    if (name != null) break;
+  }
+
+  String? continuation;
+  _walk(json, 'nextContinuationData', (c) => continuation ??= c['continuation'] as String?);
+  _walk(json, 'continuationCommand', (c) => continuation ??= c['token'] as String?);
+  return (name: name, tracks: tracks, continuation: continuation);
+}
+
+// -----------------------------------------------------------------------------
 // Radio / similar tracks (/youtubei/v1/next with playlistId "RDAMVM<id>")
 // -----------------------------------------------------------------------------
 

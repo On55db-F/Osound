@@ -2490,6 +2490,330 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Backup from {date}:'**
   String restoreFrom(String date);
+
+  /// No description provided for @libraryAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get libraryAdd;
+
+  /// No description provided for @sharePlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Share playlist'**
+  String get sharePlaylist;
+
+  /// No description provided for @shareAsText.
+  ///
+  /// In en, this message translates to:
+  /// **'Share as text'**
+  String get shareAsText;
+
+  /// No description provided for @shareAsTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A list of the songs to paste in any message app; Osound opens it back'**
+  String get shareAsTextHint;
+
+  /// No description provided for @shareAsFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Share as file'**
+  String get shareAsFile;
+
+  /// No description provided for @shareAsFileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'An Osound playlist file (.osound.json)'**
+  String get shareAsFileHint;
+
+  /// No description provided for @savePlaylistFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as file'**
+  String get savePlaylistFile;
+
+  /// No description provided for @playlistFileSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist saved'**
+  String get playlistFileSaved;
+
+  /// No description provided for @shareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the share menu'**
+  String get shareFailed;
+
+  /// No description provided for @shareMoreSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{…and 1 more song} other{…and {count} more songs}}'**
+  String shareMoreSongs(int count);
+
+  /// No description provided for @shareTextFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'To open it in Osound (free, ad-free): Library → + → Import a playlist → Paste, with this whole message.'**
+  String get shareTextFooter;
+
+  /// No description provided for @importPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a playlist'**
+  String get importPlaylist;
+
+  /// No description provided for @importPlaylistHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared with you, from another app, or from a link'**
+  String get importPlaylistHint;
+
+  /// No description provided for @importFromFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a file'**
+  String get importFromFile;
+
+  /// No description provided for @importFromFileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Osound playlist, CSV or JSON export (Spotify, Deezer, Apple Music tools…), M3U, Apple Music text or XML'**
+  String get importFromFileHint;
+
+  /// No description provided for @importFromText.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a link or text'**
+  String get importFromText;
+
+  /// No description provided for @importFromTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Public playlist link (YouTube Music, Deezer, Spotify, Apple Music), a shared Osound playlist, or one song per line'**
+  String get importFromTextHint;
+
+  /// No description provided for @importPasteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste here'**
+  String get importPasteHint;
+
+  /// No description provided for @paste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get paste;
+
+  /// No description provided for @importPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Files and shared Osound playlists are read on this phone. A link is read once, from the service in the link, after you confirm. Songs are then found with the search, like in the Search tab. No account, nothing kept anywhere else.'**
+  String get importPrivacyNote;
+
+  /// No description provided for @importLinkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read this playlist?'**
+  String get importLinkTitle;
+
+  /// No description provided for @importLinkMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Osound will open the public page of this playlist on {host}, once, to read its song list. {host} sees this request like a visit from a browser, without any account.'**
+  String importLinkMessage(String host);
+
+  /// No description provided for @importLinkNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This playlist couldn\'t be read. It may be private or deleted; an export file works for any playlist.'**
+  String get importLinkNotFound;
+
+  /// No description provided for @importNothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs found in it. Supported: Osound playlists, CSV, JSON, M3U, Apple Music text or XML, and lists with one song per line.'**
+  String get importNothingFound;
+
+  /// No description provided for @importedPlaylistName.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported playlist'**
+  String get importedPlaylistName;
+
+  /// No description provided for @importSearchNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 song will be looked up with the search.} other{{count} songs will be looked up with the search (one search each).}}'**
+  String importSearchNote(int count);
+
+  /// No description provided for @importProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} / {total} · {found} found'**
+  String importProgress(int done, int total, int found);
+
+  /// No description provided for @importStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop and keep what was found'**
+  String get importStop;
+
+  /// No description provided for @importStopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopping…'**
+  String get importStopping;
+
+  /// No description provided for @importDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to your library: {names}'**
+  String importDone(String names);
+
+  /// No description provided for @importNoneFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs could be found'**
+  String get importNoneFound;
+
+  /// No description provided for @importResult.
+  ///
+  /// In en, this message translates to:
+  /// **'{found} found · {missing} not found'**
+  String importResult(int found, int missing);
+
+  /// No description provided for @importMissingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found'**
+  String get importMissingTitle;
+
+  /// No description provided for @copyList.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy list'**
+  String get copyList;
+
+  /// No description provided for @copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get copied;
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @onThisPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'On this phone'**
+  String get onThisPhone;
+
+  /// No description provided for @onThisPhoneEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your own music files'**
+  String get onThisPhoneEmpty;
+
+  /// No description provided for @localSongsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Music files from this phone play here, offline, alongside everything else: favorites, playlists, queue. Pick them in the file picker; Osound keeps its own copy, so no storage permission is needed.'**
+  String get localSongsEmpty;
+
+  /// No description provided for @addLocalSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Add music files'**
+  String get addLocalSongs;
+
+  /// No description provided for @addLocalSongsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs stored on this phone, played offline'**
+  String get addLocalSongsHint;
+
+  /// No description provided for @addingLocalSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Adding 1 file…} other{Adding {count} files…}}'**
+  String addingLocalSongs(int count);
+
+  /// No description provided for @localSongsAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 song added} other{{count} songs added}}'**
+  String localSongsAdded(int count);
+
+  /// No description provided for @localSongsAlreadyThere.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 already there} other{{count} already there}}'**
+  String localSongsAlreadyThere(int count);
+
+  /// No description provided for @localSongsUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 format not supported} other{{count} formats not supported}}'**
+  String localSongsUnsupported(int count);
+
+  /// No description provided for @localSongsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 couldn\'t be copied} other{{count} couldn\'t be copied}}'**
+  String localSongsFailed(int count);
+
+  /// No description provided for @removeLocalSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from Osound'**
+  String get removeLocalSong;
+
+  /// No description provided for @removeLocalSongTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this song?'**
+  String get removeLocalSongTitle;
+
+  /// No description provided for @removeLocalSongMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{title}\" will be removed from Osound, its playlists and favorites. The original file on your phone stays where it is.'**
+  String removeLocalSongMessage(String title);
+
+  /// No description provided for @errorLocalFileMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This song\'s file is no longer in Osound. Add it again from Library → On this phone.'**
+  String get errorLocalFileMissing;
+
+  /// No description provided for @dataLocalSongsText.
+  ///
+  /// In en, this message translates to:
+  /// **'{songs} from your own music files, copied into Osound ({size}). Played offline, never sent anywhere. Deleting removes Osound\'s copies (and these songs from your playlists and favorites), not your original files.'**
+  String dataLocalSongsText(String songs, String size);
+
+  /// No description provided for @clearLocalSongsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete songs from this phone?'**
+  String get clearLocalSongsTitle;
+
+  /// No description provided for @clearLocalSongsMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Osound\'s copies of your music files are deleted, and those songs leave your playlists and favorites. Your original files are not touched.'**
+  String get clearLocalSongsMessage;
+
+  /// No description provided for @localSongsCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs from this phone deleted'**
+  String get localSongsCleared;
 }
 
 class _AppLocalizationsDelegate

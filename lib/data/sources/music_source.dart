@@ -82,6 +82,10 @@ abstract interface class MusicSource {
   /// servers for a track that may never be played).
   Future<ResolvedStream> resolveStream(String trackId, {bool prefetch = false});
 
+  /// A public playlist of the source (name and songs), for importing it.
+  /// [playlistId] is the source's own id (YouTube "PL…", "OLAK5uy_…").
+  Future<({String name, List<Track> tracks})> playlist(String playlistId);
+
   /// "Radio" recommendations from a seed track.
   Future<List<Track>> related(String trackId);
 

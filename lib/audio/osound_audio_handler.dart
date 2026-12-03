@@ -40,6 +40,7 @@ import '../core/diagnostics.dart';
 import '../core/errors.dart';
 import '../data/cache/audio_cache.dart';
 import '../data/cache/loudness_store.dart';
+import '../data/local/local_library.dart';
 import '../data/models/track.dart';
 import '../data/repositories/library_repository.dart';
 import '../data/settings/app_settings.dart';
@@ -54,6 +55,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     required this._cache,
     required this._library,
     this._loudness,
+    this._local,
     this._sound = const SoundConfig(),
     bool attachEffects = true,
   })  : _equalizer = attachEffects && _effectsPlatform ? AndroidEqualizer() : null,
@@ -68,6 +70,9 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
 
   /// Loudness of tracks already played (normalization of disk replays).
   final LoudnessStore? _loudness;
+
+  /// Songs from the phone's own files ("local:" ids).
+  final LocalLibrary? _local;
 
   /// Android only: just_audio has no audio effects on iOS.
   static bool get _effectsPlatform =>
@@ -603,6 +608,13 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   /// Local file if available, otherwise network stream.
   Future<AudioSource> _buildSource(MediaItem item,
       {required int token, required int attempt}) async {
+    if (isLocalTrackId(item.id)) {
+      // A song from the phone: no network, no cache, nothing to resolve.
+      final file = _local?.fileFor(item.id);
+      if (file == null) throw const LocalFileMissingException('fichier local introuvable');
+      diag.log('Lecture d\'un fichier du téléphone');
+      return AudioSource.file(file.path, tag: item);
+    }
     final local = _cache.cachedFile(item.id);
     if (local != null && attempt == 1) {
       diag.log('Lecture depuis le cache disque');
@@ -663,7 +675,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     final next = _peekNext();
     if (next == null) return;
     final item = queue.value[next.$2];
-    if (_cache.cachedFile(item.id) != null) {
+    if (isLocalTrackId(item.id) || _cache.cachedFile(item.id) != null) {
       // Current track AND next one from disk: nothing to download.
       return;
     }
@@ -692,7 +704,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     final next = _peekNext();
     if (next == null) return;
     final id = queue.value[next.$2].id;
-    if (_cache.cachedFile(id) != null) return;
+    if (isLocalTrackId(id) || _cache.cachedFile(id) != null) return;
     diag.tagged(_nextTag, () => _source.resolveStream(id, prefetch: true))
         .then((stream) => diag.tagged(_nextTag, () async {
       if (_headPrefetch != null) return;
@@ -721,7 +733,9 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     // (Pointless if resolution itself failed: every strategy has already
     // been tried, or the network is down.)
     final stream = _currentStream;
-    final resolutionFailed = stream == null && error is SourceException;
+    // A local file plays the same way every time: no point retrying.
+    final resolutionFailed =
+        (stream == null && error is SourceException) || isLocalTrackId(item.id);
     if (!resolutionFailed && attempt < _maxAttemptsPerTrack) {
       _source.invalidate(item.id, failedStrategy: stream?.strategy);
       await _cache.evict(item.id);
@@ -810,6 +824,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     if (item.duration == duration) return;
     final updated = item.copyWith(duration: duration);
     mediaItem.add(updated);
+    if (isLocalTrackId(item.id)) unawaited(_local?.setDuration(item.id, duration));
     final items = [...queue.value];
     if (index < items.length && items[index].id == updated.id) {
       items[index] = updated;

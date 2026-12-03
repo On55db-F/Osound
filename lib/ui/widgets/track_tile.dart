@@ -9,11 +9,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
+import '../../data/local/local_library.dart';
 import '../../data/models/track.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/library_providers.dart';
 import '../../providers/player_providers.dart';
+import '../library/local_songs_actions.dart';
 import 'anchored_sheet.dart';
 import 'artwork.dart';
 
@@ -156,6 +158,15 @@ Future<void> showTrackMenu(
                 onTap: () {
                   library.removeFromPlaylist(playlistId, track.id);
                   Navigator.pop(sheetContext);
+                },
+              ),
+            if (isLocalTrackId(track.id))
+              ListTile(
+                leading: const Icon(Icons.delete_outline_rounded),
+                title: Text(l.removeLocalSong),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  removeLocalSong(context, ref, track);
                 },
               ),
           ],

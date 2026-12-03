@@ -95,7 +95,19 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
     }
   }
 
+  /// Osound's copies of the phone's music files, and every mention of them.
+  Future<void> _clearLocalSongs() async {
+    final local = ref.read(localLibraryProvider);
+    final library = ref.read(libraryRepositoryProvider);
+    final ids = local.tracks.map((t) => t.id).toList();
+    await local.clear();
+    for (final id in ids) {
+      await library.forgetTrack(id);
+    }
+  }
+
   Future<void> _clearEverything() async {
+    await _clearLocalSongs();
     await Future.wait([
       ref.read(libraryRepositoryProvider).clearLibrary(),
       _clearAudio(),
@@ -110,6 +122,7 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
   @override
   Widget build(BuildContext context) {
     final library = ref.read(libraryRepositoryProvider);
+    final local = ref.read(localLibraryProvider);
     final streams = ref.read(streamUrlStoreProvider);
     final settings = ref.read(appSettingsProvider);
     final counts = library.counts;
@@ -145,6 +158,20 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
                   l.clearLibraryMessage,
                   library.clearLibrary,
                   l.libraryCleared,
+                ),
+              ),
+              _DataTile(
+                icon: Icons.smartphone_rounded,
+                title: l.onThisPhone,
+                text: l.dataLocalSongsText(
+                  l.songCount(local.count),
+                  formatBytes(local.totalBytes, l),
+                ),
+                onDelete: () => _run(
+                  l.clearLocalSongsTitle,
+                  l.clearLocalSongsMessage,
+                  _clearLocalSongs,
+                  l.localSongsCleared,
                 ),
               ),
               _DataTile(

@@ -35,6 +35,7 @@ import 'core/security.dart';
 import 'data/cache/audio_cache.dart';
 import 'data/cache/loudness_store.dart';
 import 'data/cache/stream_url_store.dart';
+import 'data/local/local_library.dart';
 import 'data/repositories/library_repository.dart';
 import 'data/settings/app_settings.dart';
 import 'data/sources/innertube/innertube_music_source.dart';
@@ -81,12 +82,13 @@ Future<void> main() async {
 Future<Widget> _start(Future<void> diagnosticsReady) async {
   // 1 to 3 run in parallel: storage, audio session, disk cache.
   await Hive.initFlutter('osound');
-  final (library, settings, urlStore, cache, loudness, _) = await (
+  final (library, settings, urlStore, cache, loudness, local, _) = await (
     LibraryRepository.open(),
     AppSettings.open(),
     StreamUrlStore.open(),
     AudioCache.create(),
     LoudnessStore.open(),
+    LocalLibrary.open(),
     AudioSession.instance.then(
         (session) => session.configure(const AudioSessionConfiguration.music())),
   ).wait;
@@ -124,6 +126,7 @@ Future<Widget> _start(Future<void> diagnosticsReady) async {
       cache: cache,
       library: library,
       loudness: loudness,
+      local: local,
       sound: settings.soundConfig,
       // Android audio effects only when a feature needs them (see
       // OsoundAudioHandler._equalizer).
@@ -154,6 +157,7 @@ Future<Widget> _start(Future<void> diagnosticsReady) async {
       musicSourceProvider.overrideWithValue(source),
       audioHandlerProvider.overrideWithValue(handler),
       libraryRepositoryProvider.overrideWithValue(library),
+      localLibraryProvider.overrideWithValue(local),
       audioCacheProvider.overrideWithValue(cache),
       appSettingsProvider.overrideWithValue(settings),
       streamUrlStoreProvider.overrideWithValue(urlStore),
