@@ -33,8 +33,10 @@ Osound is an open-source music app for Android and iOS (iOS is a pre-release for
   - which updates you get;
   - **Your data**: a page that explains everything Osound stores on your phone, where, and what goes out (and what never does), with a button to delete each item or everything at once;
   - **Security**: private screen (hides Osound in recent apps and blocks screenshots; on iPhone it hides the app's content in the app switcher, since iOS doesn't let apps block screenshots) and the list of protections that are always on;
+  - fewer animations (**Réduire les animations**);
   - the app version, at the bottom.
-- **Built-in updates**: when you open Osound, it checks the official releases and offers the new version with its patch notes. One tap downloads the right file for your phone and installs it over the current app, keeping all your data. In Settings you choose which updates you get: all (default), minor, major, or manual (opens this page). On iPhone, the update is installed by SideStore in one tap (see [Install on iOS](#install-on-ios-pre-release)).
+- **Built-in updates**: when you open Osound, it checks the official releases and, if there is a new version, says so in a small message; tap **Voir** to read its patch notes. One tap downloads the right file for your phone and installs it over the current app, keeping all your data. In Settings you choose which updates you get: all (default), minor, major, or manual (opens this page). On iPhone, the update is installed by SideStore in one tap (see [Install on iOS](#install-on-ios-pre-release)).
+- **Smooth and light interface**: short animations that run once and stop (nothing keeps moving in the background, to save battery), a fast launch screen, and a **Réduire les animations** setting for instant screen changes.
 - **Built-in diagnostics** (🐞 button on the Now Playing screen): if a song won't play, you can copy a short report and share it to help fix the problem. It never leaves your phone unless you share it yourself.
 
 The app is in French.

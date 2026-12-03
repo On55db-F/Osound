@@ -74,7 +74,7 @@ jobs:
           EOF
 
       - name: Keep the release notes
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-notes
           path: release-notes.md
@@ -145,7 +145,7 @@ jobs:
           ls -l dist
 
       - name: Keep the APKs as an artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: osound-v${{ needs.prepare.outputs.version }}-android-build${{ github.run_number }}
           path: dist/*.apk
@@ -191,7 +191,7 @@ jobs:
           ls -l dist
 
       - name: Get the release notes
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: release-notes
 
@@ -205,7 +205,7 @@ jobs:
             release-notes.md dist/osound-sidestore.json
 
       - name: Keep the IPA as an artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: osound-v${{ needs.prepare.outputs.version }}-ios-build${{ github.run_number }}
           path: |
@@ -218,13 +218,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Collect the builds
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
 
       - name: Publish release vX.Y.Z
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ needs.prepare.outputs.version }}
           name: Osound v${{ needs.prepare.outputs.version }}

@@ -8,12 +8,17 @@
 // root Navigator and covers everything.
 //
 // IndexedStack keeps each tab's state (scroll position, ongoing search);
-// only tabs already visited are built.
+// only tabs already visited are built. Switching tabs fades the new one in
+// (one short animation, skipped with reduced motion).
+//
+// Less intrusive: a new version found at startup is offered in a small
+// message with a "Voir" button instead of a popup over the app.
 // =============================================================================
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/player_providers.dart';
 import '../home/home_screen.dart';
@@ -30,7 +35,8 @@ class AppShell extends ConsumerStatefulWidget {
   ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends ConsumerState<AppShell> {
+class _AppShellState extends ConsumerState<AppShell>
+    with SingleTickerProviderStateMixin {
   int _index = 0;
 
   /// Tabs opened at least once (lazy building).
@@ -39,6 +45,18 @@ class _AppShellState extends ConsumerState<AppShell> {
   final _navigatorKeys = List.generate(3, (_) => GlobalKey<NavigatorState>());
 
   static const _roots = <Widget>[HomeScreen(), SearchScreen(), LibraryScreen()];
+
+  /// Fade-in of the tab being opened (idle at 1 the rest of the time).
+  late final AnimationController _tabFade =
+      AnimationController(vsync: this, duration: Motion.short, value: 1);
+  late final Animation<double> _tabOpacity =
+      CurvedAnimation(parent: _tabFade, curve: Motion.curve);
+
+  @override
+  void dispose() {
+    _tabFade.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -61,7 +79,19 @@ class _AppShellState extends ConsumerState<AppShell> {
     await Future<void>.delayed(const Duration(seconds: 3));
     final release = await updater.checkAtStartup();
     if (release != null && mounted) {
-      await showUpdateDialog(context, release, fromStartup: true);
+      // A small message, not a popup: the user decides when to look.
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Osound ${release.version} est disponible'),
+          duration: const Duration(seconds: 8),
+          action: SnackBarAction(
+            label: 'Voir',
+            onPressed: () {
+              if (mounted) showUpdateDialog(context, release, fromStartup: true);
+            },
+          ),
+        ),
+      );
     }
   }
 
@@ -75,6 +105,11 @@ class _AppShellState extends ConsumerState<AppShell> {
       _index = i;
       _visited.add(i);
     });
+    if (context.reduceMotion) {
+      _tabFade.value = 1;
+    } else {
+      _tabFade.forward(from: 0.35);
+    }
   }
 
   @override
@@ -109,10 +144,13 @@ class _AppShellState extends ConsumerState<AppShell> {
                   // computed for what isn't on screen.
                   ? TickerMode(
                       enabled: i == _index,
-                      child: Navigator(
-                        key: _navigatorKeys[i],
-                        onGenerateRoute: (_) => MaterialPageRoute<void>(
-                          builder: (_) => _roots[i],
+                      child: FadeTransition(
+                        opacity: i == _index ? _tabOpacity : kAlwaysCompleteAnimation,
+                        child: Navigator(
+                          key: _navigatorKeys[i],
+                          onGenerateRoute: (_) => MaterialPageRoute<void>(
+                            builder: (_) => _roots[i],
+                          ),
                         ),
                       ),
                     )

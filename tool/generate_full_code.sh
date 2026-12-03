@@ -23,6 +23,10 @@ files=(
   ios/Runner/Info.plist
   ios/Runner/AppDelegate.swift
   tool/make_sidestore_source.py
+  tool/make_logo.py
+  android/app/src/main/res/values-v31/styles.xml
+  android/app/src/main/res/drawable/launch_background.xml
+  ios/Runner/Base.lproj/LaunchScreen.storyboard
   lib/main.dart
   lib/app.dart
   lib/core/constants.dart
@@ -31,6 +35,7 @@ files=(
   lib/core/in_flight.dart
   lib/core/app_version.dart
   lib/core/security.dart
+  lib/core/motion.dart
   lib/core/theme.dart
   lib/data/models/track.dart
   lib/data/sources/music_source.dart
@@ -49,6 +54,8 @@ files=(
   lib/providers/library_providers.dart
   lib/providers/app_lifecycle_provider.dart
   lib/providers/artwork_color_provider.dart
+  lib/ui/splash/splash_screen.dart
+  lib/ui/splash/osound_logo.dart
   lib/ui/shell/app_shell.dart
   lib/ui/home/home_screen.dart
   lib/ui/search/search_screen.dart
@@ -74,6 +81,7 @@ files=(
   test/update_models_test.dart
   test/settings_test.dart
   test/settings_screen_test.dart
+  test/splash_test.dart
 )
 
 lang_for() {

@@ -1,7 +1,11 @@
 // =============================================================================
 // Osound entry point.
 //
-// Initialization order:
+// The launch screen is drawn first (lib/ui/splash/splash_screen.dart):
+// runApp is called right away with [OsoundBoot], and the setup below runs
+// while the splash is on screen, then the app fades in.
+//
+// Setup order ([_start]):
 //  1. Hive (local storage) + opening the boxes;
 //  2. audio session ("music" category: handles incoming calls, other
 //     apps, Siri/Assistant…);
@@ -23,6 +27,7 @@ import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
+import 'ui/splash/splash_screen.dart';
 import 'audio/osound_audio_handler.dart';
 import 'core/diagnostics.dart';
 import 'core/security.dart';
@@ -64,6 +69,13 @@ Future<void> main() async {
   // awaited: nothing below depends on it.
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]).ignore();
 
+  // First frame = the launch screen, before any setup work.
+  runApp(OsoundBoot(start: () => _start(diagnosticsReady)));
+}
+
+/// Everything the app needs before its first screen. Runs while the splash
+/// is shown; returns the app's root widget.
+Future<Widget> _start(Future<void> diagnosticsReady) async {
   // 1 to 3 run in parallel: storage, audio session, disk cache.
   await Hive.initFlutter('osound');
   final (library, settings, urlStore, cache, _) = await (
@@ -111,21 +123,19 @@ Future<void> main() async {
   );
   handler.prefetchNextHead = settings.prefetchNext;
 
-  runApp(
-    ProviderScope(
-      overrides: [
-        musicSourceProvider.overrideWithValue(source),
-        audioHandlerProvider.overrideWithValue(handler),
-        libraryRepositoryProvider.overrideWithValue(library),
-        audioCacheProvider.overrideWithValue(cache),
-        appSettingsProvider.overrideWithValue(settings),
-        streamUrlStoreProvider.overrideWithValue(urlStore),
-      ],
-      // Riverpod 3 automatically retries providers in error. Disabled here:
-      // offline, that would loop requests (radio switched on for nothing).
-      // The user retries with the dedicated button.
-      retry: (_, _) => null,
-      child: const OsoundApp(),
-    ),
+  return ProviderScope(
+    overrides: [
+      musicSourceProvider.overrideWithValue(source),
+      audioHandlerProvider.overrideWithValue(handler),
+      libraryRepositoryProvider.overrideWithValue(library),
+      audioCacheProvider.overrideWithValue(cache),
+      appSettingsProvider.overrideWithValue(settings),
+      streamUrlStoreProvider.overrideWithValue(urlStore),
+    ],
+    // Riverpod 3 automatically retries providers in error. Disabled here:
+    // offline, that would loop requests (radio switched on for nothing).
+    // The user retries with the dedicated button.
+    retry: (_, _) => null,
+    child: const OsoundApp(),
   );
 }

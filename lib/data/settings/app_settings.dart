@@ -58,6 +58,7 @@ class AppSettings {
   static const _historySizeKey = 'historySize';
   static const _rememberSessionKey = 'rememberYouTubeSession';
   static const _privateScreenKey = 'privateScreen';
+  static const _reduceMotionKey = 'reduceMotion';
 
   /// Keys reset by [resetPreferences]. The bookkeeping keys (public instance
   /// list, last run version…) are not user choices and are kept.
@@ -67,6 +68,7 @@ class AppSettings {
     _updateChannelKey,
     _skippedVersionKey,
     _advancedModeKey,
+    _reduceMotionKey,
     _audioCacheLimitKey,
     _prefetchNextKey,
     _keepHistoryKey,
@@ -213,6 +215,12 @@ class AppSettings {
   bool get privateScreen => _bool(_privateScreenKey, false);
 
   Future<void> setPrivateScreen(bool value) => _box.put(_privateScreenKey, value);
+
+  /// Interface animations reduced to the minimum (instant changes). The
+  /// system "remove animations" setting has the same effect.
+  bool get reduceMotion => _bool(_reduceMotionKey, false);
+
+  Future<void> setReduceMotion(bool value) => _box.put(_reduceMotionKey, value);
 
   /// Puts every user choice back to its default.
   Future<void> resetPreferences() => _box.deleteAll(_preferenceKeys);

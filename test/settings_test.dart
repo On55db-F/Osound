@@ -28,6 +28,7 @@ void main() {
     expect(settings.historySize, 50);
     expect(settings.rememberYouTubeSession, isTrue);
     expect(settings.privateScreen, isFalse);
+    expect(settings.reduceMotion, isFalse);
   });
 
   test('values are saved', () async {
@@ -35,6 +36,8 @@ void main() {
     await settings.setHistorySize(200);
     await settings.setKeepHistory(false);
     await settings.setPrivateScreen(true);
+    await settings.setReduceMotion(true);
+    expect(settings.reduceMotion, isTrue);
     expect(settings.audioCacheLimitMb, 1024);
     expect(settings.historySize, 200);
     expect(settings.keepHistory, isFalse);
@@ -66,11 +69,13 @@ void main() {
 
   test('resetPreferences keeps bookkeeping values', () async {
     await settings.setAdvancedMode(true);
+    await settings.setReduceMotion(true);
     await settings.setUpdateChannel(UpdateChannel.manual);
     await settings.setLastRunVersion('0.6.0');
     await settings.setPublicInstances(['https://a.example']);
     await settings.resetPreferences();
     expect(settings.advancedMode, isFalse);
+    expect(settings.reduceMotion, isFalse);
     expect(settings.updateChannel, UpdateChannel.all);
     expect(settings.lastRunVersion, '0.6.0');
     expect(settings.publicInstances.urls, ['https://a.example']);

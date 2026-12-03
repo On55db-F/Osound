@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ splash icon. The system draws it at 288dp: the mark sits in
+     the middle third, so it shows at 96dp, like the Flutter splash. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="300"
+    android:viewportHeight="300">
+    <group android:translateX="100" android:translateY="100">
+        <path
+            android:strokeColor="#FF2BD9A0"
+            android:strokeWidth="10"
+            android:pathData="M50,16 A34,34 0 1,1 50,84 A34,34 0 1,1 50,16 Z" />
+        <path
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="7"
+            android:strokeLineCap="round"
+            android:pathData="M38,41 L38,59 M50,35 L50,65 M62,39 L62,61" />
+    </group>
+</vector>

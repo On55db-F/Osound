@@ -5,12 +5,14 @@
 //  - horizontal swipe: next / previous track;
 //  - thin progress bar at the bottom (the only sub-widget that follows the
 //    position).
-// Invisible (zero size) as long as no track is loaded.
+// Invisible (zero size) as long as no track is loaded; slides open when the
+// first track starts. On a track change the texts cross-fade.
 // =============================================================================
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../providers/artwork_color_provider.dart';
 import '../../providers/player_providers.dart';
@@ -28,16 +30,16 @@ class MiniPlayer extends ConsumerWidget {
     final track = ref.watch(currentTrackProvider);
 
     return AnimatedSize(
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
+      duration: context.motion(Motion.medium),
+      curve: Motion.curve,
       child: track == null
           ? const SizedBox(width: double.infinity)
           : GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => Navigator.of(context, rootNavigator: true).push(NowPlayingScreen.route()),
+              onTap: () => Navigator.of(context, rootNavigator: true).push(NowPlayingScreen.route(context)),
               onVerticalDragEnd: (d) {
                 if ((d.primaryVelocity ?? 0) < -250) {
-                  Navigator.of(context, rootNavigator: true).push(NowPlayingScreen.route());
+                  Navigator.of(context, rootNavigator: true).push(NowPlayingScreen.route(context));
                 }
               },
               onHorizontalDragEnd: (d) {
@@ -77,7 +79,7 @@ class _MiniPlayerCard extends ConsumerWidget {
         : ref.watch(artworkColorProvider(artUrl!)).value ?? OsoundTheme.surface;
 
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 400),
+      duration: context.motion(Motion.color),
       height: MiniPlayer.height,
       decoration: BoxDecoration(
         // Darkened color to keep good contrast with the text.
@@ -97,19 +99,27 @@ class _MiniPlayerCard extends ConsumerWidget {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w600)),
-                      Text(artist,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                    ],
+                  child: AnimatedSwitcher(
+                    duration: context.motion(Motion.short),
+                    layoutBuilder: (current, previous) => Stack(
+                      alignment: Alignment.centerLeft,
+                      children: [...previous, ?current],
+                    ),
+                    child: Column(
+                      key: ValueKey(title + artist),
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w600)),
+                        Text(artist,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                      ],
+                    ),
                   ),
                 ),
                 const PlayPauseButton(size: 44, filled: false),

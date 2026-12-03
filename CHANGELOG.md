@@ -8,6 +8,20 @@ Format: `MAJOR.MINOR.PATCH`
 To bump the version: `./tool/version.sh major|minor|patch`.
 Each version merged into `main` produces a `vX.Y.Z` release with the Android APKs and the iOS `.ipa`.
 
+## [0.8.0] - 2026-12-03
+
+A smoother, calmer interface and a real launch screen, with the same lightness as before: every animation is short and runs once, nothing loops, so battery and network use don't change.
+
+- New Osound logo (green ring around three equalizer bars), used for the app icon on Android and iOS (adaptive and themed icon on Android 8+ / 13+) and the launch screen.
+- Launch screen: the logo appears instantly on the app's dark background (native screen on Android and iOS, no more white flash), then "By On55db" and the app version show under it. The app setup runs while it is on screen and the app fades in as soon as it is ready: the splash adds little or nothing to the startup time.
+- If the app can't start (storage error…), the launch screen says so instead of closing.
+- Smoother: switching tabs fades the new tab in; loading, results and errors cross-fade instead of jumping; the mini-player slides in with the first track and its title cross-fades on each track change.
+- Less intrusive: a new version found at startup is offered in a small message with a **Voir** button instead of a popup over the app; messages float above the mini-player instead of pushing it; menus and sheets have a drag handle and rounded corners.
+- Lighter touch feedback: plain ripple instead of the shader-based sparkle effect (less GPU work on every tap).
+- Settings → Général → **Réduire les animations**: screens change instantly, with no animation. The phone's own "remove animations" setting does the same.
+- Build: GitHub Actions moved to their Node.js 24 versions (`actions/upload-artifact@v7`, `actions/download-artifact@v8`, `softprops/action-gh-release@v3`), which removes the Node.js 20 deprecation warning.
+- Tests: launch screen (text, hand-over to the app, startup error) and the new setting.
+
 ## [0.7.0] - 2026-12-03
 
 First iOS version, as a pre-release for testing: same features as Android, built and released at the same time. No change for Android users.
