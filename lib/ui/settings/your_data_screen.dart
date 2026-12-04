@@ -113,6 +113,7 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
       _clearAudio(),
       _clearArtwork(),
       ref.read(streamUrlStoreProvider).clear(),
+      ref.read(pipePipeSourceProvider).forgetResolvedStreams(),
       LoudnessStore.clearIfOpen(),
       _forgetSession(),
     ]);
@@ -275,6 +276,7 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
                 icon: Icons.dns_outlined,
                 title: l.streamServerTitle,
                 text: switch (settings.streamServerMode) {
+                  StreamServerMode.pipepipe => 'PipePipe (prioritaire)',
                   StreamServerMode.auto => l.dataServerAuto,
                   StreamServerMode.manual => l.dataServerManual(
                       settings.streamServer?.host ?? l.yourServer),
