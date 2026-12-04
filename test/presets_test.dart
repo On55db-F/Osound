@@ -5,8 +5,10 @@ import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:osound/audio/audio_quality.dart';
+import 'package:osound/audio/fade_config.dart';
 import 'package:osound/audio/sound_settings.dart';
 import 'package:osound/core/app_close.dart';
+import 'package:osound/core/theme_config.dart';
 import 'package:osound/data/settings/app_settings.dart';
 import 'package:osound/data/settings/settings_presets.dart';
 
@@ -73,28 +75,40 @@ void main() {
     List<int> json(Object o) => utf8.encode(jsonEncode(o));
     expect(decodePresetsFile(utf8.encode('not json')), isNull);
     expect(decodePresetsFile(json({'format': 'other', 'version': 1, 'presets': []})), isNull);
-    expect(decodePresetsFile(json({'format': kPresetsFileFormat, 'version': 99, 'presets': []})),
-        isNull);
+    expect(
+      decodePresetsFile(json({'format': kPresetsFileFormat, 'version': 99, 'presets': []})),
+      isNull,
+    );
     expect(decodePresetsFile(List.filled(kMaxPresetsFileBytes + 1, 32)), isNull);
 
-    final result = decodePresetsFile(json({
-      'format': kPresetsFileFormat,
-      'version': 1,
-      'presets': [
-        // Bad values are dropped, good ones kept; no slot: first free one.
-        {
-          'name': 'Night\nmode',
-          'settings': {
-            'audioQuality': 'ultra',
-            'limiterDb': -6,
-            'audioCacheLimitMb': 999999,
-            'streamServer': 'https://evil.example',
+    final result = decodePresetsFile(
+      json({
+        'format': kPresetsFileFormat,
+        'version': 1,
+        'presets': [
+          // Bad values are dropped, good ones kept; no slot: first free one.
+          {
+            'name': 'Night\nmode',
+            'settings': {
+              'audioQuality': 'ultra',
+              'limiterDb': -6,
+              'audioCacheLimitMb': 999999,
+              'streamServer': 'https://evil.example',
+            },
           },
-        },
-        {'slot': 1, 'name': 'A', 'settings': {'normalization': false}},
-        {'slot': 2, 'name': 'Empty', 'settings': {'unknown': true}},
-      ],
-    }))!;
+          {
+            'slot': 1,
+            'name': 'A',
+            'settings': {'normalization': false},
+          },
+          {
+            'slot': 2,
+            'name': 'Empty',
+            'settings': {'unknown': true},
+          },
+        ],
+      }),
+    )!;
     expect(result.keys.toList()..sort(), [1, 2]);
     expect(result[1]!.values.normalization, isFalse);
     final night = result[2]!;
@@ -157,6 +171,66 @@ void main() {
       expect(c.countingDown, isFalse);
       c.onLifecycle(AppLifecycleState.detached);
       expect(stops, 1);
+    });
+  });
+
+  group('1.9.1: theme, infinite play and transitions in presets and backups', () {
+    test('round-trip through JSON', () async {
+      await settings.setInfinitePlay(false);
+      await settings.setFadeConfig(
+        const FadeConfig(
+          crossfade: true,
+          crossfadeSeconds: 10,
+          smoothControls: false,
+          controlFadeMs: 500,
+        ),
+      );
+      await settings.setThemeConfig(
+        const ThemeConfig(kind: ThemeKind.image)
+            .copyWith(image: 'aurora', blur: true, accent: 0xFFE91E63),
+      );
+      final json = jsonDecode(
+        jsonEncode(PresetValues.capture(settings, reduceMotion: false).toJson()),
+      );
+      expect(json['theme']['accent'], '#E91E63');
+
+      await settings.resetPreferences();
+      await PresetValues.fromJson(json).applyTo(settings);
+      expect(settings.infinitePlay, isFalse);
+      expect(settings.fadeConfig.crossfadeSeconds, 10);
+      expect(settings.fadeConfig.smoothControls, isFalse);
+      expect(settings.fadeConfig.controlFadeMs, 500);
+      expect(settings.themeConfig.kind, ThemeKind.image);
+      expect(settings.themeConfig.image, 'aurora');
+      expect(settings.themeConfig.blur, isTrue);
+      expect(settings.themeConfig.accent, 0xFFE91E63);
+    });
+
+    test('a theme with the user\'s own photo is never shared', () {
+      const photo = ThemeConfig(kind: ThemeKind.image);
+      expect(shareableTheme(photo.copyWith(image: ThemeConfig.customImage)), isNull);
+      // Another kind of theme keeps its colors, without the photo.
+      final colors = shareableTheme(
+        const ThemeConfig(kind: ThemeKind.colors)
+            .copyWith(image: ThemeConfig.customImage, accent: 0xFF2196F3),
+      )!;
+      expect(colors.image, ThemeConfig.defaultImage);
+      expect(colors.accent, 0xFF2196F3);
+    });
+
+    test('an unknown picture or bad values in a file are refused', () {
+      final values = PresetValues.fromJson({
+        'theme': {
+          'kind': 'image',
+          'image': 'custom',
+          'accent': '#123456',
+          'background': '#000000',
+          'blur': true,
+        },
+        'transitions': {'crossfade': true, 'crossfadeSeconds': 999},
+      });
+      expect(values.theme, isNull);
+      expect(values.fades, isNull);
     });
   });
 }

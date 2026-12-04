@@ -8,6 +8,17 @@ Format: `MAJOR.MINOR.PATCH`
 To bump the version: `./tool/version.sh major|minor|patch`.
 Each version merged into `main` produces a `vX.Y.Z` release with the Android APKs and the iOS `.ipa`.
 
+## [1.9.1] - 2026-12-04
+
+Last fixes before 2.0.0: a guard against quick skips, themes in presets and backups, and the roadmap after 2.0.0.
+
+- **Public servers rechecked** (uptime.invidious.io, the Invidious list and every public Piped instance): today only one Invidious server serves audio to apps, and the Piped servers that answer have no audio (YouTube blocks them). No new reliable server to add; the lists still update by themselves every 24 hours, so new servers are picked up when they appear.
+  - A server that answers but has no audio stream at all is now set aside for a while, like an unreachable one, instead of being tried again on every song.
+- **Fast-skip guard**: three skips in a row each less than 5 s into the song ask, in a small message, to let the current song play at least 10 s before skipping again. It only applies when fewer than two servers are working (with several servers, the next song simply comes from another one), and never to songs already on the phone (local files, songs saved in the cache). Previous, next and picking a song in the queue are covered. This avoids being rejected by the servers when skipping very fast.
+- **Presets and backups**: the theme, infinite play and transitions are now saved in custom presets, preset files and backup files. Only themes that come with Osound: a theme with your own photo is never written to a file (your photo stays on the phone); another theme is saved without mentioning the photo. Files from older versions still import.
+- **Roadmap**: features planned after 2.0.0 (lyrics, sleep timer, offline downloads, Wi-Fi-only smart cache, local listening statistics, smart playlists, SponsorBlock, metadata editor, music recognition, deep links, artist merge, duplicates and dead links, app lock and incognito mode, backup encryption, phone as a remote, pitch and speed, car mode; podcast speed, skip silence and voice boost; peer-to-peer Jam), all under the Osound policy: privacy, security, performance and battery.
+- Tests: themes, infinite play and transitions in preset and backup files (photo themes left out, unknown pictures refused), servers without audio set aside, count of working servers.
+
 ## [1.9.0] - 2026-12-04
 
 Playback that never stops and flows from one song to the next, themes, a playback fix, and the iOS version out of pre-release. Next is 2.0.0, with the desktop versions.

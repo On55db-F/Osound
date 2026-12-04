@@ -353,6 +353,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     if (_atQueueEnd && _infiniteActive) await _topUpQueue();
     final next = _peekNext(userInitiated: true);
     if (next == null) return;
+    if (!_allowSkip(queue.value[next.$2].id)) return;
     await _fadeOutForSkip();
     _orderPos = next.$1;
     _currentIndex = next.$2;
@@ -366,13 +367,14 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     if (_player.position > const Duration(seconds: 3) || _order.isEmpty) {
       return seek(Duration.zero);
     }
-    if (_orderPos > 0) {
-      _orderPos--;
-    } else if (_repeatMode == AudioServiceRepeatMode.all && _order.length > 1) {
-      _orderPos = _order.length - 1; // wrap around to the last track
-    } else {
-      return seek(Duration.zero);
-    }
+    final previous = _orderPos > 0
+        ? _orderPos - 1
+        : (_repeatMode == AudioServiceRepeatMode.all && _order.length > 1)
+            ? _order.length - 1 // wrap around to the last track
+            : null;
+    if (previous == null) return seek(Duration.zero);
+    if (!_allowSkip(queue.value[_order[previous]].id)) return;
+    _orderPos = previous;
     await _fadeOutForSkip();
     _currentIndex = _order[_orderPos];
     _consecutiveErrors = 0;
@@ -382,6 +384,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   @override
   Future<void> skipToQueueItem(int index) async {
     if (index < 0 || index >= queue.value.length) return;
+    if (!_allowSkip(queue.value[index].id)) return;
     await _fadeOutForSkip();
     _currentIndex = index;
     _orderPos = max(0, _order.indexOf(index));
@@ -993,6 +996,53 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
       items[index] = items[index].copyWith(duration: duration);
       queue.add(items);
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Fast-skip guard
+  // ---------------------------------------------------------------------------
+  //
+  // Each skip to a song that isn't on the phone asks an audio server for a
+  // new stream. Public servers refuse clients that ask too fast (HTTP 429,
+  // then a ban for a while). When several servers work, Osound simply moves
+  // to another one, so nothing is limited. With fewer than two, after 3
+  // skips in a row each within 5 s of the song's start, the song that comes
+  // next has to play 10 s before the following skip; a short message says
+  // so. Songs from the disk or the phone's files are never limited.
+
+  static const _fastSkipWindow = Duration(seconds: 5);
+  static const _fastSkipLimit = 3;
+  static const _skipCooldown = Duration(seconds: 10);
+
+  int _fastSkips = 0;
+  bool _skipLocked = false;
+
+  bool _allowSkip(String targetId) {
+    final played = _player.position;
+    final needsNetwork = !isLocalTrackId(targetId) && _cache.cachedFile(targetId) == null;
+    if (_skipLocked) {
+      if (played >= _skipCooldown) {
+        _skipLocked = false;
+        _fastSkips = 0;
+      } else if (needsNetwork) {
+        diag.log('Trop de changements rapides : attendre ${_skipCooldown.inSeconds} s sur ce titre');
+        _errorController.add(currentL10n.tooManySkips(_skipCooldown.inSeconds));
+        return false;
+      } else {
+        return true;
+      }
+    }
+    _fastSkips = played < _fastSkipWindow ? _fastSkips + 1 : 0;
+    if (_fastSkips >= _fastSkipLimit && needsNetwork) {
+      _fastSkips = 0;
+      final servers = _source.workingServers;
+      if (servers < 2) {
+        _skipLocked = true;
+        diag.log('$_fastSkipLimit changements rapides d\'affilée avec $servers serveur(s) '
+            'qui fonctionne(nt) : le prochain titre doit jouer ${_skipCooldown.inSeconds} s');
+      }
+    }
+    return true;
   }
 
   // ---------------------------------------------------------------------------

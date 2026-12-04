@@ -61,6 +61,9 @@ class FakeSource implements MusicSource {
       {String? failedStrategy, ResolvedStream? failed, Object? error}) {}
   @override
   Future<void> forgetResolvedStreams() async {}
+
+  @override
+  int get workingServers => 1;
   @override
   void dispose() {}
 }

@@ -492,5 +492,6 @@
   "pictureSunset": "Atardecer",
   "pictureOcean": "Océano",
   "pictureMountains": "Montañas con niebla",
-  "pictureYourPhoto": "Tu foto"
+  "pictureYourPhoto": "Tu foto",
+  "tooManySkips": "Demasiados saltos rápidos: deja sonar esta canción al menos {seconds} s"
 }
