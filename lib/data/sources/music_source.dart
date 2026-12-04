@@ -50,7 +50,7 @@ class ResolvedStream {
   /// normalization (audio/sound_settings.dart).
   final double? loudnessDb;
 
-  /// The Invidious/Piped instance that gave this stream (its base address),
+  /// The Invidious instance that gave this stream (its base address),
   /// when it came from one: if the stream can't be played, that instance
   /// goes last for this track and another one is tried.
   final String? origin;

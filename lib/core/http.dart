@@ -1,7 +1,7 @@
 // =============================================================================
 // One HTTP client for the whole app.
 //
-// Search (InnerTube), the Invidious/Piped API, the URL checks and the audio
+// Search (InnerTube), the Invidious API, the URL checks and the audio
 // download all go through the same connection pool. A connection opened to
 // check a stream URL is then reused by the audio download (keep-alive):
 // no new TCP + TLS handshake, which saves a few hundred milliseconds before

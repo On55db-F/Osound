@@ -11,12 +11,14 @@
 #  - linux:   AppImage (libmpv bundled).
 #  - macos:   .dmg, not signed by Apple (no paid developer account).
 #  - release: only from main, only for a new version, only if ALL builds
-#             succeeded.
+#             succeeded. Pushes to test build everything as artifacts only.
 name: Build apps
 
 on:
   push:
-    branches: [main, master]
+    # test: every app is built (kept as artifacts, no release) so a version
+    # can be tried before it goes to main.
+    branches: [main, master, test]
   workflow_dispatch:
 
 permissions:
@@ -274,6 +276,12 @@ jobs:
         run: |
           $V = "${{ needs.prepare.outputs.version }}"
           $Release = "$PWD\build\windows\x64\runner\Release"
+          # Visual C++ runtime next to osound.exe: without it, Osound closed
+          # right away on PCs that don't have the "Visual C++ Redistributable"
+          # installed (the DLLs were missing from the 2.0.x builds).
+          foreach ($Dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            Copy-Item "$env:SystemRoot\System32\$Dll" $Release -Force
+          }
           New-Item -ItemType Directory -Force dist | Out-Null
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp `
             "/DAppVersion=$V" "/DBuildDir=$Release" "/DOutDir=$PWD\dist" `

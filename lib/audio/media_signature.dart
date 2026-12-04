@@ -2,7 +2,7 @@
 // Media signatures: does a block of bytes look like the start of an audio
 // file, or like something else (a web page, JSON, plain text)?
 //
-// Some Invidious/Piped instances sit behind a bot-protection page or a
+// Some Invidious instances sit behind a bot-protection page or a
 // gateway that answers "200 OK" with an HTML page instead of the audio.
 // Without this check, Osound handed those bytes to the player ("Source
 // error") and even kept them in the disk cache as if they were the start

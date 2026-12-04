@@ -372,8 +372,8 @@ class MainActivity : AudioServiceActivity() {
     )
 
     /**
-     * Fournisseur de PoToken : à implémenter avec la logique BotGuard/WebView
-     * de PipePipe ou votre générateur externe (contentBinding = videoId ou visitorData).
+     * PoToken provider: to be implemented with PipePipe's BotGuard/WebView
+     * logic or your external generator (contentBinding = videoId or visitorData).
      */
     private fun interface PoTokenProvider {
         fun mintPoToken(
@@ -389,9 +389,9 @@ class MainActivity : AudioServiceActivity() {
         private val ioExecutor: ExecutorService,
         private val mainHandler: Handler,
         private val tokenProvider: PoTokenProvider = PoTokenProvider { _, _, _, cb ->
-            // Remplacer ici par l'exécution BotGuard/WebView de PipePipe lorsque
-            // vous intégrez son générateur de PoToken ; renvoie "" tant qu'aucun
-            // générateur BotGuard n'est branché pour éviter de renvoyer un faux jeton.
+            // Replace here with PipePipe's BotGuard/WebView execution when its
+            // PoToken generator is integrated; returns "" as long as no BotGuard
+            // generator is plugged in, to avoid returning a fake token.
             cb(Result.success(""))
         }
     ) {

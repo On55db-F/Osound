@@ -184,7 +184,7 @@ void main() {
   test('manual server mode is only restored with a usable server', () async {
     final noServer = BackupSettings.fromJson({'streamServerMode': 'manual'})!;
     await noServer.applyTo(settings);
-    expect(settings.streamServerMode, StreamServerMode.auto);
+    expect(settings.streamServerMode, StreamServerMode.pipepipe);
 
     final withServer = BackupSettings.fromJson(
         {'streamServerMode': 'manual', 'streamServer': 'invidious.example.org'})!;

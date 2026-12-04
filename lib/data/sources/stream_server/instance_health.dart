@@ -1,5 +1,5 @@
 // =============================================================================
-// InstanceHealth: remembers how public Invidious/Piped instances behaved
+// InstanceHealth: remembers how public Invidious instances behaved
 // during this session, to decide which ones to try first for a track.
 //
 // Two kinds of failures are kept apart:

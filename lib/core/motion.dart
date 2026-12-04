@@ -6,7 +6,7 @@
 // GPU awake while the screen shows still content.
 //
 // Reduced motion: the system "remove animations" setting or the
-// "Réduire les animations" switch in Settings both end up in
+// "Reduce animations" switch in Settings both end up in
 // MediaQuery.disableAnimations (see OsoundApp), and [motion] then returns
 // Duration.zero: changes are instant and no frame is drawn for them.
 // =============================================================================

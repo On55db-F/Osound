@@ -1,14 +1,14 @@
 // =============================================================================
 // StreamServerClient: gets audio streams from a server the USER chooses in
-// the settings: an Invidious or Piped instance (open-source YouTube
-// front-ends with a public API), self-hosted or public.
+// the settings: an Invidious instance (open-source YouTube front-end with a
+// public API), self-hosted or public. Piped was removed in 2.1.0: no public
+// Piped instance could play anything any more.
 //
 // InnerTube is still used for search, radios, artwork and metadata. Only
 // the audio stream comes from this server, which deals with YouTube on its
 // own side. Osound is just a client of its public API:
 //  - Invidious: GET /api/v1/videos/{id}?local=true  (audio proxied by the
-//    instance);
-//  - Piped:     GET /streams/{id}  (on the instance's API address).
+//    instance).
 // =============================================================================
 
 import 'dart:convert';
@@ -19,8 +19,6 @@ import '../../../audio/audio_quality.dart';
 import '../../../core/errors.dart';
 import '../../../core/http.dart';
 import '../music_source.dart';
-
-enum StreamServerKind { invidious, piped }
 
 class StreamServerClient {
   StreamServerClient({Dio? dio})
@@ -33,26 +31,15 @@ class StreamServerClient {
 
   final Dio _dio;
 
-  /// Server type detected per address (avoids a useless request per track).
-  final _kinds = <String, StreamServerKind>{};
-
   /// Resolves the audio stream of [videoId] on the server [base].
   /// [choice]: which audio format to pick (Settings > Audio quality).
   Future<ResolvedStream> resolve(Uri base, String videoId,
       {FormatChoice choice = kDefaultFormatChoice}) async {
-    final known = _kinds[base.toString()];
-    if (known == StreamServerKind.piped) return _piped(base, videoId, choice);
-    if (known == StreamServerKind.invidious) return _invidious(base, videoId, choice);
-    // Unknown type: try Invidious, then Piped.
-    try {
-      final stream = await _invidious(base, videoId, choice);
-      _kinds[base.toString()] = StreamServerKind.invidious;
-      return stream;
-    } on _NotThisKind {
-      final stream = await _piped(base, videoId, choice);
-      _kinds[base.toString()] = StreamServerKind.piped;
-      return stream;
-    }
+    final json = await _getJson(base.replace(
+      path: '${base.path}/api/v1/videos/$videoId',
+      queryParameters: {'local': 'true', 'fields': 'adaptiveFormats,error'},
+    ));
+    return parseInvidiousAudio(json, base, choice: choice);
   }
 
   /// Checks [base] and returns a short description for the settings screen,
@@ -62,44 +49,12 @@ class StreamServerClient {
       final stats = await _getJson(base.replace(path: '${base.path}/api/v1/stats'));
       final software = stats['software'];
       if (software is Map && software['name'] != null) {
-        _kinds[base.toString()] = StreamServerKind.invidious;
         return '${software['name']} ${software['version'] ?? ''}'.trim();
       }
     } on SourceException {
-      // Not Invidious: try Piped below.
+      // Not Invidious.
     }
-    try {
-      final config = await _getJson(base.replace(path: '${base.path}/config'));
-      if (config.containsKey('donationUrl') ||
-          config.containsKey('s3Enabled') ||
-          config.containsKey('registrationDisabled')) {
-        _kinds[base.toString()] = StreamServerKind.piped;
-        return 'Piped';
-      }
-    } on SourceException {
-      // Neither.
-    }
-    throw const ServerException(
-        "ce n'est pas un serveur Invidious ni une API Piped");
-  }
-
-  Future<ResolvedStream> _invidious(Uri base, String videoId, FormatChoice choice) async {
-    final Map<String, dynamic> json;
-    try {
-      json = await _getJson(base.replace(
-        path: '${base.path}/api/v1/videos/$videoId',
-        queryParameters: {'local': 'true', 'fields': 'adaptiveFormats,error'},
-      ));
-    } on ServerException catch (e) {
-      if (e.statusCode == 404 || e.statusCode == null) throw const _NotThisKind();
-      rethrow;
-    }
-    return parseInvidiousAudio(json, base, choice: choice);
-  }
-
-  Future<ResolvedStream> _piped(Uri base, String videoId, FormatChoice choice) async {
-    final json = await _getJson(base.replace(path: '${base.path}/streams/$videoId'));
-    return parsePipedAudio(json, choice: choice);
+    throw const ServerException("ce n'est pas un serveur Invidious");
   }
 
   Future<Map<String, dynamic>> _getJson(Uri url) async {
@@ -138,19 +93,15 @@ class StreamServerClient {
 const kBlockedByYouTube = 'bloqué par YouTube';
 
 /// Whether an error answer from an instance says YouTube blocks the
-/// instance itself (Piped: `SignInConfirmNotBotException` in an HTTP 500;
-/// Invidious: "Sign in to confirm you're not a bot"), rather than this one
-/// song being unavailable.
+/// instance itself ("Sign in to confirm you're not a bot",
+/// `SignInConfirmNotBotException`…), rather than this one song being
+/// unavailable.
 bool isBotBlockedBody(String body) {
   final text = body.toLowerCase();
   return text.contains('signinconfirmnotbot') ||
       text.contains('not a bot') ||
       text.contains('temporarily blocked') ||
       text.contains('login_required');
-}
-
-class _NotThisKind implements Exception {
-  const _NotThisKind();
 }
 
 /// Picks the audio format of an Invidious `/api/v1/videos` answer for
@@ -184,40 +135,6 @@ ResolvedStream parseInvidiousAudio(Map<String, dynamic> json, Uri base,
     bitrate: int.tryParse('${best['bitrate'] ?? ''}'),
     contentLength: int.tryParse('${best['clen'] ?? ''}') ??
         int.tryParse(url.queryParameters['clen'] ?? ''),
-    expiresAt: _expiry(url),
-  );
-}
-
-/// Picks the audio stream of a Piped `/streams` answer (same rules).
-ResolvedStream parsePipedAudio(Map<String, dynamic> json,
-    {FormatChoice choice = kDefaultFormatChoice}) {
-  final error = json['error'] ?? json['message'];
-  final streams = (json['audioStreams'] as List? ?? const [])
-      .whereType<Map>()
-      .where((s) => s['url'] != null && s['videoOnly'] != true)
-      .toList();
-  if (streams.isEmpty) {
-    throw StreamUnavailableException(error == null
-        ? 'aucun flux audio sur le serveur'
-        : isBotBlockedBody('$error')
-            ? 'serveur : $kBlockedByYouTube ($error)'
-            : 'serveur : $error');
-  }
-  final best = _best(
-    streams,
-    mime: (s) => '${s['mimeType'] ?? ''}',
-    bitrate: (s) => (s['bitrate'] as num?)?.toInt() ?? 0,
-    choice: choice,
-  );
-  final url = Uri.parse('${best['url']}');
-  final length = best['contentLength'];
-  return ResolvedStream(
-    url: url,
-    mimeType: best['mimeType'] as String?,
-    bitrate: (best['bitrate'] as num?)?.toInt(),
-    contentLength: (length is num && length > 0)
-        ? length.toInt()
-        : int.tryParse(url.queryParameters['clen'] ?? ''),
     expiresAt: _expiry(url),
   );
 }

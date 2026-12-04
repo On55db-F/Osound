@@ -33,6 +33,7 @@ What's planned for Osound, in order of priority. Details of each release are in 
 - ✅ **Osound logo in the media notification** and **iOS out of pre-release** (1.9.0).
 - ✅ **Desktop version** (2.0.0): Windows, Linux and macOS with the same features, settings and presets as on phones (except the equalizer, Android only for now); the backup file moves a library between phone and computer. Media keys and system media controls (Windows media overlay, Linux MPRIS, macOS Now Playing), close behavior applied to the window. Built and published in the same release as Android and iOS: Windows installer and portable version, Linux AppImage, macOS `.dmg` (not signed by Apple, with honest install steps).
 - ✅ **Fast-skip guard** and **themes in presets and backups** (1.9.1): public servers rechecked; when fewer than two servers work, three quick skips in a row ask to let the song play 10 s, so the servers don't reject the app; themes that come with Osound go into presets and backup files (never your own photo).
+- ✅ **PipePipe** (2.1.0, contributed by an external contributor): on Android the sound is found by the PipePipe extractors first, the public Invidious instances only take over after 2 failed attempts for a song. Search, artwork and song details still come from YouTube Music. Piped removed (no public instance worked any more). Computers and iOS now look like the Android version.
 
 ## Osound Provider (looking for funding)
 

@@ -40,7 +40,6 @@ import 'data/cache/audio_cache.dart';
 import 'data/cache/loudness_store.dart';
 import 'data/cache/stream_url_store.dart';
 import 'data/local/local_library.dart';
-import 'data/models/track.dart';
 import 'data/repositories/library_repository.dart';
 import 'data/settings/app_settings.dart';
 import 'data/sources/innertube/innertube_music_source.dart';
@@ -125,10 +124,14 @@ Future<Widget> _start(Future<void> diagnosticsReady) async {
   // to the next track. WebM/Opus only where the player can play it
   // (ExoPlayer on Android, libmpv on Windows and Linux; not AVPlayer).
   final allowWebm = Platform.isAndroid || Platform.isWindows || Platform.isLinux;
+  // PipePipe (NewPipe extractor, Android only) gives the audio stream first
+  // in the PipePipe mode; search, artwork and metadata still come from
+  // InnerTube (YouTube Music), as before.
   final pipePipeSource = PipePipeSource();
-  final innerTubeSource = InnerTubeMusicSource(
+  final MusicSource source = InnerTubeMusicSource(
     settings: settings,
     urlStore: urlStore,
+    pipePipeSource: pipePipeSource,
     formatChoice: () => (
       quality: effectiveQuality(settings.audioQuality,
           measuredKbps: NetworkSpeed.instance.kbps),
@@ -145,15 +148,6 @@ Future<Widget> _start(Future<void> diagnosticsReady) async {
       poToken: settings.poToken!,
     ));
   }
-
-  final MusicSource source = switch (settings.streamServerMode) {
-    StreamServerMode.off => const _DisabledMusicSource(),
-    StreamServerMode.pipepipe => _PipePipePrioritySource(
-        pipePipe: pipePipeSource,
-        fallback: innerTubeSource,
-      ),
-    StreamServerMode.auto || StreamServerMode.manual => innerTubeSource,
-  };
 
   // 5. Audio handler (Android foreground service / iOS audio / computer
   //    media controls).
@@ -217,169 +211,6 @@ Future<Widget> _start(Future<void> diagnosticsReady) async {
     retry: (_, _) => null,
     child: const OsoundApp(),
   );
-}
-
-/// Tries PipePipe first for stream resolution (and search/playlists/related
-/// when supported), falling back seamlessly to [fallback] on error or outside
-/// Android.
-class _PipePipePrioritySource implements MusicSource {
-  _PipePipePrioritySource({
-    required this.pipePipe,
-    required this.fallback,
-  });
-
-  final PipePipeSource pipePipe;
-  final MusicSource fallback;
-
-  bool get _canUsePipePipe => !kIsWeb && Platform.isAndroid;
-
-  @override
-  String get name => 'PipePipe';
-
-  @override
-  int get workingServers =>
-      _canUsePipePipe ? pipePipe.workingServers : fallback.workingServers;
-
-  @override
-  Future<List<Track>> search(String query) async {
-    if (_canUsePipePipe) {
-      try {
-        final results = await pipePipe.search(query);
-        if (results.isNotEmpty) return results;
-      } catch (_) {
-        // Fallback below.
-      }
-    }
-    return fallback.search(query);
-  }
-
-  @override
-  Future<ResolvedStream> resolveStream(
-    String trackId, {
-    bool prefetch = false,
-  }) async {
-    if (_canUsePipePipe) {
-      try {
-        final stream = await pipePipe.resolveStream(trackId, prefetch: prefetch);
-        return stream.copyWith(
-          strategy: stream.strategy.isEmpty ? 'pipepipe' : stream.strategy,
-          origin: stream.origin ?? 'pipepipe',
-        );
-      } catch (e) {
-        if (!prefetch) {
-          diag.log('PipePipe indisponible pour $trackId, repli : $e');
-        }
-      }
-    }
-    return fallback.resolveStream(trackId, prefetch: prefetch);
-  }
-
-  @override
-  Future<({String name, List<Track> tracks})> playlist(String playlistId) async {
-    if (_canUsePipePipe) {
-      try {
-        final res = await pipePipe.playlist(playlistId);
-        if (res.tracks.isNotEmpty) return res;
-      } catch (_) {
-        // Fallback below.
-      }
-    }
-    return fallback.playlist(playlistId);
-  }
-
-  @override
-  Future<List<Track>> related(String trackId) async {
-    if (_canUsePipePipe) {
-      try {
-        final items = await pipePipe.related(trackId);
-        if (items.isNotEmpty) return items;
-      } catch (_) {
-        // Fallback below.
-      }
-    }
-    return fallback.related(trackId);
-  }
-
-  @override
-  void invalidate(
-    String trackId, {
-    String? failedStrategy,
-    ResolvedStream? failed,
-    Object? error,
-  }) {
-    if (failed?.origin == 'pipepipe') {
-      pipePipe.invalidate(
-        trackId,
-        failedStrategy: failedStrategy,
-        failed: failed,
-        error: error,
-      );
-    }
-    fallback.invalidate(
-      trackId,
-      failedStrategy: failedStrategy,
-      failed: failed,
-      error: error,
-    );
-  }
-
-  @override
-  Future<void> forgetResolvedStreams() async {
-    await Future.wait([
-      pipePipe.forgetResolvedStreams(),
-      fallback.forgetResolvedStreams(),
-    ]);
-  }
-
-  @override
-  void dispose() {
-    pipePipe.dispose();
-    fallback.dispose();
-  }
-}
-
-/// Source disabled when `StreamServerMode.off` is selected: performs no network
-/// extraction requests.
-class _DisabledMusicSource implements MusicSource {
-  const _DisabledMusicSource();
-
-  @override
-  String get name => 'Off';
-
-  @override
-  int get workingServers => 0;
-
-  @override
-  Future<List<Track>> search(String query) async => const [];
-
-  @override
-  Future<ResolvedStream> resolveStream(
-    String trackId, {
-    bool prefetch = false,
-  }) {
-    throw StateError('Source audio désactivée (mode Off).');
-  }
-
-  @override
-  Future<({String name, List<Track> tracks})> playlist(String playlistId) async =>
-      (name: playlistId, tracks: const <Track>[]);
-
-  @override
-  Future<List<Track>> related(String trackId) async => const [];
-
-  @override
-  void invalidate(
-    String trackId, {
-    String? failedStrategy,
-    ResolvedStream? failed,
-    Object? error,
-  }) {}
-
-  @override
-  Future<void> forgetResolvedStreams() async {}
-
-  @override
-  void dispose() {}
 }
 
 /// The Osound logo as a PNG file in the app's own storage (written on the

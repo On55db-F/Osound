@@ -19,30 +19,6 @@ import '../data/sources/pipepipe/pipepipe_source.dart';
 import '../data/update/update_service.dart';
 import '../l10n/l10n.dart';
 
-/// Modes de source audio disponibles, dans l'ordre souhaité.
-/// `pipepipe` est la valeur par défaut.
-enum AudioSourceMode {
-  pipepipe,
-  invidious,
-  piped,
-  customServer,
-  off;
-
-  static AudioSourceMode fromName(String? raw) {
-    return AudioSourceMode.values.firstWhere(
-      (mode) => mode.name == raw,
-      orElse: () => AudioSourceMode.pipepipe,
-    );
-  }
-
-  StreamServerMode toStreamServerMode() => switch (this) {
-        AudioSourceMode.pipepipe => StreamServerMode.pipepipe,
-        AudioSourceMode.invidious || AudioSourceMode.piped => StreamServerMode.auto,
-        AudioSourceMode.customServer => StreamServerMode.manual,
-        AudioSourceMode.off => StreamServerMode.off,
-      };
-}
-
 /// The active music source. To switch provider (Jamendo, Subsonic, local
 /// files…), just pass another [MusicSource] implementation in
 /// main.dart.
@@ -50,7 +26,7 @@ final musicSourceProvider = Provider<MusicSource>(
   (ref) => throw UnimplementedError('musicSourceProvider must be overridden'),
 );
 
-/// Source d'extraction PipePipe (avec gestion du PoToken côté natif Android).
+/// The PipePipe extractor source (Android, native side in MainActivity.kt).
 final pipePipeSourceProvider = Provider<PipePipeSource>(
   (ref) => throw UnimplementedError('pipePipeSourceProvider must be overridden'),
 );
@@ -85,7 +61,7 @@ final updateServiceProvider = Provider<UpdateService>(
   (ref) => UpdateService(ref.read(appSettingsProvider)),
 );
 
-/// "Réduire les animations" (Settings). Read once from [AppSettings], then
+/// "Reduce animations" (Settings). Read once from [AppSettings], then
 /// updated by the Settings screen so the whole app follows right away.
 final reduceMotionProvider = NotifierProvider<ReduceMotion, bool>(ReduceMotion.new);
 

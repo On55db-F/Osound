@@ -13,10 +13,10 @@ import 'package:osound/data/sources/stream_server/instance_health.dart';
 import 'package:osound/data/sources/stream_server/stream_server_client.dart';
 
 const good = 'https://yt.good.example';
-const a = 'https://pipedapi.a.example';
-const b = 'https://pipedapi.b.example';
-const c = 'https://pipedapi.c.example';
-const d = 'https://pipedapi.d.example';
+const a = 'https://inv.a.example';
+const b = 'https://inv.b.example';
+const c = 'https://inv.c.example';
+const d = 'https://inv.d.example';
 const all = [good, a, b, c, d];
 
 const http500 = ServerException('serveur de lecture : HTTP 500', statusCode: 500);
@@ -52,7 +52,7 @@ void main() {
     // Invidious answering 403 "forbidden" to every API request.
     expect(isInstanceWideFailure(const ServerException('x', statusCode: 403)), isTrue);
     expect(isInstanceWideFailure(const ServerException('x', statusCode: 401)), isTrue);
-    // Piped answering HTTP 500 with SignInConfirmNotBotException.
+    // An instance answering HTTP 500 with SignInConfirmNotBotException.
     expect(
         isInstanceWideFailure(const ServerException(
             'serveur de lecture : $kBlockedByYouTube (HTTP 500)',

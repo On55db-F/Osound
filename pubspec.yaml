@@ -10,7 +10,7 @@
 name: osound
 description: "Osound: open source music streaming, free, ad-free and tracking-free."
 publish_to: 'none'
-version: 2.0.2+1
+version: 2.1.0+1
 
 environment:
   sdk: ^3.14.0
@@ -90,3 +90,11 @@ flutter:
   uses-material-design: true
   # Regenerates lib/l10n/app_localizations*.dart from the .arb files.
   generate: true
+  # Roboto (SIL Open Font License, assets/fonts/Roboto-OFL.txt), the font of
+  # the Android version, bundled so that iOS, macOS, Windows and Linux look
+  # the same instead of using their own system font. One variable font file
+  # covers every weight.
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto.ttf

@@ -59,7 +59,7 @@ Osound is an open-source music app for Android, iOS, Windows, Linux and macOS. S
 - **4 languages**: English, French, Spanish and German. Osound asks which one you want the first time you open it (your phone's language is already selected), and you can change it any time in Settings.
 - **Settings**, simple by default, with an **advanced mode** for full control:
   - the app language;
-  - where the sound comes from: public Invidious/Piped servers (automatic), your own server, or YouTube directly;
+  - where the sound comes from: PipePipe (recommended, Android), public Invidious servers (Automatic classic), your own server, or YouTube directly;
   - listening history on or off, and how long it is;
   - audio cache size, and a button to empty it;
   - which updates you get;
@@ -235,7 +235,7 @@ Osound will be natively compatible with **[OnoOS](https://github.com/On55db-F/On
 | Search, artwork, home screen | ✅ Works |
 | Favorites, playlists, history | ✅ Works |
 | Playlist sharing, imports from other apps, your own music files | ✅ Works (new in 1.2: please report any file or link that doesn't import) |
-| Playback | ✅ Works, through Invidious/Piped servers (a track may sometimes fail when YouTube changes something) |
+| Playback | ✅ Works, through PipePipe on Android, or Invidious servers (a track may sometimes fail when YouTube changes something) |
 | Offline replay and battery savings | ✅ Works |
 | Built-in updates | ✅ Works |
 | Full Settings screen | ✅ Works |
@@ -255,7 +255,7 @@ Osound currently gets its music from YouTube Music, through the same public inte
 - **It can break** when YouTube changes something. Updates usually fix it.
 - **It is not allowed on official app stores.** YouTube's terms don't allow this kind of app, which is why Osound is distributed here as a free download.
 
-To play the sound, Osound can go through **Invidious** or **Piped** servers, free and open-source projects that handle YouTube's restrictions on their side. By default, Osound picks public servers from their official lists. You can also enter your own server in **Settings** (last tab of the bottom bar). Public servers come and go, so if playback fails, try again later or use another server.
+To play the sound, Osound uses **PipePipe** on Android by default: its extractors (based on NewPipe, free and open-source) find the sound right on your phone. If PipePipe fails twice for a song, Osound falls back to public **Invidious** servers, a free and open-source project that handles YouTube's restrictions on its side. On iPhone and computers, Invidious servers are used. You can also enter your own Invidious server in **Settings** (last tab of the bottom bar). Public servers come and go, so if playback fails, try again later or use another server. Search, artwork and song details always come from YouTube Music.
 
 Your own music files (**Library → On this device**) don't come from YouTube at all: they play straight from your phone or computer.
 
@@ -271,7 +271,7 @@ Because of where the music comes from (see above), Google Play and the App Store
 - No analytics, no advertising, no crash reporting services.
 - Your favorites, history and playlists are stored only on your phone. They are not included in cloud backups (Google or iCloud), nor copied to a new phone.
 - You can turn the listening history off, and delete any stored data, in **Settings → Your data**. That page also lists every server Osound talks to and why.
-- The only connections Osound makes are to fetch music and artwork: YouTube Music, and the Invidious/Piped server used for the sound (it sees which songs you play, like YouTube does). You can choose that server, or turn it off, in Settings.
+- The only connections Osound makes are to fetch music and artwork: YouTube Music, YouTube itself for the sound when PipePipe finds it on Android, and the Invidious server used for the sound when PipePipe isn't used or fails (it sees which songs you play, like YouTube does). You can choose that server, or turn it off, in Settings.
 - Settings presets are exported to a file that you save yourself; Osound never uploads them.
 - Sharing a playlist goes through your phone's share menu, to whoever you choose: no Osound server is involved. Songs from your own files are shared by title and artist only, never by file name.
 - Importing a playlist from a file reads it on your phone. Importing from a link asks first, then reads that one public page once, from the service in the link (Deezer, Spotify, Apple Music or YouTube Music), like a browser would, without any account. The songs are then found with the same search as the Search tab.
