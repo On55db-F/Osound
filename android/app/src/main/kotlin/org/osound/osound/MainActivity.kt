@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -15,6 +16,11 @@ import android.webkit.WebView
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.localization.Localization
+import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -128,10 +134,14 @@ class MainActivity : AudioServiceActivity() {
                         val query = call.argument<String>("query").orEmpty()
                         executor.execute {
                             try {
-                                // TODO: Appeler l'extracteur PipePipe pour `query`
-                                // et retourner une List> :
-                                // id, title, artist, album, thumbnailUrl, durationMs
-                                val tracks = emptyList>()
+                                ensureExtractorInitialized()
+                                val extractor = ServiceList.YouTube.getSearchExtractor(query)
+                                extractor.fetchPage()
+
+                                val tracks = extractor.initialPage.items
+                                    .filterIsInstance<StreamInfoItem>()
+                                    .mapNotNull { mapStreamItemToTrack(it) }
+
                                 postSuccess(result, tracks)
                             } catch (e: Exception) {
                                 postError(result, "SEARCH_ERROR", e.message)
@@ -153,18 +163,42 @@ class MainActivity : AudioServiceActivity() {
                         poTokenManager.getOrRefresh(forceRefresh = false) { tokenResult ->
                             executor.execute {
                                 try {
+                                    ensureExtractorInitialized()
                                     val session = tokenResult.getOrNull()
+                                    val watchUrl = "https://www.youtube.com/watch?v=$trackId"
+                                    val extractor = ServiceList.YouTube.getStreamExtractor(watchUrl)
+                                    extractor.fetchPage()
 
-                                    // TODO: Extraire le flux audio de `trackId` via PipePipe
-                                    // en utilisant `session?.visitorData`, `session?.poToken`,
-                                    // `prefetch` et en ignorant `excludedStrategies`.
+                                    val candidates = extractor.audioStreams
+                                        .filter { stream ->
+                                            val candidateStrategy = stream.format?.mimeType ?: "newpipe_audio"
+                                            candidateStrategy !in excludedStrategies
+                                        }
+                                        .ifEmpty { extractor.audioStreams }
+
+                                    val chosen = if (prefetch) {
+                                        candidates.minByOrNull { it.averageBitrate }
+                                    } else {
+                                        candidates.maxByOrNull { it.averageBitrate }
+                                    } ?: throw IllegalStateException("Aucun flux audio trouvé pour $trackId")
+
+                                    val headers = mutableMapOf<String, String>(
+                                        "User-Agent" to "com.google.android.youtube/19.29.37 (Linux; U; Android 14)"
+                                    )
+                                    if (!session?.visitorData.isNullOrBlank()) {
+                                        headers["X-Goog-Visitor-Id"] = session!!.visitorData
+                                    }
+                                    if (!session?.poToken.isNullOrBlank()) {
+                                        headers["X-Po-Token"] = session!!.poToken
+                                    }
+
                                     val payload = mapOf<String, Any?>(
-                                        "url" to "",
-                                        "headers" to emptyMap<String, String>(),
-                                        "mimeType" to "audio/mp4",
-                                        "bitrate" to 128000,
+                                        "url" to chosen.content,
+                                        "headers" to headers,
+                                        "mimeType" to chosen.format?.mimeType,
+                                        "bitrate" to chosen.averageBitrate,
                                         "expiresAtMs" to (System.currentTimeMillis() + 5L * 60 * 60 * 1000L),
-                                        "strategy" to if (prefetch) "pipepipe_prefetch" else "pipepipe_potoken",
+                                        "strategy" to if (prefetch) "newpipe_prefetch" else "newpipe_audio",
                                         "origin" to "pipepipe",
                                         "workingServers" to 1
                                     )
@@ -180,12 +214,25 @@ class MainActivity : AudioServiceActivity() {
                         val playlistId = call.argument<String>("playlistId").orEmpty()
                         executor.execute {
                             try {
-                                // TODO: Extraire la playlist `playlistId` via PipePipe
+                                ensureExtractorInitialized()
+                                val playlistUrl = if (playlistId.startsWith("http")) {
+                                    playlistId
+                                } else {
+                                    "https://www.youtube.com/playlist?list=$playlistId"
+                                }
+                                val extractor = ServiceList.YouTube.getPlaylistExtractor(playlistUrl)
+                                extractor.fetchPage()
+
+                                val playlistName = extractor.name.ifBlank { playlistId }
+                                val tracks = extractor.initialPage.items
+                                    .filterIsInstance<StreamInfoItem>()
+                                    .mapNotNull { mapStreamItemToTrack(it) }
+
                                 postSuccess(
                                     result,
                                     mapOf(
-                                        "name" to playlistId,
-                                        "tracks" to emptyList>()
+                                        "name" to playlistName,
+                                        "tracks" to tracks
                                     )
                                 )
                             } catch (e: Exception) {
@@ -198,8 +245,17 @@ class MainActivity : AudioServiceActivity() {
                         val trackId = call.argument<String>("trackId").orEmpty()
                         executor.execute {
                             try {
-                                // TODO: Extraire les morceaux associés pour `trackId` via PipePipe
-                                postSuccess(result, emptyList>())
+                                ensureExtractorInitialized()
+                                val watchUrl = "https://www.youtube.com/watch?v=$trackId"
+                                val extractor = ServiceList.YouTube.getStreamExtractor(watchUrl)
+                                extractor.fetchPage()
+
+                                val tracks = extractor.relatedItems?.items
+                                    ?.filterIsInstance<StreamInfoItem>()
+                                    ?.mapNotNull { mapStreamItemToTrack(it) }
+                                    .orEmpty()
+
+                                postSuccess(result, tracks)
                             } catch (e: Exception) {
                                 postError(result, "RELATED_ERROR", e.message)
                             }
@@ -223,6 +279,32 @@ class MainActivity : AudioServiceActivity() {
         extractorExecutor?.shutdownNow()
         extractorExecutor = null
         super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    private fun ensureExtractorInitialized() {
+        if (NewPipe.getDownloader() == null) {
+            NewPipe.init(OkHttpDownloader(), Localization.DEFAULT)
+        }
+    }
+
+    private fun mapStreamItemToTrack(item: StreamInfoItem): Map<String, Any?>? {
+        val videoId = extractVideoId(item.url) ?: return null
+        return mapOf(
+            "id" to videoId,
+            "title" to item.name,
+            "artist" to (item.uploaderName ?: ""),
+            "album" to null,
+            "thumbnailUrl" to item.thumbnails.firstOrNull()?.url,
+            "durationMs" to if (item.duration >= 0) item.duration * 1000L else null
+        )
+    }
+
+    private fun extractVideoId(url: String?): String? {
+        if (url.isNullOrBlank()) return null
+        val uri = Uri.parse(url)
+        uri.getQueryParameter("v")?.takeIf { it.isNotBlank() }?.let { return it }
+        val last = uri.lastPathSegment
+        return if (!last.isNullOrBlank() && last != "watch") last else null
     }
 
     private fun postSuccess(result: MethodChannel.Result, value: Any?) {
@@ -315,7 +397,7 @@ class MainActivity : AudioServiceActivity() {
                 return
             }
 
-            mainHandlerPost {
+            Handler(Looper.getMainLooper()).post {
                 try {
                     val webView = WebView(context).apply {
                         settings.javaScriptEnabled = true
@@ -343,10 +425,6 @@ class MainActivity : AudioServiceActivity() {
                 poToken = poToken.trim(),
                 createdAtMs = System.currentTimeMillis()
             )
-        }
-
-        private fun mainHandlerPost(block: () -> Unit) {
-            Handler(Looper.getMainLooper()).post(block)
         }
     }
 
