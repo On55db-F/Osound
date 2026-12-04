@@ -1737,4 +1737,144 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get localSongsCleared => 'Canciones de este teléfono borradas';
+
+  @override
+  String get infinitePlay => 'Reproducción infinita';
+
+  @override
+  String get infinitePlayDesc =>
+      'Cuando la cola termina, Osound sigue con canciones similares que aún no has escuchado. Sin efecto si la repetición está activada.';
+
+  @override
+  String get transitions => 'Transiciones';
+
+  @override
+  String get transitionsOff => 'Desactivadas';
+
+  @override
+  String transitionsSummary(int seconds) {
+    return 'Fundido $seconds s';
+  }
+
+  @override
+  String get transitionsSmoothOnly => 'Solo fundidos suaves';
+
+  @override
+  String get crossfade => 'Fundido entre canciones';
+
+  @override
+  String get crossfadeDesc =>
+      'El final de una canción se funde con la siguiente. Se desactiva entre canciones del mismo álbum, para no romper los álbumes pensados sin pausas.';
+
+  @override
+  String get crossfadeLength => 'Duración del fundido';
+
+  @override
+  String secondsValue(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String get smoothControls => 'Fundidos suaves al reproducir, pausar y saltar';
+
+  @override
+  String get smoothControlsDesc =>
+      'El sonido sube y baja suavemente en lugar de cortarse de golpe.';
+
+  @override
+  String get fadeLength => 'Duración de los fundidos';
+
+  @override
+  String millisecondsValue(int ms) {
+    return '$ms ms';
+  }
+
+  @override
+  String get transitionsNote =>
+      'El fundido reproduce el final de la canción desde su copia en el teléfono, que Osound descarga entera al principio de cada canción: sin red ni batería adicionales. Desconectar los auriculares sigue pausando al instante.';
+
+  @override
+  String get theme => 'Tema';
+
+  @override
+  String get themeStyle => 'Estilo';
+
+  @override
+  String get themeClassic => 'Clásico';
+
+  @override
+  String get themeClassicDesc =>
+      'El tema oscuro de Osound. El negro ahorra batería en pantallas OLED.';
+
+  @override
+  String get themeColors => 'Colores';
+
+  @override
+  String get themeColorsDesc =>
+      'Tus colores de acento y de fondo, oscuros o claros.';
+
+  @override
+  String get themeArtwork => 'Sigue la canción';
+
+  @override
+  String get themeArtworkDesc =>
+      'El color de acento sale de la portada de la canción en curso.';
+
+  @override
+  String get themeImage => 'Imagen';
+
+  @override
+  String get themeImageDesc =>
+      'Una imagen de fondo; los colores de la app salen de ella.';
+
+  @override
+  String get themeAccent => 'Color de acento';
+
+  @override
+  String get themeOtherColor => 'Otro color';
+
+  @override
+  String get themeBackground => 'Fondo';
+
+  @override
+  String get themeContrastNote =>
+      'Los colores se comprueban: un acento demasiado parecido al fondo se aclara u oscurece para que textos y botones sigan legibles.';
+
+  @override
+  String get themePicture => 'Imagen';
+
+  @override
+  String get themeBlur => 'Desenfocar la imagen';
+
+  @override
+  String get themeBlurDesc =>
+      'Las listas se leen mejor sobre una imagen desenfocada.';
+
+  @override
+  String get themePictureNote =>
+      'La imagen se vela para que el texto siempre se lea bien, y se dibuja una sola vez: los temas no gastan batería extra. Tu foto se copia en el almacenamiento de Osound en este teléfono y nunca sale de él.';
+
+  @override
+  String get themePhotoError => 'No se puede usar esta imagen';
+
+  @override
+  String get pictureSakura => 'Cerezos en flor';
+
+  @override
+  String get pictureStars => 'Noche estrellada';
+
+  @override
+  String get pictureAurora => 'Aurora boreal';
+
+  @override
+  String get pictureSunset => 'Atardecer';
+
+  @override
+  String get pictureOcean => 'Océano';
+
+  @override
+  String get pictureMountains => 'Montañas con niebla';
+
+  @override
+  String get pictureYourPhoto => 'Tu foto';
 }

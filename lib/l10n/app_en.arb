@@ -991,5 +991,67 @@
   },
   "clearLocalSongsTitle": "Delete songs from this phone?",
   "clearLocalSongsMessage": "Osound's copies of your music files are deleted, and those songs leave your playlists and favorites. Your original files are not touched.",
-  "localSongsCleared": "Songs from this phone deleted"
+  "localSongsCleared": "Songs from this phone deleted",
+  "infinitePlay": "Infinite play",
+  "infinitePlayDesc": "When the queue ends, Osound keeps going with similar songs you haven't heard yet. Not used while repeat is on.",
+  "transitions": "Transitions",
+  "transitionsOff": "Off",
+  "transitionsSummary": "Crossfade {seconds} s",
+  "@transitionsSummary": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "transitionsSmoothOnly": "Gentle fades only",
+  "crossfade": "Crossfade between songs",
+  "crossfadeDesc": "The end of a song blends into the next one. Turned off between songs of the same album, so albums meant to play without gaps stay intact.",
+  "crossfadeLength": "Crossfade length",
+  "secondsValue": "{seconds} s",
+  "@secondsValue": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "smoothControls": "Gentle fades on play, pause and skip",
+  "smoothControlsDesc": "The sound fades in and out instead of cutting abruptly.",
+  "fadeLength": "Fade length",
+  "millisecondsValue": "{ms} ms",
+  "@millisecondsValue": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "transitionsNote": "The crossfade plays the end of the song from its copy on the phone, which Osound downloads in full at the start of each song: no extra network or battery. Unplugging headphones still pauses at once.",
+  "theme": "Theme",
+  "themeStyle": "Style",
+  "themeClassic": "Classic",
+  "themeClassicDesc": "Osound's dark theme. Black saves battery on OLED screens.",
+  "themeColors": "Colors",
+  "themeColorsDesc": "Your accent and background colors, dark or light.",
+  "themeArtwork": "Follows the song",
+  "themeArtworkDesc": "The accent color comes from the playing song's artwork.",
+  "themeImage": "Picture",
+  "themeImageDesc": "A background picture; the app's colors are taken from it.",
+  "themeAccent": "Accent color",
+  "themeOtherColor": "Any other color",
+  "themeBackground": "Background",
+  "themeContrastNote": "Colors are checked for contrast: an accent too close to the background is made lighter or darker so text and buttons stay readable.",
+  "themePicture": "Picture",
+  "themeBlur": "Blur the picture",
+  "themeBlurDesc": "Lists are easier to read on a blurred picture.",
+  "themePictureNote": "The picture is veiled so text always reads well, and drawn only once: themes cost no extra battery. Your photo is copied into Osound's storage on this phone and never leaves it.",
+  "themePhotoError": "This picture can't be used",
+  "pictureSakura": "Cherry blossoms",
+  "pictureStars": "Starry night",
+  "pictureAurora": "Northern lights",
+  "pictureSunset": "Sunset",
+  "pictureOcean": "Ocean",
+  "pictureMountains": "Misty mountains",
+  "pictureYourPhoto": "Your photo"
 }

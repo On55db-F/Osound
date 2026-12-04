@@ -155,12 +155,15 @@ class _CoverIcon extends StatelessWidget {
       height: 52,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(4),
-        color: gradient ? null : const Color(0xFF26262C),
+        color: gradient ? null : context.colors.surfaceContainerHighest,
         gradient: gradient
-            ? const LinearGradient(colors: [Color(0xFF4B2BD9), OsoundTheme.accent])
+            ? LinearGradient(colors: [
+                Color.lerp(context.accent, const Color(0xFF4B2BD9), 0.65)!,
+                context.accent,
+              ])
             : null,
       ),
-      child: Icon(icon, color: Colors.white),
+      child: Icon(icon, color: gradient ? Colors.white : context.muted(0.85)),
     );
   }
 }
@@ -191,7 +194,7 @@ class _TrackListScaffold extends ConsumerWidget {
       appBar: AppBar(title: Text(title), actions: actions),
       body: tracks.isEmpty
           ? empty ??
-              Center(child: Text(l.noSongsYet, style: const TextStyle(color: Colors.white60)))
+              Center(child: Text(l.noSongsYet, style: TextStyle(color: context.muted(0.60))))
           : ListView.builder(
               itemCount: tracks.length + 1,
               itemBuilder: (context, i) {
@@ -287,10 +290,10 @@ class _LocalSongsScreen extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.library_music_outlined, size: 48, color: Colors.white38),
+            Icon(Icons.library_music_outlined, size: 48, color: context.muted(0.38)),
             const SizedBox(height: 16),
             Text(l.localSongsEmpty,
-                textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60)),
+                textAlign: TextAlign.center, style: TextStyle(color: context.muted(0.60))),
             const SizedBox(height: 20),
             FilledButton.icon(
               onPressed: () => addLocalSongs(context, ref),

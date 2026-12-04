@@ -1721,4 +1721,143 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get localSongsCleared => 'Songs from this phone deleted';
+
+  @override
+  String get infinitePlay => 'Infinite play';
+
+  @override
+  String get infinitePlayDesc =>
+      'When the queue ends, Osound keeps going with similar songs you haven\'t heard yet. Not used while repeat is on.';
+
+  @override
+  String get transitions => 'Transitions';
+
+  @override
+  String get transitionsOff => 'Off';
+
+  @override
+  String transitionsSummary(int seconds) {
+    return 'Crossfade $seconds s';
+  }
+
+  @override
+  String get transitionsSmoothOnly => 'Gentle fades only';
+
+  @override
+  String get crossfade => 'Crossfade between songs';
+
+  @override
+  String get crossfadeDesc =>
+      'The end of a song blends into the next one. Turned off between songs of the same album, so albums meant to play without gaps stay intact.';
+
+  @override
+  String get crossfadeLength => 'Crossfade length';
+
+  @override
+  String secondsValue(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String get smoothControls => 'Gentle fades on play, pause and skip';
+
+  @override
+  String get smoothControlsDesc =>
+      'The sound fades in and out instead of cutting abruptly.';
+
+  @override
+  String get fadeLength => 'Fade length';
+
+  @override
+  String millisecondsValue(int ms) {
+    return '$ms ms';
+  }
+
+  @override
+  String get transitionsNote =>
+      'The crossfade plays the end of the song from its copy on the phone, which Osound downloads in full at the start of each song: no extra network or battery. Unplugging headphones still pauses at once.';
+
+  @override
+  String get theme => 'Theme';
+
+  @override
+  String get themeStyle => 'Style';
+
+  @override
+  String get themeClassic => 'Classic';
+
+  @override
+  String get themeClassicDesc =>
+      'Osound\'s dark theme. Black saves battery on OLED screens.';
+
+  @override
+  String get themeColors => 'Colors';
+
+  @override
+  String get themeColorsDesc =>
+      'Your accent and background colors, dark or light.';
+
+  @override
+  String get themeArtwork => 'Follows the song';
+
+  @override
+  String get themeArtworkDesc =>
+      'The accent color comes from the playing song\'s artwork.';
+
+  @override
+  String get themeImage => 'Picture';
+
+  @override
+  String get themeImageDesc =>
+      'A background picture; the app\'s colors are taken from it.';
+
+  @override
+  String get themeAccent => 'Accent color';
+
+  @override
+  String get themeOtherColor => 'Any other color';
+
+  @override
+  String get themeBackground => 'Background';
+
+  @override
+  String get themeContrastNote =>
+      'Colors are checked for contrast: an accent too close to the background is made lighter or darker so text and buttons stay readable.';
+
+  @override
+  String get themePicture => 'Picture';
+
+  @override
+  String get themeBlur => 'Blur the picture';
+
+  @override
+  String get themeBlurDesc => 'Lists are easier to read on a blurred picture.';
+
+  @override
+  String get themePictureNote =>
+      'The picture is veiled so text always reads well, and drawn only once: themes cost no extra battery. Your photo is copied into Osound\'s storage on this phone and never leaves it.';
+
+  @override
+  String get themePhotoError => 'This picture can\'t be used';
+
+  @override
+  String get pictureSakura => 'Cherry blossoms';
+
+  @override
+  String get pictureStars => 'Starry night';
+
+  @override
+  String get pictureAurora => 'Northern lights';
+
+  @override
+  String get pictureSunset => 'Sunset';
+
+  @override
+  String get pictureOcean => 'Ocean';
+
+  @override
+  String get pictureMountains => 'Misty mountains';
+
+  @override
+  String get pictureYourPhoto => 'Your photo';
 }

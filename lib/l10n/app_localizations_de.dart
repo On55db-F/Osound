@@ -1725,4 +1725,145 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get localSongsCleared => 'Songs von diesem Telefon gelöscht';
+
+  @override
+  String get infinitePlay => 'Endlose Wiedergabe';
+
+  @override
+  String get infinitePlayDesc =>
+      'Wenn die Warteschlange endet, spielt Osound ähnliche, noch nicht gehörte Songs weiter. Ohne Wirkung, solange Wiederholen aktiv ist.';
+
+  @override
+  String get transitions => 'Übergänge';
+
+  @override
+  String get transitionsOff => 'Aus';
+
+  @override
+  String transitionsSummary(int seconds) {
+    return 'Überblendung $seconds s';
+  }
+
+  @override
+  String get transitionsSmoothOnly => 'Nur sanfte Blenden';
+
+  @override
+  String get crossfade => 'Überblendung zwischen Songs';
+
+  @override
+  String get crossfadeDesc =>
+      'Das Ende eines Songs geht in den nächsten über. Zwischen Songs desselben Albums aus, damit lückenlose Alben intakt bleiben.';
+
+  @override
+  String get crossfadeLength => 'Dauer der Überblendung';
+
+  @override
+  String secondsValue(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String get smoothControls =>
+      'Sanfte Blenden bei Wiedergabe, Pause und Songwechsel';
+
+  @override
+  String get smoothControlsDesc =>
+      'Der Ton wird sanft ein- und ausgeblendet statt abrupt abgeschnitten.';
+
+  @override
+  String get fadeLength => 'Dauer der Blenden';
+
+  @override
+  String millisecondsValue(int ms) {
+    return '$ms ms';
+  }
+
+  @override
+  String get transitionsNote =>
+      'Die Überblendung spielt das Songende aus der Kopie auf dem Telefon, die Osound zu Beginn jedes Songs vollständig lädt: kein zusätzliches Netz, kein zusätzlicher Akku. Kopfhörer abziehen pausiert weiterhin sofort.';
+
+  @override
+  String get theme => 'Design';
+
+  @override
+  String get themeStyle => 'Stil';
+
+  @override
+  String get themeClassic => 'Klassisch';
+
+  @override
+  String get themeClassicDesc =>
+      'Das dunkle Design von Osound. Schwarz spart Akku auf OLED-Bildschirmen.';
+
+  @override
+  String get themeColors => 'Farben';
+
+  @override
+  String get themeColorsDesc =>
+      'Deine Akzent- und Hintergrundfarben, dunkel oder hell.';
+
+  @override
+  String get themeArtwork => 'Folgt dem Song';
+
+  @override
+  String get themeArtworkDesc =>
+      'Die Akzentfarbe stammt vom Cover des laufenden Songs.';
+
+  @override
+  String get themeImage => 'Bild';
+
+  @override
+  String get themeImageDesc =>
+      'Ein Hintergrundbild; die Farben der App werden daraus genommen.';
+
+  @override
+  String get themeAccent => 'Akzentfarbe';
+
+  @override
+  String get themeOtherColor => 'Andere Farbe';
+
+  @override
+  String get themeBackground => 'Hintergrund';
+
+  @override
+  String get themeContrastNote =>
+      'Die Farben werden geprüft: Ein Akzent, der dem Hintergrund zu ähnlich ist, wird heller oder dunkler, damit Texte und Tasten lesbar bleiben.';
+
+  @override
+  String get themePicture => 'Bild';
+
+  @override
+  String get themeBlur => 'Bild weichzeichnen';
+
+  @override
+  String get themeBlurDesc =>
+      'Listen sind auf einem weichgezeichneten Bild leichter zu lesen.';
+
+  @override
+  String get themePictureNote =>
+      'Das Bild wird abgedunkelt bzw. aufgehellt, damit Text immer lesbar bleibt, und nur einmal gezeichnet: Designs kosten keinen zusätzlichen Akku. Dein Foto wird in den Speicher von Osound auf diesem Telefon kopiert und verlässt es nie.';
+
+  @override
+  String get themePhotoError => 'Dieses Bild kann nicht verwendet werden';
+
+  @override
+  String get pictureSakura => 'Kirschblüten';
+
+  @override
+  String get pictureStars => 'Sternennacht';
+
+  @override
+  String get pictureAurora => 'Polarlicht';
+
+  @override
+  String get pictureSunset => 'Sonnenuntergang';
+
+  @override
+  String get pictureOcean => 'Ozean';
+
+  @override
+  String get pictureMountains => 'Nebelberge';
+
+  @override
+  String get pictureYourPhoto => 'Dein Foto';
 }

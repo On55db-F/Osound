@@ -12,6 +12,7 @@ import '../data/sources/innertube/innertube_music_source.dart';
 
 import 'app_close_provider.dart';
 import 'core_providers.dart';
+import 'theme_providers.dart';
 
 /// Pushes the sound settings (normalization, equalizer, limiter) to the
 /// player.
@@ -54,6 +55,10 @@ Future<void> applyAllSettings(WidgetRef ref) async {
   await ref.read(libraryRepositoryProvider).trimRecents();
   await setPrivateScreen(settings.privateScreen);
   await applyPresetSettings(ref);
+  ref.read(audioHandlerProvider)
+    ..infinitePlay = settings.infinitePlay
+    ..fades = settings.fadeConfig;
+  ref.read(themeConfigProvider.notifier).reload();
   final source = ref.read(musicSourceProvider);
   if (source is InnerTubeMusicSource) {
     await source.setRememberSession(settings.rememberYouTubeSession);

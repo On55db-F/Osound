@@ -10,8 +10,10 @@ import 'core/theme.dart';
 import 'l10n/l10n.dart';
 import 'providers/app_close_provider.dart';
 import 'providers/core_providers.dart';
+import 'providers/theme_providers.dart';
 import 'ui/language/language_screen.dart';
 import 'ui/shell/app_shell.dart';
+import 'ui/theme/theme_image.dart';
 
 class OsoundApp extends ConsumerWidget {
   const OsoundApp({super.key});
@@ -26,12 +28,16 @@ class OsoundApp extends ConsumerWidget {
     final chosen = ref.watch(languageProvider);
     final language = chosen ?? deviceLanguage();
     currentL10n = l10nFor(language);
+    // Theme (Settings > General > Theme).
+    final palette = ref.watch(themePaletteProvider);
+    final picture = palette.transparent ? ref.watch(themeImageProvider).value : null;
+    final theme = _themeFor(palette, picture);
     return MaterialApp(
       title: kAppName,
       debugShowCheckedModeBanner: false,
-      theme: OsoundTheme.dark(),
-      darkTheme: OsoundTheme.dark(),
-      themeMode: ThemeMode.dark,
+      theme: theme,
+      darkTheme: theme,
+      themeMode: palette.brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
       locale: Locale(language),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [
@@ -50,4 +56,39 @@ class OsoundApp extends ConsumerWidget {
       home: chosen == null ? const LanguageScreen() : const AppShell(),
     );
   }
+}
+
+ThemeData? _lastTheme;
+ThemePalette? _lastPalette;
+ThemeImage? _lastPicture;
+
+/// Builds the app theme, once per palette and picture.
+ThemeData _themeFor(ThemePalette palette, ThemeImage? picture) {
+  if (_lastTheme != null && palette == _lastPalette && identical(picture, _lastPicture)) {
+    return _lastTheme!;
+  }
+  _lastPalette = palette;
+  _lastPicture = picture;
+  // Image theme: every page draws the picture behind itself (pages are
+  // transparent), so page transitions never show one page through another.
+  final transitions = picture == null
+      ? null
+      : PageTransitionsTheme(builders: {
+          for (final entry in const PageTransitionsTheme().builders.entries)
+            entry.key: _BackdropTransitions(entry.value, picture),
+        });
+  return _lastTheme = OsoundTheme.build(palette, pageTransitions: transitions);
+}
+
+class _BackdropTransitions extends PageTransitionsBuilder {
+  const _BackdropTransitions(this.inner, this.picture);
+
+  final PageTransitionsBuilder inner;
+  final ThemeImage picture;
+
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation,
+          Animation<double> secondaryAnimation, Widget child) =>
+      inner.buildTransitions(route, context, animation, secondaryAnimation,
+          ThemeBackdrop(theme: picture, child: child));
 }

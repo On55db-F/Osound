@@ -57,7 +57,13 @@ class NowPlayingScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) => Theme(
+        // The player keeps its dark look whatever the theme.
+        data: playerTheme(context),
+        child: Builder(builder: (context) => _build(context, ref)),
+      );
+
+  Widget _build(BuildContext context, WidgetRef ref) {
     final track = ref.watch(currentTrackProvider);
 
     if (track == null) {
@@ -325,7 +331,7 @@ class _TitleRow extends ConsumerWidget {
                 child: Icon(
                   isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                   key: ValueKey(isFavorite),
-                  color: isFavorite ? OsoundTheme.accent : Colors.white,
+                  color: isFavorite ? context.accent : Colors.white,
                 ),
               ),
             ),

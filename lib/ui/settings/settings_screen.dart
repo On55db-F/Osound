@@ -25,11 +25,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../audio/audio_quality.dart';
 import '../../core/app_version.dart';
 import '../../core/constants.dart';
+import '../../core/theme.dart';
 import '../../data/settings/app_settings.dart';
 import '../../data/update/update_service.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/settings_apply.dart';
+import '../../providers/theme_providers.dart';
 import '../shell/tab_scroll.dart';
 import 'audio_source_screen.dart';
 import 'equalizer_screen.dart';
@@ -39,6 +41,8 @@ import 'presets_screen.dart';
 import 'security_screen.dart';
 import 'settings_widgets.dart';
 import 'sound_labels.dart';
+import 'theme_screen.dart';
+import 'transitions_screen.dart';
 import 'updates_screen.dart';
 import 'your_data_screen.dart';
 
@@ -178,6 +182,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     setState(() {});
   }
 
+  Future<void> _setInfinitePlay(bool value) async {
+    await _settings.setInfinitePlay(value);
+    ref.read(audioHandlerProvider).infinitePlay = value;
+    setState(() {});
+  }
+
   Future<void> _setAdvanced(bool value) async {
     await _settings.setAdvancedMode(value);
     setState(() {});
@@ -213,6 +223,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     setState(() {});
   }
 
+  String _transitionsSummary(AppLocalizations l) {
+    final fades = _settings.fadeConfig;
+    if (fades.crossfade) return l.transitionsSummary(fades.crossfadeSeconds);
+    return fades.smoothControls ? l.transitionsSmoothOnly : l.transitionsOff;
+  }
+
   // ---------------------------------------------------------------------------
 
   @override
@@ -235,6 +251,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             subtitle: Text(streamServerModeLabel(_settings, l)),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _open(const AudioSourceScreen()),
+          ),
+          SwitchListTile(
+            value: _settings.infinitePlay,
+            onChanged: _setInfinitePlay,
+            secondary: const Icon(Icons.all_inclusive_rounded),
+            title: Text(l.infinitePlay),
+            subtitle: Text(l.infinitePlayDesc),
           ),
           if (advanced)
             SwitchListTile(
@@ -270,6 +293,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     : l.equalizerOff),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _open(const EqualizerScreen()),
+          ),
+          ListTile(
+            leading: const Icon(Icons.compare_arrows_rounded),
+            title: Text(l.transitions),
+            subtitle: Text(_transitionsSummary(l)),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _open(const TransitionsScreen()),
           ),
           ListTile(
             leading: const Icon(Icons.hearing_outlined),
@@ -390,6 +420,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             onTap: () => _open(const PresetsScreen()),
           ),
           ListTile(
+            leading: const Icon(Icons.palette_outlined),
+            title: Text(l.theme),
+            subtitle: Text(themeKindLabel(ref.watch(themeConfigProvider).kind, l)),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _open(const ThemeScreen()),
+          ),
+          ListTile(
             leading: const Icon(Icons.language),
             title: Text(l.language),
             subtitle: Text(kLanguageNames[language]!),
@@ -437,12 +474,12 @@ class _Footer extends StatelessWidget {
         children: [
           Text(
             '$kAppName $kAppVersion',
-            style: theme.textTheme.titleSmall?.copyWith(color: Colors.white70),
+            style: theme.textTheme.titleSmall?.copyWith(color: context.muted(0.70)),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'By On55db',
-            style: TextStyle(color: Colors.white38, fontSize: 12, letterSpacing: 0.4),
+            style: TextStyle(color: context.muted(0.38), fontSize: 12, letterSpacing: 0.4),
           ),
         ],
       ),

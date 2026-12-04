@@ -2814,6 +2814,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Songs from this phone deleted'**
   String get localSongsCleared;
+
+  /// No description provided for @infinitePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Infinite play'**
+  String get infinitePlay;
+
+  /// No description provided for @infinitePlayDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'When the queue ends, Osound keeps going with similar songs you haven\'t heard yet. Not used while repeat is on.'**
+  String get infinitePlayDesc;
+
+  /// No description provided for @transitions.
+  ///
+  /// In en, this message translates to:
+  /// **'Transitions'**
+  String get transitions;
+
+  /// No description provided for @transitionsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get transitionsOff;
+
+  /// No description provided for @transitionsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Crossfade {seconds} s'**
+  String transitionsSummary(int seconds);
+
+  /// No description provided for @transitionsSmoothOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Gentle fades only'**
+  String get transitionsSmoothOnly;
+
+  /// No description provided for @crossfade.
+  ///
+  /// In en, this message translates to:
+  /// **'Crossfade between songs'**
+  String get crossfade;
+
+  /// No description provided for @crossfadeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The end of a song blends into the next one. Turned off between songs of the same album, so albums meant to play without gaps stay intact.'**
+  String get crossfadeDesc;
+
+  /// No description provided for @crossfadeLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Crossfade length'**
+  String get crossfadeLength;
+
+  /// No description provided for @secondsValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s'**
+  String secondsValue(int seconds);
+
+  /// No description provided for @smoothControls.
+  ///
+  /// In en, this message translates to:
+  /// **'Gentle fades on play, pause and skip'**
+  String get smoothControls;
+
+  /// No description provided for @smoothControlsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The sound fades in and out instead of cutting abruptly.'**
+  String get smoothControlsDesc;
+
+  /// No description provided for @fadeLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Fade length'**
+  String get fadeLength;
+
+  /// No description provided for @millisecondsValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{ms} ms'**
+  String millisecondsValue(int ms);
+
+  /// No description provided for @transitionsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The crossfade plays the end of the song from its copy on the phone, which Osound downloads in full at the start of each song: no extra network or battery. Unplugging headphones still pauses at once.'**
+  String get transitionsNote;
+
+  /// No description provided for @theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get theme;
+
+  /// No description provided for @themeStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get themeStyle;
+
+  /// No description provided for @themeClassic.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic'**
+  String get themeClassic;
+
+  /// No description provided for @themeClassicDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Osound\'s dark theme. Black saves battery on OLED screens.'**
+  String get themeClassicDesc;
+
+  /// No description provided for @themeColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Colors'**
+  String get themeColors;
+
+  /// No description provided for @themeColorsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Your accent and background colors, dark or light.'**
+  String get themeColorsDesc;
+
+  /// No description provided for @themeArtwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows the song'**
+  String get themeArtwork;
+
+  /// No description provided for @themeArtworkDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The accent color comes from the playing song\'s artwork.'**
+  String get themeArtworkDesc;
+
+  /// No description provided for @themeImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get themeImage;
+
+  /// No description provided for @themeImageDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'A background picture; the app\'s colors are taken from it.'**
+  String get themeImageDesc;
+
+  /// No description provided for @themeAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent color'**
+  String get themeAccent;
+
+  /// No description provided for @themeOtherColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Any other color'**
+  String get themeOtherColor;
+
+  /// No description provided for @themeBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get themeBackground;
+
+  /// No description provided for @themeContrastNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Colors are checked for contrast: an accent too close to the background is made lighter or darker so text and buttons stay readable.'**
+  String get themeContrastNote;
+
+  /// No description provided for @themePicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get themePicture;
+
+  /// No description provided for @themeBlur.
+  ///
+  /// In en, this message translates to:
+  /// **'Blur the picture'**
+  String get themeBlur;
+
+  /// No description provided for @themeBlurDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Lists are easier to read on a blurred picture.'**
+  String get themeBlurDesc;
+
+  /// No description provided for @themePictureNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture is veiled so text always reads well, and drawn only once: themes cost no extra battery. Your photo is copied into Osound\'s storage on this phone and never leaves it.'**
+  String get themePictureNote;
+
+  /// No description provided for @themePhotoError.
+  ///
+  /// In en, this message translates to:
+  /// **'This picture can\'t be used'**
+  String get themePhotoError;
+
+  /// No description provided for @pictureSakura.
+  ///
+  /// In en, this message translates to:
+  /// **'Cherry blossoms'**
+  String get pictureSakura;
+
+  /// No description provided for @pictureStars.
+  ///
+  /// In en, this message translates to:
+  /// **'Starry night'**
+  String get pictureStars;
+
+  /// No description provided for @pictureAurora.
+  ///
+  /// In en, this message translates to:
+  /// **'Northern lights'**
+  String get pictureAurora;
+
+  /// No description provided for @pictureSunset.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunset'**
+  String get pictureSunset;
+
+  /// No description provided for @pictureOcean.
+  ///
+  /// In en, this message translates to:
+  /// **'Ocean'**
+  String get pictureOcean;
+
+  /// No description provided for @pictureMountains.
+  ///
+  /// In en, this message translates to:
+  /// **'Misty mountains'**
+  String get pictureMountains;
+
+  /// No description provided for @pictureYourPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Your photo'**
+  String get pictureYourPhoto;
 }
 
 class _AppLocalizationsDelegate

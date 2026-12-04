@@ -20,3 +20,15 @@ final artworkColorProvider =
   );
   return scheme.primaryContainer;
 });
+
+/// A bright, readable color from an artwork, for the "follows the song"
+/// theme's accent. Same small decode as [artworkColorProvider]; kept while
+/// the song plays (the theme reads it).
+final artworkAccentProvider =
+    FutureProvider.autoDispose.family<Color, String>((ref, url) async {
+  final scheme = await ColorScheme.fromImageProvider(
+    provider: ResizeImage(CachedNetworkImageProvider(url, cacheManager: artworkCacheManager), width: 64, height: 64),
+    brightness: Brightness.dark,
+  );
+  return scheme.primary;
+});

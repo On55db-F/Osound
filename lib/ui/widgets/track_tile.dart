@@ -48,7 +48,7 @@ class TrackTile extends ConsumerWidget {
         subtitle,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(color: Colors.white60),
+        style: TextStyle(color: context.muted(0.60)),
       ),
       trailing: Builder(
         builder: (button) => IconButton(
@@ -77,7 +77,7 @@ class _NowPlayingTitle extends ConsumerWidget {
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
         fontWeight: FontWeight.w600,
-        color: isCurrent ? OsoundTheme.accent : null,
+        color: isCurrent ? context.accent : null,
       ),
     );
   }

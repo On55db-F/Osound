@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/errors.dart';
 import '../../core/motion.dart';
+import '../../core/theme.dart';
 import '../../l10n/l10n.dart';
 
 class AsyncView<T> extends StatelessWidget {
@@ -68,9 +69,9 @@ class ErrorMessage extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.wifi_off_rounded, color: Colors.white38, size: 36),
+          Icon(Icons.wifi_off_rounded, color: context.muted(0.38), size: 36),
           const SizedBox(height: 12),
-          Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+          Text(message, textAlign: TextAlign.center, style: TextStyle(color: context.muted(0.70))),
           if (onRetry != null) ...[
             const SizedBox(height: 12),
             OutlinedButton(onPressed: onRetry, child: Text(context.l10n.retry)),

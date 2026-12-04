@@ -153,7 +153,10 @@ Future<Widget> _start(Future<void> diagnosticsReady) async {
       preloadArtwork: false,
     ),
   );
-  handler.prefetchNextHead = settings.prefetchNext;
+  handler
+    ..prefetchNextHead = settings.prefetchNext
+    ..infinitePlay = settings.infinitePlay
+    ..fades = settings.fadeConfig;
   // Osound logo for the notification of songs without artwork (drawn once,
   // in the background).
   unawaited(_notificationArt().then((uri) => handler.fallbackArtUri = uri,

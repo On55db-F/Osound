@@ -11,7 +11,9 @@
 import 'package:hive_ce/hive.dart';
 
 import '../../audio/audio_quality.dart';
+import '../../audio/fade_config.dart';
 import '../../audio/sound_settings.dart';
+import '../../core/theme_config.dart';
 
 /// Where audio streams come from.
 enum StreamServerMode {
@@ -86,6 +88,16 @@ class AppSettings {
   static const _eqCustomKey = 'equalizerCustom';
   static const _limiterKey = 'volumeLimiterDb';
   static const _customPresetsKey = 'customPresets';
+  static const _infinitePlayKey = 'infinitePlay';
+  static const _crossfadeKey = 'crossfade';
+  static const _crossfadeSecondsKey = 'crossfadeSeconds';
+  static const _smoothControlsKey = 'smoothControls';
+  static const _controlFadeKey = 'controlFadeMs';
+  static const _themeKindKey = 'themeKind';
+  static const _themeAccentKey = 'themeAccent';
+  static const _themeBackgroundKey = 'themeBackground';
+  static const _themeImageKey = 'themeImage';
+  static const _themeBlurKey = 'themeBlur';
 
   /// Keys reset by [resetPreferences]. The bookkeeping keys (public instance
   /// list, last run version…) are not user choices and are kept. The language
@@ -110,6 +122,16 @@ class AppSettings {
     _eqPresetKey,
     _eqCustomKey,
     _limiterKey,
+    _infinitePlayKey,
+    _crossfadeKey,
+    _crossfadeSecondsKey,
+    _smoothControlsKey,
+    _controlFadeKey,
+    _themeKindKey,
+    _themeAccentKey,
+    _themeBackgroundKey,
+    _themeImageKey,
+    _themeBlurKey,
   ];
 
   /// Allowed sizes of the on-disk audio cache, in MB. 512 MB ≈ 500 tracks.
@@ -331,6 +353,72 @@ class AppSettings {
         eqCustom: equalizerCustom,
         limiterDb: limiterDb,
       );
+
+  // ---------------------------------------------------------------------------
+  // Playback and transitions (1.9.0)
+  // ---------------------------------------------------------------------------
+
+  /// When the queue ends, keep going with similar songs (on by default).
+  bool get infinitePlay => _bool(_infinitePlayKey, true);
+
+  Future<void> setInfinitePlay(bool value) => _box.put(_infinitePlayKey, value);
+
+  FadeConfig get fadeConfig => FadeConfig(
+        crossfade: _bool(_crossfadeKey, true),
+        crossfadeSeconds: _choice(_crossfadeSecondsKey, FadeConfig.crossfadeChoices,
+            FadeConfig.defaultCrossfadeSeconds),
+        smoothControls: _bool(_smoothControlsKey, true),
+        controlFadeMs: _choice(
+            _controlFadeKey, FadeConfig.controlFadeChoices, FadeConfig.defaultControlFadeMs),
+      );
+
+  Future<void> setFadeConfig(FadeConfig value) {
+    if (!FadeConfig.crossfadeChoices.contains(value.crossfadeSeconds) ||
+        !FadeConfig.controlFadeChoices.contains(value.controlFadeMs)) {
+      throw ArgumentError.value(value, 'value', 'not an allowed fade length');
+    }
+    return _box.putAll({
+      _crossfadeKey: value.crossfade,
+      _crossfadeSecondsKey: value.crossfadeSeconds,
+      _smoothControlsKey: value.smoothControls,
+      _controlFadeKey: value.controlFadeMs,
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Theme (1.9.0)
+  // ---------------------------------------------------------------------------
+
+  ThemeConfig get themeConfig {
+    int color(String key, int fallback) {
+      final value = _box.get(key);
+      return value is int ? (value | 0xFF000000) : fallback;
+    }
+
+    final image = _box.get(_themeImageKey);
+    return ThemeConfig(
+      kind: _enum(_themeKindKey, ThemeKind.values, ThemeKind.classic),
+      accent: color(_themeAccentKey, ThemeConfig.defaultAccent),
+      background: color(_themeBackgroundKey, ThemeConfig.defaultBackground),
+      image: image is String && ThemeConfig.isValidImage(image)
+          ? image
+          : ThemeConfig.defaultImage,
+      blur: _bool(_themeBlurKey, true),
+    );
+  }
+
+  Future<void> setThemeConfig(ThemeConfig value) {
+    if (!ThemeConfig.isValidImage(value.image)) {
+      throw ArgumentError.value(value.image, 'image', 'not a theme picture');
+    }
+    return _box.putAll({
+      _themeKindKey: value.kind.name,
+      _themeAccentKey: value.accent,
+      _themeBackgroundKey: value.background,
+      _themeImageKey: value.image,
+      _themeBlurKey: value.blur,
+    });
+  }
 
   /// The three custom presets, as stored (validated by SettingsPresets).
   /// Kept by [resetPreferences]: they are the user's saved work.

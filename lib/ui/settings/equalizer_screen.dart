@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../audio/sound_settings.dart';
+import '../../core/theme.dart';
 import '../../data/settings/app_settings.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/core_providers.dart';
@@ -152,7 +153,7 @@ class _EqualizerScreenState extends ConsumerState<EqualizerScreen> {
                   SizedBox(
                     width: 64,
                     child: Text(_hz(_frequencies[i]),
-                        style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white70)),
+                        style: theme.textTheme.bodyMedium?.copyWith(color: context.muted(0.70))),
                   ),
                   Expanded(
                     child: Slider(

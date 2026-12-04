@@ -47,6 +47,7 @@ import '../data/settings/app_settings.dart';
 import '../data/sources/music_source.dart';
 import '../l10n/l10n.dart';
 import 'chunked_audio_source.dart';
+import 'fade_config.dart';
 import 'sound_settings.dart';
 
 class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
@@ -99,6 +100,13 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   /// Download the start of the next track ahead of time (Settings screen,
   /// on by default).
   bool prefetchNextHead = true;
+
+  /// Infinite play: when the queue runs out, similar songs are added (radio
+  /// of the last songs played). Settings > Playback, on by default.
+  bool infinitePlay = true;
+
+  /// Smooth transitions (Settings > Sound > Transitions).
+  FadeConfig fades = const FadeConfig();
 
   late final AudioPlayer _player;
 
@@ -206,7 +214,10 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
       (_) => _broadcastState(),
       onError: _onPlaybackError,
     ));
-    _subscriptions.add(_player.playingStream.listen((_) => _broadcastState()));
+    _subscriptions.add(_player.playingStream.listen((_) {
+      _broadcastState();
+      _scheduleCrossfade();
+    }));
 
     // The notification's heart follows likes made anywhere (app, other
     // device restored from a backup…), and switches with the track.
@@ -223,7 +234,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     // End of track -> move on.
     _subscriptions.add(_player.processingStateStream
         .where((s) => s == ProcessingState.completed)
-        .listen((_) => _onTrackCompleted()));
+        .listen((_) => unawaited(_onTrackCompleted())));
 
     // Real duration known -> update the MediaItem (lock screen progress
     // bar).
@@ -232,7 +243,13 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     // Headphones unplugged / Bluetooth disconnected -> pause (expected
     // behavior of any music app).
     AudioSession.instance.then((session) {
-      _subscriptions.add(session.becomingNoisyEventStream.listen((_) => pause()));
+      // Right away, no fade: the sound would otherwise come out of the
+      // phone's speaker for a moment.
+      _subscriptions.add(session.becomingNoisyEventStream.listen((_) {
+        _cancelCrossfade();
+        _rampToken++;
+        unawaited(_player.pause());
+      }));
     });
   }
 
@@ -281,28 +298,62 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
       _consecutiveErrors = 0;
       return _loadCurrent(autoplay: true);
     }
+    // Gentle fade-in instead of an abrupt start.
+    if (fades.smoothControls && !_player.playing) {
+      _fadeFactor = 0;
+      await _pushVolume();
+      unawaited(_player.play());
+      unawaited(_rampTo(1, fades.controlFade));
+      return;
+    }
+    if (_fadeFactor != 1) {
+      _rampToken++;
+      _fadeFactor = 1;
+      await _pushVolume();
+    }
     // Don't await: play()'s Future only completes on pause.
     unawaited(_player.play());
   }
 
   @override
-  Future<void> pause() => _player.pause();
+  Future<void> pause() async {
+    _cancelCrossfade();
+    if (fades.smoothControls && _player.playing) {
+      // Gentle fade-out, then pause; the volume is back for the next play.
+      if (await _rampTo(0, fades.controlFade)) {
+        await _player.pause();
+        _fadeFactor = 1;
+        await _pushVolume();
+      }
+      return;
+    }
+    await _player.pause();
+  }
 
   @override
-  Future<void> seek(Duration position) => _player.seek(position);
+  Future<void> seek(Duration position) async {
+    _cancelCrossfade();
+    await _player.seek(position);
+    _scheduleCrossfade();
+  }
 
   @override
   Future<void> stop() async {
     _loadToken++;
     _stallWatchdog?.cancel();
+    _cancelCrossfade();
     await _player.stop();
     await super.stop(); // broadcasts "idle": audio_service leaves the foreground
   }
 
   @override
   Future<void> skipToNext() async {
+    // End of the queue: infinite play brings new songs instead of going
+    // back to the first one.
+    if (_atQueueEnd && _infiniteActive) await _topUpQueue();
     final next = _peekNext(userInitiated: true);
     if (next == null) return;
+    await _fadeOutForSkip();
     _orderPos = next.$1;
     _currentIndex = next.$2;
     _consecutiveErrors = 0;
@@ -322,6 +373,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     } else {
       return seek(Duration.zero);
     }
+    await _fadeOutForSkip();
     _currentIndex = _order[_orderPos];
     _consecutiveErrors = 0;
     await _loadCurrent(autoplay: true);
@@ -330,6 +382,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   @override
   Future<void> skipToQueueItem(int index) async {
     if (index < 0 || index >= queue.value.length) return;
+    await _fadeOutForSkip();
     _currentIndex = index;
     _orderPos = max(0, _order.indexOf(index));
     _consecutiveErrors = 0;
@@ -419,6 +472,9 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
         ? AudioServiceRepeatMode.all
         : repeatMode;
     _broadcastState();
+    _scheduleCrossfade();
+    // Leaving "repeat": the queue may need new songs now.
+    _maybeTopUp();
   }
 
   // ---------------------------------------------------------------------------
@@ -532,6 +588,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     required bool autoplay,
     Duration? startAt,
     int attempt = 1,
+    Duration? fadeIn,
   }) async {
     final index = _currentIndex;
     final items = queue.value;
@@ -539,6 +596,8 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
 
     final token = ++_loadToken;
     final item = items[index];
+    _noteHeard(item.id);
+    _crossfadeTimer?.cancel();
     mediaItem.add(_forSystem(item));
     _loading = true;
     _stallWatchdog?.cancel();
@@ -582,14 +641,31 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
 
       if (autoplay) {
         diag.log('Lecture demandée');
-        unawaited(_player.play());
+        // Fade-in: after a crossfade (the previous song fades out at the
+        // same time) or a skip.
+        final fade = fadeIn ?? (fades.smoothControls ? _pendingSkipFade : null);
+        _pendingSkipFade = null;
+        if (fade != null && fade > Duration.zero) {
+          _fadeFactor = 0;
+          await _pushVolume();
+          unawaited(_player.play());
+          unawaited(_rampTo(1, fade));
+        } else {
+          if (_fadeFactor != 1) {
+            _fadeFactor = 1;
+            await _pushVolume();
+          }
+          unawaited(_player.play());
+        }
       }
       _startStallWatchdog(token, item, autoplay: autoplay, attempt: attempt);
 
       // NB: _consecutiveErrors is only reset once sound actually comes out
       // (see _startStallWatchdog), not as soon as the player is "ready".
       unawaited(_library.addRecent(Track.fromMediaItem(item)));
+      _maybeTopUp();
       _prefetchNext();
+      _scheduleCrossfade();
     } on PlayerInterruptedException {
       // Load interrupted by another setAudioSource: expected.
     } catch (e, st) {
@@ -825,6 +901,10 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
 
     // Several failures in a row (network down, broken source): stop
     // instead of looping and draining the battery.
+    if (_consecutiveErrors < _maxConsecutiveErrors && _atQueueEnd && _infiniteActive) {
+      await _topUpQueue();
+      if (token != _loadToken) return;
+    }
     final next = _peekNext();
     if (_consecutiveErrors >= _maxConsecutiveErrors || next == null) {
       _loading = false;
@@ -874,11 +954,16 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     unawaited(_loadCurrent(autoplay: true, startAt: position));
   }
 
-  void _onTrackCompleted() {
+  Future<void> _onTrackCompleted() async {
     if (_repeatMode == AudioServiceRepeatMode.one) {
       _player.seek(Duration.zero);
       unawaited(_player.play());
       return;
+    }
+    if (_atQueueEnd && _infiniteActive) {
+      final token = _loadToken;
+      await _topUpQueue();
+      if (token != _loadToken) return;
     }
     final next = _peekNext();
     if (next == null) {
@@ -894,6 +979,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   void _onDurationChanged(Duration? duration) {
+    _scheduleCrossfade();
     final item = mediaItem.value;
     final index = _currentIndex;
     if (duration == null || item == null || index == null) return;
@@ -906,6 +992,258 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
       // The queue keeps the song's own artwork (not the logo stand-in).
       items[index] = items[index].copyWith(duration: duration);
       queue.add(items);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Infinite play
+  // ---------------------------------------------------------------------------
+  //
+  // When the last song of the queue starts, a few similar songs are added
+  // after it: the YouTube Music radio of the songs played last (same genre,
+  // mood and artists). Songs already heard in this session, or already in
+  // the queue, are skipped, so playback moves on to new songs instead of
+  // going round in circles. Nothing is fetched before the queue is about to
+  // run out. "Repeat all" and "repeat one" keep their meaning: infinite
+  // play only works when repeat is off.
+
+  /// Songs added per top-up.
+  static const _topUpBatch = 5;
+
+  /// Songs played this session, oldest first (bounded).
+  final _heard = <String>{};
+  static const _maxHeard = 500;
+
+  Future<bool>? _toppingUp;
+
+  bool get _infiniteActive =>
+      infinitePlay && _repeatMode == AudioServiceRepeatMode.none;
+
+  bool get _atQueueEnd => _order.isEmpty || _orderPos + 1 >= _order.length;
+
+  void _noteHeard(String id) {
+    _heard
+      ..remove(id)
+      ..add(id);
+    if (_heard.length > _maxHeard) _heard.remove(_heard.first);
+  }
+
+  /// Starts a top-up in the background when the current song is the last
+  /// one (or the one before it) in the play order.
+  void _maybeTopUp() {
+    if (!_infiniteActive || _order.isEmpty) return;
+    if (_order.length - 1 - _orderPos > 1) return;
+    unawaited(_topUpQueue().then((added) {
+      // The next song changed: resolve it ahead of time as usual.
+      if (added) _prefetchNext();
+    }));
+  }
+
+  /// Adds up to [_topUpBatch] new similar songs at the end of the queue.
+  /// Returns whether songs were added. Only one top-up runs at a time.
+  Future<bool> _topUpQueue() => _toppingUp ??= _fetchSimilar().whenComplete(() {
+        _toppingUp = null;
+      });
+
+  Future<bool> _fetchSimilar() async {
+    // Seeds: the last songs played, most recent first. A song from the
+    // phone's files has no radio: its artist is searched instead.
+    final seeds = _heard.toList().reversed.take(3).toList();
+    if (seeds.isEmpty) return false;
+    final inQueue = {for (final item in queue.value) item.id};
+    final items = {for (final item in queue.value) item.id: item};
+    for (final seed in seeds) {
+      try {
+        var radioOf = seed;
+        if (isLocalTrackId(seed)) {
+          final artist = items[seed]?.artist;
+          if (artist == null || artist.trim().isEmpty) continue;
+          final found = await _source.search(artist).timeout(const Duration(seconds: 10));
+          if (found.isEmpty) continue;
+          radioOf = found.first.id;
+        }
+        final related = await _source.related(radioOf).timeout(const Duration(seconds: 10));
+        final fresh = <Track>[];
+        final seen = <String>{};
+        for (final track in related) {
+          if (inQueue.contains(track.id) || _heard.contains(track.id)) continue;
+          if (isLocalTrackId(track.id) || !seen.add(track.id)) continue;
+          fresh.add(track);
+          if (fresh.length >= _topUpBatch) break;
+        }
+        if (fresh.isEmpty) continue;
+        final updated = [...queue.value, ...fresh.map((t) => t.toMediaItem())];
+        final first = queue.value.length;
+        queue.add(updated);
+        _order = [..._order, for (var i = first; i < updated.length; i++) i];
+        diag.log('Lecture infinie : ${fresh.length} titres similaires ajoutés '
+            '(radio de ${items[seed]?.title ?? seed})');
+        _broadcastState();
+        return true;
+      } catch (e) {
+        diag.error('Lecture infinie : radio indisponible ($e)');
+      }
+    }
+    diag.log('Lecture infinie : aucun nouveau titre trouvé');
+    return false;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Smooth transitions: crossfade and gentle fades
+  // ---------------------------------------------------------------------------
+  //
+  // Volume = normalization/limiter gain × fade factor (0 to 1). A fade only
+  // moves the factor, so it never goes above the limiter.
+  //
+  // Crossfade: a few seconds before the end of a song, its last seconds are
+  // handed to a small second player (from the disk copy, which the whole
+  // track download has already finished by then) that fades them out, while
+  // the main player starts the next song and fades it in. The main player
+  // keeps the equalizer, the notification and everything else; the second
+  // player only lives for the crossfade. Skipped (plain cut) when:
+  //  - the song is not on disk yet (it would need the network again);
+  //  - the next song comes from the same album right after it (gapless
+  //    albums: live records, DJ mixes, classical works);
+  //  - repeat one, or no next song.
+
+  /// Normalization / limiter part of the volume.
+  double _gainVolume = 1;
+
+  /// Fade part of the volume (1 = no fade).
+  double _fadeFactor = 1;
+
+  int _rampToken = 0;
+
+  Future<void> _pushVolume() => _player.setVolume(_gainVolume * _fadeFactor);
+
+  /// Moves the fade factor to [target] over [duration]. Returns false if
+  /// another ramp took over meanwhile.
+  Future<bool> _rampTo(double target, Duration duration) async {
+    final token = ++_rampToken;
+    const step = Duration(milliseconds: 40);
+    final steps = max(1, duration.inMilliseconds ~/ step.inMilliseconds);
+    final from = _fadeFactor;
+    for (var i = 1; i <= steps; i++) {
+      await Future<void>.delayed(step);
+      if (token != _rampToken) return false;
+      _fadeFactor = from + (target - from) * (i / steps);
+      try {
+        await _pushVolume();
+      } catch (_) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// Fade length of the next load after a skip (null: none).
+  Duration? _pendingSkipFade;
+
+  /// A short fade-out before a skip, then a fade-in on the next song.
+  Future<void> _fadeOutForSkip() async {
+    _cancelCrossfade();
+    if (!fades.smoothControls || !_player.playing) return;
+    final fade = fades.controlFade;
+    await _rampTo(0, fade);
+    _pendingSkipFade = fade;
+  }
+
+  Timer? _crossfadeTimer;
+  AudioPlayer? _tailPlayer;
+
+  void _cancelCrossfade() {
+    _crossfadeTimer?.cancel();
+    _crossfadeTimer = null;
+    final tail = _tailPlayer;
+    _tailPlayer = null;
+    if (tail != null) unawaited(tail.dispose());
+  }
+
+  /// Arms a timer for the moment the crossfade should start (no polling:
+  /// recomputed on play, pause, seek and song changes).
+  void _scheduleCrossfade() {
+    _crossfadeTimer?.cancel();
+    _crossfadeTimer = null;
+    if (!fades.crossfade || !_player.playing) return;
+    final duration = _player.duration;
+    final length = fades.crossfadeLength;
+    if (duration == null || duration < length * 3) return;
+    final startAt = duration - length;
+    final wait = startAt - _player.position;
+    if (wait.isNegative) return;
+    final token = _loadToken;
+    _crossfadeTimer = Timer(wait, () {
+      if (token == _loadToken) unawaited(_startCrossfade());
+    });
+  }
+
+  /// The file the current song can be read from without the network.
+  String? _currentFilePath(MediaItem item) {
+    if (isLocalTrackId(item.id)) return _local?.fileFor(item.id)?.path;
+    return _cache.cachedFile(item.id)?.path;
+  }
+
+  /// Whether [a] then [b] look like consecutive songs of one album, where a
+  /// fade would break the music.
+  static bool _sameAlbum(MediaItem a, MediaItem b) {
+    final albumA = a.album?.trim().toLowerCase() ?? '';
+    return albumA.isNotEmpty &&
+        albumA == (b.album?.trim().toLowerCase() ?? '') &&
+        (a.artist ?? '').toLowerCase() == (b.artist ?? '').toLowerCase();
+  }
+
+  Future<void> _startCrossfade() async {
+    if (!fades.crossfade || !_player.playing) return;
+    if (_repeatMode == AudioServiceRepeatMode.one) return;
+    final current = mediaItem.value;
+    final next = _peekNext();
+    if (current == null || next == null) return;
+    final nextItem = queue.value[next.$2];
+    if (_sameAlbum(current, nextItem)) {
+      diag.log('Fondu enchaîné désactivé : même album (enchaînement sans blanc)');
+      return;
+    }
+    final path = _currentFilePath(current);
+    if (path == null) return; // not on disk yet: plain cut at the end
+    final position = _player.position;
+    final length = fades.crossfadeLength;
+    final tail = AudioPlayer(
+      handleInterruptions: false,
+      handleAudioSessionActivation: false,
+    );
+    _tailPlayer = tail;
+    try {
+      await tail.setFilePath(path, initialPosition: position);
+      final volume = _gainVolume * _fadeFactor;
+      await tail.setVolume(volume);
+      if (_tailPlayer != tail || !_player.playing) {
+        await tail.dispose();
+        return;
+      }
+      unawaited(tail.play());
+      // The main player goes silent at once (the tail took over the sound).
+      _rampToken++;
+      _fadeFactor = 0;
+      await _pushVolume();
+      diag.log('Fondu enchaîné (${length.inSeconds} s) vers ${nextItem.title}');
+      // The main player moves on to the next song and fades it in.
+      _orderPos = next.$1;
+      _currentIndex = next.$2;
+      _consecutiveErrors = 0;
+      unawaited(_loadCurrent(autoplay: true, fadeIn: length));
+      // Fade the tail out, then release it.
+      const step = Duration(milliseconds: 80);
+      final steps = max(1, length.inMilliseconds ~/ step.inMilliseconds);
+      for (var i = 1; i <= steps; i++) {
+        await Future<void>.delayed(step);
+        if (_tailPlayer != tail) return;
+        await tail.setVolume(volume * (1 - i / steps));
+      }
+    } catch (e) {
+      diag.error('Fondu enchaîné impossible : $e');
+    } finally {
+      if (_tailPlayer == tail) _tailPlayer = null;
+      unawaited(tail.dispose());
     }
   }
 
@@ -985,7 +1323,8 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
           ' → $gain');
     }
     try {
-      await _player.setVolume(gain.volume);
+      _gainVolume = gain.volume;
+      await _pushVolume();
       final enhancer = _enhancer;
       if (enhancer != null) {
         if (gain.boostDb > 0) {
@@ -1059,6 +1398,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
 
   Future<void> dispose() async {
     _stallWatchdog?.cancel();
+    _cancelCrossfade();
     for (final s in _subscriptions) {
       await s.cancel();
     }

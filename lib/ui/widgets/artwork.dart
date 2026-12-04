@@ -11,6 +11,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion.dart';
+import '../../core/theme.dart';
 
 /// Disk cache for artwork. The default one keeps only 200 images, so a
 /// library bigger than that downloaded thumbnails again and again.
@@ -68,8 +69,8 @@ class _Placeholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: const Color(0xFF26262C),
-      child: Icon(Icons.music_note_rounded, size: size * 0.4, color: Colors.white24),
+      color: context.colors.surfaceContainerHighest,
+      child: Icon(Icons.music_note_rounded, size: size * 0.4, color: context.muted(0.24)),
     );
   }
 }
