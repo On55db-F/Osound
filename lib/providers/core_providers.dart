@@ -34,6 +34,13 @@ enum AudioSourceMode {
       orElse: () => AudioSourceMode.pipepipe,
     );
   }
+
+  StreamServerMode toStreamServerMode() => switch (this) {
+        AudioSourceMode.pipepipe => StreamServerMode.pipepipe,
+        AudioSourceMode.invidious || AudioSourceMode.piped => StreamServerMode.auto,
+        AudioSourceMode.customServer => StreamServerMode.manual,
+        AudioSourceMode.off => StreamServerMode.off,
+      };
 }
 
 /// The active music source. To switch provider (Jamendo, Subsonic, local
@@ -44,11 +51,9 @@ final musicSourceProvider = Provider<MusicSource>(
 );
 
 /// Source d'extraction PipePipe (avec gestion du PoToken côté natif Android).
-final pipePipeSourceProvider = Provider<PipePipeSource>((ref) {
-  final source = PipePipeSource();
-  ref.onDispose(source.dispose);
-  return source;
-});
+final pipePipeSourceProvider = Provider<PipePipeSource>(
+  (ref) => throw UnimplementedError('pipePipeSourceProvider must be overridden'),
+);
 
 final audioHandlerProvider = Provider<OsoundAudioHandler>(
   (ref) => throw UnimplementedError('audioHandlerProvider must be overridden'),
