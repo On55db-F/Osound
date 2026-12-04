@@ -11,6 +11,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/desktop.dart';
 import '../../core/theme.dart';
 import '../../data/update/update_models.dart';
 import '../../data/update/update_service.dart';
@@ -76,6 +77,12 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
   }
 
   Future<void> _install() async {
+    if (isDesktop) {
+      // Computers: the user downloads the installer from the release page.
+      await _service.openReleasesPage(widget.release.pageUrl);
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
     if (!UpdateService.canInstallInApp) {
       await _service.installWithSideStore(widget.release);
       if (mounted) Navigator.of(context).pop();
@@ -163,7 +170,9 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
                 Text(
                   UpdateService.canInstallInApp
                       ? l.updateKeepsData
-                      : l.updateSideStoreKeepsData,
+                      : isDesktop
+                          ? l.updateDesktopKeepsData
+                          : l.updateSideStoreKeepsData,
                   style: TextStyle(color: context.muted(0.54), fontSize: 12),
                 ),
               ],
@@ -218,7 +227,9 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
               ? l.retry
               : UpdateService.canInstallInApp
                   ? l.install
-                  : l.updateAction),
+                  : isDesktop
+                      ? l.downloadUpdate
+                      : l.updateAction),
         ),
     ];
 

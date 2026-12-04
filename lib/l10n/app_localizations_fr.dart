@@ -258,7 +258,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get diagnosticsNote =>
-      'Reste sur ton téléphone : rien n\'est enregistré ni envoyé. Copie-le pour signaler un problème.';
+      'Reste sur ton appareil : rien n\'est enregistré ni envoyé. Copie-le pour signaler un problème.';
 
   @override
   String get diagnosticsEmpty => 'Rien pour l\'instant. Lance un titre.';
@@ -711,7 +711,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get listeningHistoryDesc =>
-      'Garde les titres écoutés pour « Récemment écoutés » et les recommandations. Il reste sur ton téléphone.';
+      'Garde les titres écoutés pour « Récemment écoutés » et les recommandations. Il reste sur ton appareil.';
 
   @override
   String get clearHistory => 'Effacer l\'historique';
@@ -848,14 +848,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get protLog =>
-      'Il reste sur le téléphone et ne garde que le nom des serveurs, jamais les adresses complètes ni les jetons.';
+      'Il reste sur l\'appareil et ne garde que le nom des serveurs, jamais les adresses complètes ni les jetons.';
 
   @override
   String get yourDataIntro =>
       'Osound n\'a ni compte, ni publicité, ni statistiques. Rien n\'est envoyé à On55db ni à personne d\'autre que les serveurs listés plus bas, et seulement ce qu\'il faut pour la musique.';
 
   @override
-  String get storedOnPhone => 'Ce qui est stocké sur ton téléphone';
+  String get storedOnPhone => 'Ce qui est stocké sur ton appareil';
 
   @override
   String get storedOnPhoneNote =>
@@ -1005,7 +1005,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String dataLogText(String lines) {
-    return '$lines. Étapes de chargement des titres, pour comprendre un problème (bouton 🐞). Noms des serveurs seulement, sans adresse complète. Il ne quitte le téléphone que si tu le copies toi-même.';
+    return '$lines. Étapes de chargement des titres, pour comprendre un problème (bouton 🐞). Noms des serveurs seulement, sans adresse complète. Il ne quitte l\'appareil que si tu le copies toi-même.';
   }
 
   @override
@@ -1029,7 +1029,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Le fichier d\'une nouvelle version, le temps de l\'installer. Supprimé dès qu\'Android l\'a copié, et au démarrage suivant au plus tard.';
 
   @override
-  String get leavesPhone => 'Ce qui sort du téléphone';
+  String get leavesPhone => 'Ce qui sort de l\'appareil';
 
   @override
   String get leavesPhoneNote =>
@@ -1081,7 +1081,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get neverLeavesNote =>
-      'Ta bibliothèque, ton historique, tes réglages et le journal de diagnostic restent sur le téléphone. Pas de sauvegarde cloud, pas de transfert vers un nouveau téléphone, pas de statistiques d\'usage, pas de rapport de plantage envoyé.';
+      'Ta bibliothèque, ton historique, tes réglages et le journal de diagnostic restent sur l\'appareil. Pas de sauvegarde cloud, pas de transfert vers un nouvel appareil, pas de statistiques d\'usage, pas de rapport de plantage envoyé.';
 
   @override
   String get clearEverything => 'Tout effacer';
@@ -1141,7 +1141,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get qualityNote =>
-      'Les titres déjà enregistrés sur le téléphone se rejouent dans la qualité où ils ont été enregistrés.';
+      'Les titres déjà enregistrés sur l\'appareil se rejouent dans la qualité où ils ont été enregistrés.';
 
   @override
   String get volumeNormalization => 'Normalisation du volume';
@@ -1242,7 +1242,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get limiterExplain =>
-      'Osound garde sa propre sortie numérique à ce niveau ou en dessous, pareil sur chaque téléphone, casque ou enceinte. 0 dBFS est le plus fort possible pour un signal numérique ; chaque −6 dB le divise par deux.';
+      'Osound garde sa propre sortie numérique à ce niveau ou en dessous, pareil sur chaque appareil, casque ou enceinte. 0 dBFS est le plus fort possible pour un signal numérique ; chaque −6 dB le divise par deux.';
 
   @override
   String get limiterHonest =>
@@ -1366,7 +1366,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get presetsShareNote =>
-      'Rien n\'est stocké sur un serveur : un fichier permet de passer tes préréglages sur un nouveau téléphone ou de les partager avec la communauté. La langue, la source audio, l\'historique et les réglages de confidentialité ne font jamais partie d\'un préréglage.';
+      'Rien n\'est stocké sur un serveur : un fichier permet de passer tes préréglages sur un nouvel appareil ou de les partager avec la communauté. La langue, la source audio, l\'historique et les réglages de confidentialité ne font jamais partie d\'un préréglage.';
 
   @override
   String get presetsExported => 'Préréglages exportés';
@@ -1423,7 +1423,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get restoreLibrary => 'Restaurer une sauvegarde';
 
   @override
-  String get restoreLibraryDesc => 'Sur ce téléphone ou un nouveau';
+  String get restoreLibraryDesc => 'Sur cet appareil ou un nouveau';
 
   @override
   String get backupNote =>
@@ -1564,7 +1564,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get importPrivacyNote =>
-      'Les fichiers et les playlists Osound partagées sont lus sur ce téléphone. Un lien est lu une seule fois, auprès du service du lien, après votre accord. Les titres sont ensuite retrouvés avec la recherche, comme dans l\'onglet Recherche. Aucun compte, rien n\'est gardé ailleurs.';
+      'Les fichiers et les playlists Osound partagées sont lus sur cet appareil. Un lien est lu une seule fois, auprès du service du lien, après votre accord. Les titres sont ensuite retrouvés avec la recherche, comme dans l\'onglet Recherche. Aucun compte, rien n\'est gardé ailleurs.';
 
   @override
   String get importLinkTitle => 'Lire cette playlist ?';
@@ -1634,21 +1634,21 @@ class AppLocalizationsFr extends AppLocalizations {
   String get done => 'Terminé';
 
   @override
-  String get onThisPhone => 'Sur ce téléphone';
+  String get onThisPhone => 'Sur cet appareil';
 
   @override
   String get onThisPhoneEmpty => 'Ajoutez vos propres fichiers audio';
 
   @override
   String get localSongsEmpty =>
-      'Les fichiers audio de ce téléphone se lisent ici, hors ligne, avec tout le reste : favoris, playlists, file d\'attente. Choisissez-les dans le sélecteur de fichiers ; Osound garde sa propre copie, aucune autorisation de stockage n\'est nécessaire.';
+      'Les fichiers audio de cet appareil se lisent ici, hors ligne, avec tout le reste : favoris, playlists, file d\'attente. Choisissez-les dans le sélecteur de fichiers ; Osound garde sa propre copie, aucune autorisation de stockage n\'est nécessaire.';
 
   @override
   String get addLocalSongs => 'Ajouter des fichiers audio';
 
   @override
   String get addLocalSongsHint =>
-      'Titres enregistrés sur ce téléphone, lus hors ligne';
+      'Titres enregistrés sur cet appareil, lus hors ligne';
 
   @override
   String addingLocalSongs(int count) {
@@ -1713,12 +1713,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String removeLocalSongMessage(String title) {
-    return '« $title » sera retiré d\'Osound, de ses playlists et des favoris. Le fichier d\'origine reste sur votre téléphone.';
+    return '« $title » sera retiré d\'Osound, de ses playlists et des favoris. Le fichier d\'origine reste sur votre appareil.';
   }
 
   @override
   String get errorLocalFileMissing =>
-      'Le fichier de ce titre n\'est plus dans Osound. Ajoutez-le à nouveau depuis Bibliothèque → Sur ce téléphone.';
+      'Le fichier de ce titre n\'est plus dans Osound. Ajoutez-le à nouveau depuis Bibliothèque → Sur cet appareil.';
 
   @override
   String dataLocalSongsText(String songs, String size) {
@@ -1726,14 +1726,14 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get clearLocalSongsTitle => 'Supprimer les titres de ce téléphone ?';
+  String get clearLocalSongsTitle => 'Supprimer les titres de cet appareil ?';
 
   @override
   String get clearLocalSongsMessage =>
       'Les copies de vos fichiers audio faites par Osound sont supprimées, et ces titres quittent vos playlists et favoris. Vos fichiers d\'origine ne sont pas touchés.';
 
   @override
-  String get localSongsCleared => 'Titres de ce téléphone supprimés';
+  String get localSongsCleared => 'Titres de cet appareil supprimés';
 
   @override
   String get infinitePlay => 'Lecture infinie';
@@ -1789,7 +1789,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get transitionsNote =>
-      'Le fondu enchaîné joue la fin du titre depuis sa copie sur le téléphone, qu\'Osound télécharge en entier au début de chaque titre : pas de réseau ni de batterie en plus. Débrancher le casque met toujours en pause immédiatement.';
+      'Le fondu enchaîné joue la fin du titre depuis sa copie sur l\'appareil, qu\'Osound télécharge en entier au début de chaque titre : pas de réseau ni de batterie en plus. Débrancher le casque met toujours en pause immédiatement.';
 
   @override
   String get theme => 'Thème';
@@ -1850,7 +1850,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get themePictureNote =>
-      'L\'image est voilée pour que le texte reste toujours lisible, et dessinée une seule fois : les thèmes ne coûtent pas de batterie en plus. Votre photo est copiée dans le stockage d\'Osound sur ce téléphone et n\'en sort jamais.';
+      'L\'image est voilée pour que le texte reste toujours lisible, et dessinée une seule fois : les thèmes ne coûtent pas de batterie en plus. Votre photo est copiée dans le stockage d\'Osound sur cet appareil et n\'en sort jamais.';
 
   @override
   String get themePhotoError => 'Cette image ne peut pas être utilisée';
@@ -1880,4 +1880,50 @@ class AppLocalizationsFr extends AppLocalizations {
   String tooManySkips(int seconds) {
     return 'Trop de changements rapides : merci de laisser ce titre jouer au moins $seconds s';
   }
+
+  @override
+  String get closeIdleDescDesktop =>
+      'Par défaut. Fermer la fenêtre pendant la lecture garde la musique (la fenêtre est réduite) ; sans musique, Osound se ferme';
+
+  @override
+  String get closeWindowDescDesktop =>
+      'Fermer la fenêtre quitte Osound, musique comprise';
+
+  @override
+  String get closeLeaveDescDesktop =>
+      'Réduire ou fermer la fenêtre : la musique s\'arrête aussi';
+
+  @override
+  String get updatesNoteDesktop =>
+      'Vérifiées au démarrage de l\'app (une fois, pas en continu), uniquement depuis le dépôt officiel On55db-F/Osound. Sur ordinateur, « Télécharger » ouvre la page de la version : prends le fichier de ton système et installe-le par-dessus la version actuelle. Tes favoris, playlists et réglages sont conservés.';
+
+  @override
+  String get updateDesktopKeepsData =>
+      'Installe la nouvelle version par-dessus celle-ci : tes favoris, playlists et réglages sont conservés.';
+
+  @override
+  String get downloadUpdate => 'Télécharger';
+
+  @override
+  String get protUpdatesDesktop =>
+      'Cherchées uniquement dans le dépôt officiel, en HTTPS. Sur ordinateur, Osound n\'installe jamais rien tout seul : tu télécharges la nouvelle version depuis sa page.';
+
+  @override
+  String get protBackupDesktop =>
+      'Les données d\'Osound restent dans son propre dossier sur cet ordinateur et ne partent jamais dans le cloud. Pour déplacer ta bibliothèque, utilise le fichier de sauvegarde dans les Réglages.';
+
+  @override
+  String get equalizerDesktopNote =>
+      'L\'égaliseur ne fonctionne que sur Android pour l\'instant : sur ordinateur, le lecteur d\'Osound n\'applique pas encore d\'effets audio.';
+
+  @override
+  String get soundDoseDesktop =>
+      'Sur ordinateur, utilise le limiteur ci-dessus et garde un volume système raisonnable : la plupart des systèmes ne mesurent pas le niveau de ton casque.';
+
+  @override
+  String get copyAsText => 'Copier en texte';
+
+  @override
+  String get shareTextCopied =>
+      'Copié : colle-le dans n\'importe quelle app ou messagerie';
 }

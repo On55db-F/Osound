@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../audio/sound_settings.dart';
+import '../../core/desktop.dart';
 import '../../core/system_sound.dart';
 import '../../data/settings/app_settings.dart';
 import '../../l10n/l10n.dart';
@@ -56,7 +57,11 @@ class _LimiterScreenState extends ConsumerState<LimiterScreen> {
             ),
           SettingsNote(l.limiterHonest, small: true),
           SettingsSection(l.hearingProtection),
-          SettingsNote(ios ? l.soundDoseIos : l.soundDoseAndroid),
+          SettingsNote(isDesktop
+              ? l.soundDoseDesktop
+              : ios
+                  ? l.soundDoseIos
+                  : l.soundDoseAndroid),
           if (canOpenSoundSettings)
             Align(
               alignment: AlignmentDirectional.centerStart,

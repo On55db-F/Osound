@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../audio/sound_settings.dart';
+import '../../core/desktop.dart';
 import '../../core/theme.dart';
 import '../../data/settings/app_settings.dart';
 import '../../l10n/l10n.dart';
@@ -108,7 +109,9 @@ class _EqualizerScreenState extends ConsumerState<EqualizerScreen> {
     if (!EqualizerScreen.supported) {
       return Scaffold(
         appBar: AppBar(title: Text(l.equalizer)),
-        body: ListView(children: [SettingsNote(l.equalizerIosNote)]),
+        body: ListView(children: [
+          SettingsNote(isDesktop ? l.equalizerDesktopNote : l.equalizerIosNote),
+        ]),
       );
     }
     final enabled = _settings.equalizerEnabled;

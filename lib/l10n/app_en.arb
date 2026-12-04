@@ -127,7 +127,7 @@
   "playbackDiagnostics": "Playback diagnostics",
   "copy": "Copy",
   "diagnosticsCopied": "Diagnostics copied",
-  "diagnosticsNote": "Stays on your phone: nothing is saved or sent. Copy it to report a problem. The log lines are in French, the developer's language.",
+  "diagnosticsNote": "Stays on your device: nothing is saved or sent. Copy it to report a problem. The log lines are in French, the developer's language.",
   "diagnosticsEmpty": "Nothing yet. Play a song.",
   "loading": "Loading…",
   "playbackFailed": "Playback failed. Tap for details.",
@@ -430,7 +430,7 @@
   "prefetchNext": "Preload the next song",
   "prefetchNextDesc": "The start of the next song is downloaded along with the current one: it starts without waiting, without waking the radio once more.",
   "listeningHistory": "Listening history",
-  "listeningHistoryDesc": "Keeps played songs for “Recently played” and recommendations. It stays on your phone.",
+  "listeningHistoryDesc": "Keeps played songs for “Recently played” and recommendations. It stays on your device.",
   "clearHistory": "Clear history",
   "sectionStorage": "Storage",
   "audioCache": "Audio cache",
@@ -486,9 +486,9 @@
   "protSettingsTitle": "Checked settings",
   "protSettings": "An unknown or damaged value is replaced with its default. A server address is checked (no username or password in it).",
   "protLogTitle": "Discreet diagnostics log",
-  "protLog": "It stays on the phone and only keeps server names, never full addresses or tokens.",
+  "protLog": "It stays on the device and only keeps server names, never full addresses or tokens.",
   "yourDataIntro": "Osound has no account, no ads and no statistics. Nothing is sent to On55db or to anyone other than the servers listed below, and only what music needs.",
-  "storedOnPhone": "What is stored on your phone",
+  "storedOnPhone": "What is stored on your device",
   "storedOnPhoneNote": "Everything is in the app's private space: other apps can't access it, nothing is backed up to the cloud, and it all disappears if you uninstall Osound.",
   "favoriteCount": "{count, plural, one{{count} favorite} other{{count} favorites}}",
   "@favoriteCount": {
@@ -603,7 +603,7 @@
       }
     }
   },
-  "dataLogText": "{lines}. Song loading steps, to understand a problem (🐞 button). Server names only, no full address. It only leaves the phone if you copy it yourself.",
+  "dataLogText": "{lines}. Song loading steps, to understand a problem (🐞 button). Server names only, no full address. It only leaves the device if you copy it yourself.",
   "@dataLogText": {
     "placeholders": {
       "lines": {
@@ -617,7 +617,7 @@
   "dataSettingsText": "Your choices in Settings, including the language. App private storage. To reset them: advanced mode, “Reset settings” (the language is kept).",
   "downloadedUpdate": "Downloaded update",
   "dataUpdateText": "The file of a new version, while it is installed. Deleted as soon as Android has copied it, and at the next launch at the latest.",
-  "leavesPhone": "What leaves the phone",
+  "leavesPhone": "What leaves the device",
   "leavesPhoneNote": "As with any connection, each of these servers sees your IP address. Everything goes over HTTPS.",
   "youtubeServers": "YouTube and YouTube Music",
   "dataYoutubeText": "Your searches, the ID of the songs you play (for info, suggestions and sound) and the anonymous session. When the sound doesn't go through an Invidious or Piped server, it comes straight from YouTube (googlevideo.com). Never your library or your history.",
@@ -638,7 +638,7 @@
   "dataGithubManual": "Updates in Manual mode: contacted only when you open the releases page.",
   "dataGithubAuto": "One request for the list of Osound versions at startup, then the download if you install an update. No ID sent.",
   "neverLeaves": "What never leaves",
-  "neverLeavesNote": "Your library, history, settings and diagnostics log stay on the phone. No cloud backup, no transfer to a new phone, no usage statistics, no crash report sent.",
+  "neverLeavesNote": "Your library, history, settings and diagnostics log stay on the device. No cloud backup, no transfer to a new device, no usage statistics, no crash report sent.",
   "clearEverything": "Clear everything",
   "clearEverythingTitle": "Clear everything?",
   "clearEverythingMessage": "Library, history, caches, stream addresses, YouTube session and log will be deleted. Your settings are kept.",
@@ -656,7 +656,7 @@
   "qualityHighDesc": "AAC 128 kbit/s, decoded by the phone's chip",
   "qualityMediumDesc": "About 70 kbit/s",
   "qualityLowDesc": "About 50 kbit/s, the smallest download",
-  "qualityNote": "Songs already saved on the phone replay in the quality they were saved in.",
+  "qualityNote": "Songs already saved on the device replay in the quality they were saved in.",
   "volumeNormalization": "Volume normalization",
   "volumeNormalizationDesc": "Every song at the same loudness, no jump between a quiet and a loud one",
   "equalizer": "Equalizer",
@@ -707,7 +707,7 @@
       }
     }
   },
-  "limiterExplain": "Osound keeps its own digital output at or below this level, the same on every phone, pair of headphones or speaker. 0 dBFS is the loudest a digital signal can be; each −6 dB halves it.",
+  "limiterExplain": "Osound keeps its own digital output at or below this level, the same on every device, pair of headphones or speaker. 0 dBFS is the loudest a digital signal can be; each −6 dB halves it.",
   "limiterHonest": "What it can't do: an app can't measure the real loudness in your ears (dB SPL). That depends on your headphones and the system volume, and needs calibrated hardware (like Pixel Buds or the system \"sound dose\" feature of some phones).",
   "hearingProtection": "Hearing protection (system)",
   "soundDoseAndroid": "On phones that support it, Android warns you when listening has been too loud for too long (sound dose) and can lower the volume. Osound's playback counts toward it like any music app.",
@@ -764,7 +764,7 @@
   "presetsExportImport": "Export and import",
   "presetsExport": "Export to a file",
   "presetsImport": "Import a file",
-  "presetsShareNote": "Nothing is stored on a server: a file is how to move your presets to a new phone or share them with the community. Language, audio source, history and privacy settings are never part of a preset.",
+  "presetsShareNote": "Nothing is stored on a server: a file is how to move your presets to a new device or share them with the community. Language, audio source, history and privacy settings are never part of a preset.",
   "presetsExported": "Presets exported",
   "presetsNothingToExport": "Save a preset first",
   "presetsImported": "{count, plural, one{1 preset imported} other{{count} presets imported}}",
@@ -793,7 +793,7 @@
   "backupLibrary": "Back up the library",
   "backupLibraryDesc": "Favorites, playlists, history and settings in one file",
   "restoreLibrary": "Restore a backup",
-  "restoreLibraryDesc": "On this phone or a new one",
+  "restoreLibraryDesc": "On this device or a new one",
   "backupNote": "The file stays with you: no account, no server. Keep it somewhere safe, it holds your listening history.",
   "backupSaved": "Library backed up",
   "backupFileError": "Couldn't use the file",
@@ -861,7 +861,7 @@
   "importFromTextHint": "Public playlist link (YouTube Music, Deezer, Spotify, Apple Music), a shared Osound playlist, or one song per line",
   "importPasteHint": "Paste here",
   "paste": "Paste",
-  "importPrivacyNote": "Files and shared Osound playlists are read on this phone. A link is read once, from the service in the link, after you confirm. Songs are then found with the search, like in the Search tab. No account, nothing kept anywhere else.",
+  "importPrivacyNote": "Files and shared Osound playlists are read on this device. A link is read once, from the service in the link, after you confirm. Songs are then found with the search, like in the Search tab. No account, nothing kept anywhere else.",
   "importLinkTitle": "Read this playlist?",
   "importLinkMessage": "Osound will open the public page of this playlist on {host}, once, to read its song list. {host} sees this request like a visit from a browser, without any account.",
   "@importLinkMessage": {
@@ -922,11 +922,11 @@
   "copyList": "Copy list",
   "copied": "Copied",
   "done": "Done",
-  "onThisPhone": "On this phone",
+  "onThisPhone": "On this device",
   "onThisPhoneEmpty": "Add your own music files",
-  "localSongsEmpty": "Music files from this phone play here, offline, alongside everything else: favorites, playlists, queue. Pick them in the file picker; Osound keeps its own copy, so no storage permission is needed.",
+  "localSongsEmpty": "Music files from this device play here, offline, alongside everything else: favorites, playlists, queue. Pick them in the file picker; Osound keeps its own copy, so no storage permission is needed.",
   "addLocalSongs": "Add music files",
-  "addLocalSongsHint": "Songs stored on this phone, played offline",
+  "addLocalSongsHint": "Songs stored on this device, played offline",
   "addingLocalSongs": "{count, plural, one{Adding 1 file…} other{Adding {count} files…}}",
   "@addingLocalSongs": {
     "placeholders": {
@@ -969,7 +969,7 @@
   },
   "removeLocalSong": "Remove from Osound",
   "removeLocalSongTitle": "Remove this song?",
-  "removeLocalSongMessage": "\"{title}\" will be removed from Osound, its playlists and favorites. The original file on your phone stays where it is.",
+  "removeLocalSongMessage": "\"{title}\" will be removed from Osound, its playlists and favorites. The original file on your device stays where it is.",
   "@removeLocalSongMessage": {
     "placeholders": {
       "title": {
@@ -977,7 +977,7 @@
       }
     }
   },
-  "errorLocalFileMissing": "This song's file is no longer in Osound. Add it again from Library → On this phone.",
+  "errorLocalFileMissing": "This song's file is no longer in Osound. Add it again from Library → On this device.",
   "dataLocalSongsText": "{songs} from your own music files, copied into Osound ({size}). Played offline, never sent anywhere. Deleting removes Osound's copies (and these songs from your playlists and favorites), not your original files.",
   "@dataLocalSongsText": {
     "placeholders": {
@@ -989,9 +989,9 @@
       }
     }
   },
-  "clearLocalSongsTitle": "Delete songs from this phone?",
+  "clearLocalSongsTitle": "Delete songs from this device?",
   "clearLocalSongsMessage": "Osound's copies of your music files are deleted, and those songs leave your playlists and favorites. Your original files are not touched.",
-  "localSongsCleared": "Songs from this phone deleted",
+  "localSongsCleared": "Songs from this device deleted",
   "infinitePlay": "Infinite play",
   "infinitePlayDesc": "When the queue ends, Osound keeps going with similar songs you haven't heard yet. Not used while repeat is on.",
   "transitions": "Transitions",
@@ -1027,7 +1027,7 @@
       }
     }
   },
-  "transitionsNote": "The crossfade plays the end of the song from its copy on the phone, which Osound downloads in full at the start of each song: no extra network or battery. Unplugging headphones still pauses at once.",
+  "transitionsNote": "The crossfade plays the end of the song from its copy on the device, which Osound downloads in full at the start of each song: no extra network or battery. Unplugging headphones still pauses at once.",
   "theme": "Theme",
   "themeStyle": "Style",
   "themeClassic": "Classic",
@@ -1045,7 +1045,7 @@
   "themePicture": "Picture",
   "themeBlur": "Blur the picture",
   "themeBlurDesc": "Lists are easier to read on a blurred picture.",
-  "themePictureNote": "The picture is veiled so text always reads well, and drawn only once: themes cost no extra battery. Your photo is copied into Osound's storage on this phone and never leaves it.",
+  "themePictureNote": "The picture is veiled so text always reads well, and drawn only once: themes cost no extra battery. Your photo is copied into Osound's storage on this device and never leaves it.",
   "themePhotoError": "This picture can't be used",
   "pictureSakura": "Cherry blossoms",
   "pictureStars": "Starry night",
@@ -1061,5 +1061,17 @@
         "type": "int"
       }
     }
-  }
+  },
+  "closeIdleDescDesktop": "Default. Closing the window while music plays keeps it playing (the window is minimized); with nothing playing, Osound quits",
+  "closeWindowDescDesktop": "Closing the window quits Osound, music too",
+  "closeLeaveDescDesktop": "Minimizing or closing the window: music stops too",
+  "updatesNoteDesktop": "Checked when the app starts (once, not continuously), only from the official On55db-F/Osound repository. On a computer, “Download” opens the release page: take the file for your system and install it over the current version. Your favorites, playlists and settings are kept.",
+  "updateDesktopKeepsData": "Install the new version over this one: your favorites, playlists and settings are kept.",
+  "downloadUpdate": "Download",
+  "protUpdatesDesktop": "Only looked for in the official repository, over HTTPS. On a computer, Osound never installs anything by itself: you download the new version from its release page.",
+  "protBackupDesktop": "Osound's data stays in its own folder on this computer and is never sent to a cloud. To move your library, use the backup file in Settings.",
+  "equalizerDesktopNote": "The equalizer works on Android only for now: on computers, Osound's player doesn't apply audio effects yet.",
+  "soundDoseDesktop": "On a computer, use the limiter above and keep the system volume reasonable: most systems don't measure how loud your headphones are.",
+  "copyAsText": "Copy as text",
+  "shareTextCopied": "Copied: paste it in any app or message"
 }

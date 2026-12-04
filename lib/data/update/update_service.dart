@@ -29,6 +29,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/app_version.dart';
+import '../../core/desktop.dart';
 import '../../core/diagnostics.dart';
 import '../../core/http.dart';
 import '../../l10n/l10n.dart';
@@ -60,7 +61,7 @@ class UpdateException implements Exception {
 
 class UpdateService {
   UpdateService(this._settings) {
-    _channel.setMethodCallHandler(_onNativeCall);
+    if (!isDesktop) _channel.setMethodCallHandler(_onNativeCall);
   }
 
   final AppSettings _settings;
@@ -71,10 +72,12 @@ class UpdateService {
   static const _updateDir = 'updates';
 
   /// Whether new versions are looked for on this platform.
-  static bool get isSupported => Platform.isAndroid || Platform.isIOS;
+  static bool get isSupported => Platform.isAndroid || Platform.isIOS || isDesktop;
 
   /// Whether the app can download and install the update itself (Android).
-  /// Elsewhere the popup opens the release page instead.
+  /// iOS hands it to SideStore; computers open the release page, where the
+  /// user downloads the installer (unsigned builds: the app must not
+  /// replace itself without the user seeing it).
   static bool get canInstallInApp => Platform.isAndroid;
 
   final _dio = createSharedDio(BaseOptions(
@@ -241,8 +244,13 @@ class UpdateService {
     }
   }
 
-  Future<void> openReleasesPage([String url = kReleasesPageUrl]) =>
-      _channel.invokeMethod<void>('openUrl', {'url': url});
+  Future<void> openReleasesPage([String url = kReleasesPageUrl]) async {
+    if (isDesktop) {
+      await openInBrowser(url);
+      return;
+    }
+    await _channel.invokeMethod<void>('openUrl', {'url': url});
+  }
 
   /// iOS: asks SideStore to install the .ipa of [release]. Falls back to the
   /// release page when SideStore isn't installed (or the release has no

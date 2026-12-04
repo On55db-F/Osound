@@ -108,10 +108,10 @@ void main() {
     expect(find.text('−6 dBFS'), findsOneWidget);
   });
 
-  testWidgets('library shows the phone songs entry; import screen renders', (tester) async {
+  testWidgets('library shows the local songs entry; import screen renders', (tester) async {
     await tester.pumpWidget(app(const Scaffold(body: LibraryScreen())));
     await tester.pump();
-    expect(find.text('Sur ce téléphone'), findsOneWidget);
+    expect(find.text('Sur cet appareil'), findsOneWidget);
     expect(find.text('Ajoutez vos propres fichiers audio'), findsOneWidget);
     await tester.pumpWidget(app(const ImportPlaylistScreen(), language: 'en'));
     expect(find.text('Open a file'), findsOneWidget);

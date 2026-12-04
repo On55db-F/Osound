@@ -12,8 +12,12 @@ This script writes the bitmaps (requires Pillow: pip install pillow):
   - android/app/src/main/res/mipmap-*/ic_launcher.png  (legacy launcher icon)
   - ios/Runner/Assets.xcassets/AppIcon.appiconset/*.png (iOS app icon)
   - ios/Runner/Assets.xcassets/LaunchImage.imageset/*.png (iOS launch screen)
+  - macos/Runner/Assets.xcassets/AppIcon.appiconset/*.png (macOS app icon)
+  - windows/runner/resources/app_icon.ico                 (Windows icon)
+  - linux/packaging/org.osound.osound.png                            (Linux icon)
 
 Run from the repository root: python3 tool/make_logo.py
+Only the computer icons: python3 tool/make_logo.py desktop
 """
 
 import json
@@ -71,6 +75,26 @@ def rounded_square(img, radius_ratio=0.22):
     return out
 
 
+def desktop_icons():
+    # macOS: rounded square on a transparent canvas, with the margin of the
+    # macOS icon grid (body = 824/1024 of the canvas).
+    appicon = "macos/Runner/Assets.xcassets/AppIcon.appiconset"
+    for px in (16, 32, 64, 128, 256, 512, 1024):
+        body = round(px * 824 / 1024)
+        icon = Image.new("RGBA", (px, px), (0, 0, 0, 0))
+        mark = rounded_square(draw_mark(body, BACKGROUND, 0.78), 0.225)
+        icon.paste(mark, ((px - body) // 2, (px - body) // 2), mark)
+        icon.save(f"{appicon}/app_icon_{px}.png", optimize=True)
+
+    # Windows and Linux: rounded square, whole canvas.
+    big = rounded_square(draw_mark(256, BACKGROUND, 0.78), 0.18)
+    big.save("windows/runner/resources/app_icon.ico",
+             sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64),
+                    (128, 128), (256, 256)])
+    os.makedirs("linux/packaging", exist_ok=True)
+    big.save("linux/packaging/org.osound.osound.png", optimize=True)
+
+
 def main():
     # Android legacy launcher icons (Android 7; 8+ uses the adaptive icon).
     res = "android/app/src/main/res"
@@ -104,4 +128,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    if sys.argv[1:] == ["desktop"]:
+        desktop_icons()
+    else:
+        main()
+        desktop_icons()

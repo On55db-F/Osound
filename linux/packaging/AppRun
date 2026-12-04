@@ -1,0 +1,6 @@
+#!/bin/sh
+# AppImage entry point: starts Osound with the libraries bundled in the
+# AppImage (libmpv and its codecs) found before the system ones.
+HERE="$(dirname "$(readlink -f "$0")")"
+export LD_LIBRARY_PATH="$HERE/usr/lib:$HERE/usr/lib/osound/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$HERE/usr/lib/osound/osound" "$@"
