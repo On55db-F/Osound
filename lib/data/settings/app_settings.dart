@@ -17,6 +17,10 @@ import '../../core/theme_config.dart';
 
 /// Where audio streams come from.
 enum StreamServerMode {
+  /// PipePipe (with PoToken) first, then public Invidious / Piped instances
+  /// from their official lists (default).
+  pipepipe,
+
   /// Public Invidious / Piped instances, picked from their official lists.
   auto,
 
@@ -68,6 +72,8 @@ class AppSettings {
   static const _instancesKey = 'publicInstances';
   static const _instancesAtKey = 'publicInstancesAt';
   static const _lastWorkingKey = 'lastWorkingInstance';
+  static const _poTokenVisitorDataKey = 'poTokenVisitorData';
+  static const _poTokenKey = 'poTokenValue';
   static const _updateChannelKey = 'updateChannel';
   static const _skippedVersionKey = 'skippedUpdateVersion';
   static const _lastRunVersionKey = 'lastRunVersion';
@@ -105,6 +111,8 @@ class AppSettings {
   static const _preferenceKeys = [
     _modeKey,
     _serverKey,
+    _poTokenVisitorDataKey,
+    _poTokenKey,
     _updateChannelKey,
     _skippedVersionKey,
     _advancedModeKey,
@@ -148,11 +156,38 @@ class AppSettings {
 
   StreamServerMode get streamServerMode => StreamServerMode.values.firstWhere(
         (m) => m.name == _box.get(_modeKey),
-        orElse: () => StreamServerMode.auto,
+        orElse: () => StreamServerMode.pipepipe,
       );
 
   Future<void> setStreamServerMode(StreamServerMode mode) =>
       _box.put(_modeKey, mode.name);
+
+  /// Optional manual visitorData / poToken override for PipePipe.
+  String? get poTokenVisitorData {
+    final raw = _box.get(_poTokenVisitorDataKey) as String?;
+    final trimmed = raw?.trim();
+    return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+  }
+
+  Future<void> setPoTokenVisitorData(String? value) {
+    final trimmed = value?.trim();
+    return (trimmed == null || trimmed.isEmpty)
+        ? _box.delete(_poTokenVisitorDataKey)
+        : _box.put(_poTokenVisitorDataKey, trimmed);
+  }
+
+  String? get poToken {
+    final raw = _box.get(_poTokenKey) as String?;
+    final trimmed = raw?.trim();
+    return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+  }
+
+  Future<void> setPoToken(String? value) {
+    final trimmed = value?.trim();
+    return (trimmed == null || trimmed.isEmpty)
+        ? _box.delete(_poTokenKey)
+        : _box.put(_poTokenKey, trimmed);
+  }
 
   /// Address of the server typed by the user (manual mode).
   Uri? get streamServer {
