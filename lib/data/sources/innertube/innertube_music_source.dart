@@ -15,6 +15,8 @@
 // so it can be replaced without touching the rest of the app.
 // =============================================================================
 
+import 'dart:io' show Platform;
+
 import 'package:flutter/foundation.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart' as yte;
 
@@ -25,6 +27,7 @@ import '../../../core/errors.dart';
 import '../../../core/in_flight.dart';
 import '../../models/track.dart';
 import '../music_source.dart';
+import '../pipepipe/pipepipe_source.dart';
 import '../../cache/stream_url_store.dart';
 import '../../settings/app_settings.dart';
 import '../stream_server/instance_directory.dart';
@@ -41,6 +44,7 @@ class InnerTubeMusicSource implements MusicSource {
     InnerTubeClient? client,
     AppSettings? settings,
     StreamServerClient? streamServer,
+    PipePipeSource? pipePipeSource,
     this._urlStore,
     FormatChoice Function()? formatChoice,
   })  : _formatChoice = formatChoice ?? (() => kDefaultFormatChoice),
@@ -48,6 +52,7 @@ class InnerTubeMusicSource implements MusicSource {
             InnerTubeClient(persistSession: settings?.rememberYouTubeSession ?? true),
         _settings = settings,
         _streamServer = streamServer ?? StreamServerClient(),
+        _pipePipeSource = pipePipeSource,
         _directory = settings == null ? null : InstanceDirectory(settings);
 
   final InnerTubeClient _client;
@@ -62,6 +67,7 @@ class InnerTubeMusicSource implements MusicSource {
   /// User settings: holds the optional Invidious/Piped server for audio.
   final AppSettings? _settings;
   final StreamServerClient _streamServer;
+  final PipePipeSource? _pipePipeSource;
   final InstanceDirectory? _directory;
 
   /// How public instances behaved this session (which to try first).
@@ -76,6 +82,7 @@ class InnerTubeMusicSource implements MusicSource {
   static const _maxInstancesWhenDown = 6;
 
   static const _publicLabel = 'instances publiques';
+  static const _pipePipeLabel = 'pipepipe';
 
   /// youtube_explode created lazily: its cost is only paid when falling
   /// back.
@@ -232,41 +239,24 @@ class InnerTubeMusicSource implements MusicSource {
   /// not play: they go last on the next resolution.
   final _failedStrategies = <String, Set<String>>{};
 
-  /// Tries several strategies in order, and VERIFIES each URL obtained
-  /// (2-byte probe) before handing it to the player. The first URL that
-  /// answers 200/206 wins.
-  ///
-  /// Order (fastest to slowest), after the Invidious/Piped server(s) chosen
-  /// in the settings (public instances by default, or the user's own):
-  ///  1. direct /player, ANDROID_VR client (1 request);
-  ///  2. youtube_explode, ANDROID_VR client (handles visitorData, watch page…);
-  ///  3. youtube_explode, default client (androidSdkless);
-  ///  4. direct /player, IOS client;
-  ///  5. youtube_explode, IOS client (slowest: 7 to 10 s).
-  /// youtube_explode's TV and ANDROID_MUSIC clients were tried in 0.1.5 and
-  /// removed: with version 3.1.0 the TV client returns URLs with no host
-  /// (signature deciphering fails) and ANDROID_MUSIC is refused outright.
-  /// Direct requests carry a persistent visitor session (visitorData +
-  /// YouTube's visitor cookies), see [InnerTubeClient.ensureVisitorData].
-  /// IOS clients increasingly require a PoToken: they come last.
-  ///
-  /// [prefetch]: only the first strategy is tried (see [resolveStream]).
   Future<ResolvedStream> _resolveUncached(String trackId, {bool prefetch = false}) async {
     final failures = <String>[];
-    // Set when every public instance tried was down (see
-    // [_resolveWithPublicInstances]).
     var publicDown = false;
     final choice = _formatChoice();
     if (!prefetch) diag.log('Qualité audio : ${choice.quality.name}');
 
     final mode = _settings?.streamServerMode ?? StreamServerMode.off;
     final server = _settings?.streamServer;
+    final canUsePipePipe = !kIsWeb && Platform.isAndroid && _pipePipeSource != null;
+
     final all = <(String, Future<ResolvedStream> Function())>[
-      // Invidious / Piped first (settings): they deal with YouTube's
-      // protections on their side.
+      if (mode == StreamServerMode.pipepipe && canUsePipePipe)
+        (_pipePipeLabel,
+            () => _pipePipeSource!.resolveStream(trackId, prefetch: prefetch)),
       if (mode == StreamServerMode.manual && server != null)
         ('serveur ${server.host}', () => _resolveWithServer(server, trackId, choice)),
-      if (mode == StreamServerMode.auto && _directory != null)
+      if ((mode == StreamServerMode.auto || mode == StreamServerMode.pipepipe) &&
+          _directory != null)
         (_publicLabel,
             () => _resolveWithPublicInstances(trackId, choice, prefetch: prefetch)),
       ('direct ANDROID_VR',
@@ -278,9 +268,7 @@ class InnerTubeMusicSource implements MusicSource {
       ('explode IOS',
           () => _resolveWithExplode(trackId, [yte.YoutubeApiClient.ios], choice)),
     ];
-    // Strategies YouTube blocked a moment ago (bot check, PoToken) are
-    // skipped for a while: each one costs 1 to 9 s and fails the same way
-    // for every track. If nothing else is left, they are tried anyway.
+
     final skipped = all.where((s) => _isBlocked(s.$1)).toList();
     final usable = skipped.length < all.length
         ? all.where((s) => !_isBlocked(s.$1)).toList()
@@ -291,7 +279,7 @@ class InnerTubeMusicSource implements MusicSource {
           '(bloquées par YouTube il y a $minutes min, nouvel essai dans '
           '${_youtubeBlockCooldown.inMinutes - minutes} min)');
     }
-    // Strategies that already failed for this track go last.
+
     final failed = _failedStrategies[trackId] ?? const <String>{};
     final strategies = [
       ...usable.where((s) => !failed.contains(s.$1)),
@@ -303,11 +291,14 @@ class InnerTubeMusicSource implements MusicSource {
       diag.log('Recherche du flux : $label…');
       try {
         final candidate = await run();
-        // Public instances are already verified one by one.
-        final verified =
-            label == _publicLabel ? candidate : await _verify(candidate);
+        final verified = (label == _publicLabel || label == _pipePipeLabel)
+            ? candidate
+            : await _verify(candidate);
         if (verified != null) {
-          final result = verified.copyWith(strategy: label);
+          final result = verified.copyWith(
+            strategy: label,
+            origin: label == _pipePipeLabel ? _pipePipeLabel : verified.origin,
+          );
           diag.log('Flux trouvé via $label en ${watch.elapsedMilliseconds} ms '
               '(${result.mimeType ?? '?'}, ${_kbps(result.bitrate)}, '
               '${_kb(result.contentLength)}, ${hostOf(result.url)})');
@@ -317,7 +308,6 @@ class InnerTubeMusicSource implements MusicSource {
         failures.add('$label: URL refusée par le serveur');
         _noteBlock(label, failures.last);
       } on NetworkException catch (e) {
-        // No network: no point trying the other strategies.
         diag.error('$label : réseau indisponible (${e.message})');
         rethrow;
       } catch (e) {
@@ -334,24 +324,19 @@ class InnerTubeMusicSource implements MusicSource {
       throw StreamUnavailableException(failures.join(' | '));
     }
 
-    // Every YouTube strategy hit one of YouTube's anti-bot protections: say
-    // so first, so the on-screen message is clear (it only shows the
-    // beginning). Instance errors are left out: an instance's 403 says
-    // nothing about YouTube.
     bool isBlock(String f) =>
         f.contains('not a bot') ||
         f.contains('refusée') ||
         f.contains('403') ||
         f.contains('unplayable');
-    final youtube = failures.where((f) => !f.startsWith(_publicLabel)).toList();
+    final youtube = failures
+        .where((f) => !f.startsWith(_publicLabel) && !f.startsWith(_pipePipeLabel))
+        .toList();
     final blocked = youtube.isNotEmpty ? youtube.every(isBlock) : failures.every(isBlock);
     final text = [
       if (blocked) 'YouTube bloque la lecture (protection anti-robot)',
       ...failures,
     ].join(' | ');
-    // Public instances all down AND YouTube blocking (or skipped because it
-    // blocked a moment ago): no server can play anything right now, so the
-    // player stops instead of failing song after song.
     if (publicDown && youtube.every(isBlock)) {
       diag.error('Aucun serveur de lecture disponible pour le moment');
       throw NoServerAvailableException(text);
@@ -359,11 +344,7 @@ class InnerTubeMusicSource implements MusicSource {
     throw StreamUnavailableException(text);
   }
 
-  /// When each YouTube strategy (direct / explode) was last blocked by
-  /// YouTube's protections, this session.
   final _blockedAt = <String, DateTime>{};
-
-  /// How long a blocked strategy is skipped before being tried again.
   static const _youtubeBlockCooldown = Duration(minutes: 20);
 
   bool _isBlocked(String label) {
@@ -376,9 +357,6 @@ class InnerTubeMusicSource implements MusicSource {
     return at == null ? 0 : DateTime.now().difference(at).inMinutes;
   }
 
-  /// Remembers that YouTube blocked [label] if [failure] says so (bot check,
-  /// "unplayable", stream cut after the first MB, 403). Only the YouTube
-  /// strategies: an instance's error says nothing about the next track.
   void _noteBlock(String label, String failure) {
     if (!label.startsWith('direct') && !label.startsWith('explode')) return;
     final text = failure.toLowerCase();
@@ -403,13 +381,9 @@ class InnerTubeMusicSource implements MusicSource {
     return text.length > 160 ? '${text.substring(0, 160)}…' : text;
   }
 
-  /// Tests the URL without headers, then with the client's User-Agent if the
-  /// server requires it. Also fills in the file size along the way.
   Future<ResolvedStream?> _verify(ResolvedStream stream) async {
     bool ok(int? code) => code == 200 || code == 206;
 
-    // Size already known: check the start and the end of the file at the
-    // same time (one network round trip instead of two).
     final known = stream.contentLength;
     final endCheck = known != null ? _endReachable(stream.url, known) : null;
 
@@ -419,12 +393,9 @@ class InnerTubeMusicSource implements MusicSource {
     if (ok(bare.status)) {
       final length = known ?? bare.totalLength;
       if (!await (endCheck ?? _endReachable(stream.url, length))) return null;
-      // Plays without the client's headers: drop them.
       return stream.copyWith(headers: const {}, contentLength: length);
     }
     if (bare.status == null) {
-      // The probe itself failed (unstable network): give the player a
-      // chance rather than rejecting a possibly valid URL.
       return stream;
     }
     if (stream.headers.isNotEmpty) {
@@ -441,8 +412,6 @@ class InnerTubeMusicSource implements MusicSource {
     return null;
   }
 
-  /// A web page or text where the audio should be (bot-protection page,
-  /// error page answered with "200 OK"): the server is unusable for now.
   static void _checkAudioType(String? contentType) {
     if (isNonAudioContentType(contentType)) {
       diag.error('Le serveur répond par une page « ${contentType!.split(';').first} » '
@@ -451,10 +420,6 @@ class InnerTubeMusicSource implements MusicSource {
     }
   }
 
-  /// Some streams only serve their first ~1 MB, then answer 403 (YouTube
-  /// requires a "PoToken" for the rest). Probing the last bytes of the file
-  /// detects this before playback starts, so the next strategy is tried
-  /// right away instead of failing a few seconds into the track.
   Future<bool> _endReachable(Uri url, int? length,
       {Map<String, String> headers = const {}}) async {
     const limit = 1024 * 1024;
@@ -481,15 +446,11 @@ class InnerTubeMusicSource implements MusicSource {
         'racyCheckOk': true,
       },
       parser: playerParserFor(choice),
-      // No retry here: the next strategy takes over.
       maxRetries: 0,
     );
     _client.adoptVisitorData(result.visitorData);
     final format = result.format;
     if (format == null) {
-      // NB: a "not a bot" answer is NOT followed by a session reset: device
-      // logs (0.1.5) show a fresh visitorData gets the same answer, so a
-      // reset only adds a request per track.
       throw StreamUnavailableException(result.failureReason ?? 'aucun format');
     }
     final url = Uri.parse(format.url);
@@ -504,14 +465,6 @@ class InnerTubeMusicSource implements MusicSource {
     );
   }
 
-  /// Tries up to [_maxInstancesPerTrack] public instances (the last one
-  /// that worked first, see [InstanceHealth.order]) and returns the first
-  /// stream that passes [_verify].
-  ///
-  /// [prefetch]: a failure during a background prefetch only sets an
-  /// instance aside if the instance itself is down; a track-specific error
-  /// (often temporary, like an HTTP 500) is not remembered, so the real
-  /// start of the track tries the same instance again.
   Future<ResolvedStream> _resolveWithPublicInstances(
       String trackId, FormatChoice choice, {bool prefetch = false}) async {
     final all = await _directory!.instances();
@@ -524,8 +477,6 @@ class InnerTubeMusicSource implements MusicSource {
     diag.log('Instances essayées : ${tried.map((u) => Uri.parse(u).host).join(', ')}'
         '${benched > 0 ? ' ($benched sur ${all.length} mises de côté)' : ''}');
     final errors = <String>[];
-    // Whether every instance tried so far is down (set aside), rather than
-    // unable to play this song.
     var allDown = true;
     for (var i = 0; i < tried.length; i++) {
       final url = tried[i];
@@ -557,8 +508,6 @@ class InnerTubeMusicSource implements MusicSource {
           : '${base.host} : erreur propre à ce titre, l\'instance reste prioritaire '
               'pour les autres titres');
       if (bench == null) allDown = false;
-      // Last instance planned and all of them were down: try a few more
-      // healthy ones (not when prefetching in the background).
       if (i == tried.length - 1 && allDown && !prefetch &&
           tried.length < _maxInstancesWhenDown) {
         final more = instanceHealth
@@ -585,8 +534,6 @@ class InnerTubeMusicSource implements MusicSource {
     try {
       return await _streamServer.resolve(server, trackId, choice: choice);
     } on NetworkException catch (e) {
-      // The user's server is unreachable: that says nothing about the
-      // phone's network, so the other strategies still run.
       throw StreamUnavailableException(e.message, e);
     }
   }
@@ -602,8 +549,6 @@ class InnerTubeMusicSource implements MusicSource {
     if (audio.isEmpty) {
       throw const StreamUnavailableException('aucun flux audio (explode)');
     }
-    // Same logic as the direct path: AAC/MP4 first at equal quality (plays
-    // everywhere, including iOS, and is hardware-decoded).
     final best = pickAudioFormat(
       audio.toList(),
       mime: (s) => s.codec.mimeType,
@@ -639,11 +584,16 @@ class InnerTubeMusicSource implements MusicSource {
       {String? failedStrategy, ResolvedStream? failed, Object? error}) {
     _streamCache.remove(trackId);
     _urlStore?.remove(trackId);
-    // The instance that gave an unplayable stream goes last for this track
-    // (another instance is tried first), or is set aside for a while if it
-    // sent something that isn't audio.
+    if (failed?.origin == _pipePipeLabel) {
+      _pipePipeSource?.invalidate(
+        trackId,
+        failedStrategy: failedStrategy,
+        failed: failed,
+        error: error,
+      );
+    }
     final origin = failed?.origin;
-    if (origin != null) {
+    if (origin != null && origin != _pipePipeLabel) {
       final bench = instanceHealth.recordFailure(origin, trackId,
           error ?? const StreamUnavailableException('flux illisible'));
       final host = Uri.tryParse(origin)?.host ?? origin;
@@ -653,7 +603,6 @@ class InnerTubeMusicSource implements MusicSource {
     }
     if (failedStrategy != null && failedStrategy.isNotEmpty) {
       (_failedStrategies[trackId] ??= {}).add(failedStrategy);
-      // Small memory bound.
       if (_failedStrategies.length > 100) {
         _failedStrategies.remove(_failedStrategies.keys.first);
       }
@@ -662,7 +611,8 @@ class InnerTubeMusicSource implements MusicSource {
 
   @override
   int get workingServers => switch (_settings?.streamServerMode ?? StreamServerMode.off) {
-        StreamServerMode.auto => instanceHealth.workingInstances(),
+        StreamServerMode.pipepipe || StreamServerMode.auto =>
+          instanceHealth.workingInstances(),
         StreamServerMode.manual => 1,
         StreamServerMode.off => 0,
       };
@@ -670,23 +620,24 @@ class InnerTubeMusicSource implements MusicSource {
   @override
   Future<void> forgetResolvedStreams() async {
     _streamCache.clear();
-    await _urlStore?.clear();
+    await Future.wait([
+      if (_urlStore != null) _urlStore.clear(),
+      if (_pipePipeSource != null) _pipePipeSource.forgetResolvedStreams(),
+    ]);
   }
 
-  /// Settings: keep (or not) the YouTube visitor session across launches.
-  /// Turning it off also deletes the stored one.
   Future<void> setRememberSession(bool value) async {
     _client.persistSession = value;
     if (!value) await InnerTubeClient.clearStoredSession();
   }
 
-  /// Settings > "Vos données": forget the YouTube visitor session now.
   Future<void> forgetSession() => _client.forgetSession();
 
   @override
   void dispose() {
     _client.close();
     _streamServer.close();
+    _pipePipeSource?.dispose();
     _directory?.close();
     _explode?.close();
   }
