@@ -1,11 +1,9 @@
 // =============================================================================
-// InstanceDirectory: the up-to-date list of public Invidious and Piped
-// instances, fetched from their official sources instead of being
-// hardcoded (instances come and go):
-//  - Invidious: https://api.invidious.io/instances.json (only HTTPS
-//    instances with their API open and not reported down);
-//  - Piped: the public instances page of the TeamPiped documentation
-//    repository ("Instance API URL" column).
+// InstanceDirectory: the up-to-date list of public Invidious instances,
+// fetched from their official source instead of being hardcoded (instances
+// come and go): https://api.invidious.io/instances.json (only HTTPS
+// instances with their API open and not reported down).
+// Piped was removed in 2.1.0: no public Piped instance could play anything.
 // The list is kept on the device for 24 h (AppSettings).
 // =============================================================================
 
@@ -31,8 +29,6 @@ class InstanceDirectory {
 
   static final invidiousList =
       Uri.parse('https://api.invidious.io/instances.json?sort_by=health');
-  static final pipedList = Uri.parse(
-      'https://raw.githubusercontent.com/TeamPiped/documentation/main/content/docs/public-instances/index.md');
 
   static const _maxAge = Duration(hours: 24);
 
@@ -48,7 +44,7 @@ class InstanceDirectory {
       final fetched = await _refresh();
       if (fetched.isNotEmpty) urls = fetched;
     } else if (!fresh) {
-      // Old list: use it right away (playback doesn't wait for 2 downloads)
+      // Old list: use it right away (playback doesn't wait for the download)
       // and refresh it in the background for next time.
       _refresh().ignore();
     }
@@ -63,27 +59,16 @@ class InstanceDirectory {
       _refreshing ??= _fetch().whenComplete(() => _refreshing = null);
 
   Future<List<String>> _fetch() async {
-    final results = await Future.wait([
-      _get(invidiousList).then(parseInvidiousInstances, onError: (Object e) {
-        diag.error('Liste Invidious indisponible : $e');
-        return <String>[];
-      }),
-      _get(pipedList).then(parsePipedInstances, onError: (Object e) {
-        diag.error('Liste Piped indisponible : $e');
-        return <String>[];
-      }),
-    ]);
-    // Alternate Invidious and Piped so that one broken family doesn't fill
-    // the first places.
-    final merged = <String>[];
-    final a = results[0], b = results[1];
-    for (var i = 0; i < a.length || i < b.length; i++) {
-      if (i < a.length) merged.add(a[i]);
-      if (i < b.length) merged.add(b[i]);
+    final List<String> urls;
+    try {
+      urls = parseInvidiousInstances(await _get(invidiousList));
+    } catch (e) {
+      diag.error('Liste Invidious indisponible : $e');
+      return const [];
     }
-    diag.log('Instances publiques : ${a.length} Invidious, ${b.length} Piped');
-    if (merged.isNotEmpty) await _settings.setPublicInstances(merged);
-    return merged;
+    diag.log('Instances publiques : ${urls.length} Invidious');
+    if (urls.isNotEmpty) await _settings.setPublicInstances(urls);
+    return urls;
   }
 
   Future<String> _get(Uri url) async {
@@ -111,22 +96,6 @@ List<String> parseInvidiousInstances(String body) {
     if (info['type'] == 'https' && info['api'] == true && !down && uri is String) {
       urls.add(uri.endsWith('/') ? uri.substring(0, uri.length - 1) : uri);
     }
-  }
-  return urls;
-}
-
-/// Parses the TeamPiped documentation page: a Markdown table whose second
-/// column is the instance's API address.
-List<String> parsePipedInstances(String body) {
-  final urls = <String>[];
-  for (final line in const LineSplitter().convert(body)) {
-    final cells = line.split('|').map((c) => c.trim());
-    // First cell that is a plain address (the badge column is "![](…)").
-    final api = cells.firstWhere((c) => c.startsWith('https://'), orElse: () => '');
-    if (api.isEmpty || api.contains(' ')) continue;
-    final uri = Uri.tryParse(api);
-    if (uri == null || uri.host.isEmpty) continue;
-    urls.add(api.endsWith('/') ? api.substring(0, api.length - 1) : api);
   }
   return urls;
 }

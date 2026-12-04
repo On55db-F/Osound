@@ -8,7 +8,7 @@ The app's user interface is in French; the code, comments and repository documen
 
 The current source goes through **InnerTube**, the internal API of YouTube / YouTube Music.
 
-- **It breaks regularly.** YouTube changes its clients and requires tokens (PoToken) or signatures. The player keeps a visitor session (visitorData and visitor cookies, stored on the device only), first asks an Invidious/Piped server for the audio (public instances from their official lists, or the user's own server: Settings screen, `lib/data/sources/stream_server/`), then tries 5 direct strategies (InnerTube and youtube_explode, several clients) and checks each URL before playing it. Osound then downloads the audio itself in small chunks (`lib/audio/chunked_audio_source.dart`), and every step is recorded in an on-screen diagnostics log (🐞 button on the "Now Playing" screen), kept across crashes along with the reason Android gave for the last stop. Client versions live in `lib/data/sources/innertube/innertube_client.dart`: that's the first place to update if playback fails. The `youtube_explode_dart` fallback (a maintained library) takes over, and updating it is often enough.
+- **It breaks regularly.** YouTube changes its clients and requires tokens (PoToken) or signatures. The player keeps a visitor session (visitorData and visitor cookies, stored on the device only), first asks PipePipe for the audio on Android (NewPipe extractor through the `osound/extractor` method channel in `MainActivity.kt`, `lib/data/sources/pipepipe/`; tried twice per song), then an Invidious server (public instances from api.invidious.io, or the user's own server: Settings screen, `lib/data/sources/stream_server/`), then tries 5 direct strategies (InnerTube and youtube_explode, several clients) and checks each URL before playing it. Osound then downloads the audio itself in small chunks (`lib/audio/chunked_audio_source.dart`), and every step is recorded in an on-screen diagnostics log (🐞 button on the "Now Playing" screen), kept across crashes along with the reason Android gave for the last stop. Client versions live in `lib/data/sources/innertube/innertube_client.dart`: that's the first place to update if playback fails. The `youtube_explode_dart` fallback (a maintained library) takes over, and updating it is often enough.
 - **It goes against YouTube's terms of service.** Fine for a personal project, but the stores (Google Play, App Store) reject this kind of app. Distribution usually goes through GitHub Releases or F-Droid (third-party repository).
 
 That's why **the whole app only depends on the `MusicSource` interface** (`lib/data/sources/music_source.dart`). To plug in another source (Jamendo, Funkwhale, Navidrome/Subsonic, local files…), write a class that implements `search`, `resolveStream`, `related`, then change **one line** in `lib/main.dart`.
@@ -83,7 +83,7 @@ Desktop specifics (all in `lib/core/desktop.dart` unless noted):
 
 ## Branches and releases
 
-- Work happens on the `dev` branch. Changes reach `main` through a pull request from `dev`, reviewed and merged by the maintainer.
+- Work happens on the `dev` branch. Changes go to the `test` branch through a pull request from `dev`, then reach `main` through a pull request from `test`, both reviewed and merged by the maintainer.
 - On each push to `main`, GitHub Actions (`.github/workflows/build-apk.yml`) builds, from the same commit: the Android APKs (Ubuntu runner), the unsigned iOS `.ipa` (macOS 15 Intel runner), the Windows installer and portable zip (Windows runner), the Linux AppImage (Ubuntu 22.04 runner, the oldest, so the AppImage runs on older glibc) and the macOS `.dmg` (macOS 15 Intel runner, universal app). A new version's release `vX.Y.Z` gets all of them, and is published only if every build succeeds, so all platforms always ship together. Asset names: `osound-vX.Y.Z[-<abi>].apk`, `osound-vX.Y.Z-ios.ipa`, `osound-ios.ipa` (same file, fixed name for the install page), `osound-sidestore.json`, `osound-vX.Y.Z-windows-setup.exe`, `osound-vX.Y.Z-windows-portable.zip`, `osound-vX.Y.Z-linux-x86_64.AppImage`, `osound-vX.Y.Z-macos.dmg`.
 - Install page: `docs/index.html`, served by GitHub Pages (Settings → Pages → Deploy from a branch → `main`, folder `/docs`) at https://on55db-f.github.io/Osound/. Static, no external script; the `sidestore://` buttons only work there (GitHub strips them from Markdown).
 - Running the workflow by hand on `dev` (Actions → Build apps → Run workflow) builds everything as artifacts, without a release.
@@ -135,7 +135,7 @@ The version follows `MAJOR.MINOR.PATCH` and lives in `pubspec.yaml`.
 
 ```bash
 ./tool/version.sh patch       # or minor, major; with no argument: prints the version
-# describe the changes in CHANGELOG.md, then commit on dev and open a PR to main
+# describe the changes in CHANGELOG.md, then commit on dev, open a PR dev -> test, then test -> main
 ```
 
 A `vX.Y.Z` release (with the universal `osound-vX.Y.Z.apk`, the per-ABI `osound-vX.Y.Z-arm64-v8a.apk`, `-armeabi-v7a.apk`, `-x86_64.apk`, and the CHANGELOG notes) is only published from `main`, when the release signing key is set, and if that version has no release yet: without a version bump, the APK is still available as a build artifact, but no new release is created. The Android build number (`versionCode`) is the GitHub Actions run number, so it always increases; it is the same for every APK of a build (`-P force-version-code-ignoring-abi=true`), so any of them can update any other.
@@ -172,9 +172,11 @@ lib/
 │   │   │   ├── innertube_client.dart     HTTP (Dio): timeouts, retries, parsing in an isolate
 │   │   │   ├── innertube_parser.dart     Robust JSON parsers (recursive search)
 │   │   │   └── innertube_music_source.dart  Search, radio, stream resolution + fallbacks
+│   │   ├── pipepipe/
+│   │   │   └── pipepipe_source.dart      PipePipe (NewPipe extractor, Android) over a method channel
 │   │   └── stream_server/
-│   │       ├── stream_server_client.dart  Invidious / Piped API client (audio streams)
-│   │       └── instance_directory.dart    Public instance lists, fetched dynamically
+│   │       ├── stream_server_client.dart  Invidious API client (audio streams)
+│   │       └── instance_directory.dart    Public Invidious instance list, fetched dynamically
 │   ├── settings/
 │   │   ├── app_settings.dart         User settings, validated on read (unknown values -> defaults)
 │   │   └── settings_presets.dart     Ready-made and custom presets, osound-presets.json format
@@ -254,7 +256,7 @@ lib/
 - Favorites, history and playlists stay on the device (Hive). `allowBackup=false`, `fullBackupContent=false` and `data_extraction_rules.xml` (Android 12+): no cloud backup and no device-to-device transfer.
 - The "Your data" screen (`lib/ui/settings/your_data_screen.dart`) lists every storage and every server the app talks to. **Keep it in sync** (in the four `.arb` files) when adding a storage location or a network destination.
 - The playback diagnostics log stays on the phone (in memory and in a small file in the app's private storage, so it survives a crash) and is never sent.
-- The only network requests: the music source and artwork, the public instance lists (api.invidious.io, TeamPiped documentation on GitHub), the Invidious/Piped server used for audio (configurable in Settings, can be turned off), and once per launch the GitHub releases API of the official repository for updates (off in "Manuel" mode).
+- The only network requests: the music source and artwork, YouTube itself for the audio through PipePipe (Android), the public instance list (api.invidious.io), the Invidious server used for audio (configurable in Settings, can be turned off), and once per launch the GitHub releases API of the official repository for updates (off in "Manuel" mode).
 
 ---
 
@@ -267,7 +269,7 @@ lib/
 ## Sound (1.0.0)
 
 - **Audio quality** (`audio_quality.dart`): Max / High / Medium / Low pick a format by the bitrate the source reports (target 128 / 70 / 48 kbit/s, +20 % margin; AAC preferred at nearly equal bitrate). WebM/Opus only on Android (`allowWebm`), never for High. Automatic maps the download speed measured by `ChunkedAudioSource` (`NetworkSpeed`, moving average, ignored after 10 min) to Low / Medium / High. Changing the quality clears the resolved stream URLs (`MusicSource.forgetResolvedStreams`); files already in the disk cache keep their quality.
-- **Normalization** (`sound_settings.dart`): YouTube's `loudnessDb` (per format, or `playerConfig.audioConfig.loudnessDb`) is read by the InnerTube parser, kept with the stream URL and in the `loudness` Hive box. Gain = −loudness, clamped to −15…+6 dB; unknown loudness (Invidious / Piped, which don't pass it on) gets `kUnknownLoudnessGainDb` (−5 dB). Cuts use `AudioPlayer.setVolume`; boosts use `AndroidLoudnessEnhancer` (Android only).
+- **Normalization** (`sound_settings.dart`): YouTube's `loudnessDb` (per format, or `playerConfig.audioConfig.loudnessDb`) is read by the InnerTube parser, kept with the stream URL and in the `loudness` Hive box. Gain = −loudness, clamped to −15…+6 dB; unknown loudness (Invidious and PipePipe, which don't pass it on) gets `kUnknownLoudnessGainDb` (−5 dB). Cuts use `AudioPlayer.setVolume`; boosts use `AndroidLoudnessEnhancer` (Android only).
 - **Equalizer**: `AndroidEqualizer` (just_audio `AudioPipeline`). Curves are (Hz, dB) points interpolated on a log scale onto the phone's bands, so a curve works on any phone. just_audio has no audio effects on iOS: the screen says so.
 - **Limiter**: a ceiling in dBFS. Normalization gain + the biggest equalizer boost are scaled so the peak stays at or below it (`computeOutputGain`); the loudness enhancer is never on while the limiter is. It doesn't (and can't) measure dB SPL. The screen links to Android's sound settings (sound dose / hearing protection, Android 14+ on supported phones) through the `org.osound/system` channel, and explains iOS Headphone Safety.
 - Server addresses (`normalizeServerUrl`): HTTPS only, plain HTTP only for local network hosts (`isLocalHost`), no credentials, query, fragment or whitespace, 512 characters max.
@@ -312,7 +314,7 @@ lib/
 ## What has been verified
 
 - `flutter analyze`: no issues.
-- `flutter test`: 155 tests pass (presets and backups with themes, infinite play and transitions (photo themes left out); servers without audio set aside; themes: contrast checks, colors taken from a picture, theme and transition settings; the chunked download against servers that ignore partial requests, cut answers or send web pages; playlist sharing (text code and file, local songs shared by name only), imports from CSV, Apple Music text and XML, Spotify account data, JSON, M3U and plain lines, hostile import files, Deezer / Spotify / Apple Music page parsers, link recognition, song matching (versions, durations, swapped lines, cancel), audio tag readers, the local songs library (copy, duplicates, formats per platform, removal), library backup format, restore merge and hostile backup files, one-shot animations, audio quality picking, Automatic thresholds, normalization and limiter math, equalizer curves, presets and their file format (including hostile files), close behavior timing, InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download and its disk cache against a local HTTP server, Invidious/Piped parsers, request sharing, the updater's version channels and APK choice, settings validation and reset, cache clearing, the Settings screens in basic and advanced mode, the launch screen, and the languages: setting, plurals, sizes, first-launch screen, Settings in English).
+- `flutter test`: 155 tests pass (presets and backups with themes, infinite play and transitions (photo themes left out); servers without audio set aside; themes: contrast checks, colors taken from a picture, theme and transition settings; the chunked download against servers that ignore partial requests, cut answers or send web pages; playlist sharing (text code and file, local songs shared by name only), imports from CSV, Apple Music text and XML, Spotify account data, JSON, M3U and plain lines, hostile import files, Deezer / Spotify / Apple Music page parsers, link recognition, song matching (versions, durations, swapped lines, cancel), audio tag readers, the local songs library (copy, duplicates, formats per platform, removal), library backup format, restore merge and hostile backup files, one-shot animations, audio quality picking, Automatic thresholds, normalization and limiter math, equalizer curves, presets and their file format (including hostile files), close behavior timing, InnerTube parsers and model on synthetic JSON responses mimicking the real structure, the chunked download and its disk cache against a local HTTP server, Invidious parsers, request sharing, the updater's version channels and APK choice, settings validation and reset, cache clearing, the Settings screens in basic and advanced mode, the launch screen, and the languages: setting, plurals, sizes, first-launch screen, Settings in English).
 - The release APK builds on GitHub Actions.
 
 Playback and the built-in updater have been tested on a real Android phone. The iOS app builds on GitHub Actions and is released with the Android one (no longer a pre-release since 1.9.0).

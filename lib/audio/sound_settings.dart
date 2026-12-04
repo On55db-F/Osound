@@ -10,7 +10,7 @@
 //    player volume (free, every platform). Raising a quiet track needs a
 //    gain above 1, done by Android's LoudnessEnhancer effect, capped at
 //    +6 dB; iOS only lowers. When the loudness is unknown (stream from an
-//    Invidious / Piped server, which don't pass it on), a fixed "safe gain"
+//    Invidious server, which doesn't pass it on), a fixed "safe gain"
 //    close to the typical correction is used, so unknown tracks don't jump
 //    out between normalized ones.
 //

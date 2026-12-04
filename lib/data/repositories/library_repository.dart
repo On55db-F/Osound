@@ -201,7 +201,7 @@ class LibraryRepository {
   }
 
   // ---------------------------------------------------------------------------
-  // Counts and clearing (Settings > "Vos données")
+  // Counts and clearing (Settings > "Your data")
   // ---------------------------------------------------------------------------
 
   ({int favorites, int recents, int playlists}) get counts => (

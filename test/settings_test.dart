@@ -60,7 +60,7 @@ void main() {
     expect(settings.historySize, 50);
     expect(settings.keepHistory, isTrue);
     expect(settings.privateScreen, isFalse);
-    expect(settings.streamServerMode, StreamServerMode.auto);
+    expect(settings.streamServerMode, StreamServerMode.pipepipe);
     expect(settings.updateChannel, UpdateChannel.all);
   });
 

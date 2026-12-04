@@ -293,7 +293,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get errorNoServer =>
-      'Gerade antwortet kein Wiedergabe-Server: YouTube blockiert die öffentlichen Server. Versuche es in ein paar Minuten erneut oder trage in den Einstellungen deinen eigenen Server ein (Invidious- oder Piped-Server).';
+      'Gerade antwortet kein Wiedergabe-Server: YouTube blockiert die öffentlichen Server. Versuche es in ein paar Minuten erneut oder trage in den Einstellungen deinen eigenen Invidious-Server ein (Audioquelle).';
 
   @override
   String get errorUnexpected => 'Ein unerwarteter Fehler ist aufgetreten.';
@@ -517,7 +517,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get audioSource => 'Audioquelle';
 
   @override
-  String get sourceAutoLabel => 'Automatisch (öffentliche Instanzen)';
+  String get sourceAutoLabel => 'Automatisch klassisch';
 
   @override
   String get sourceManualUnset => 'Mein Server (noch nicht gewählt)';
@@ -560,21 +560,21 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get audioSourceNote =>
-      'Suche und Cover kommen von YouTube Music. Der Ton kann über einen Invidious- oder Piped-Server laufen, freie Projekte, die sich selbst um die Schutzmaßnahmen von YouTube kümmern. Die Audioqualität ist in jedem Fall gleich.';
+      'Suche und Cover kommen von YouTube Music. Den Ton findet PipePipe auf Android, oder er läuft über einen Invidious-Server, ein freies Projekt, das sich selbst um die Schutzmaßnahmen von YouTube kümmert. Die Audioqualität ist in jedem Fall gleich.';
 
   @override
-  String get sourceAutoTitle => 'Automatisch';
+  String get sourceAutoTitle => 'Automatisch klassisch';
 
   @override
   String get sourceAutoDesc =>
-      'Öffentliche Invidious- und Piped-Instanzen aus ihren offiziellen Listen (empfohlen)';
+      'Zweitrangig. Öffentliche Invidious-Instanzen aus ihrer offiziellen Liste';
 
   @override
   String get sourceManualTitle => 'Mein Server';
 
   @override
   String get sourceManualDesc =>
-      'Eine Invidious- oder Piped-Instanz deiner Wahl (zum Beispiel deine eigene)';
+      'Eine Invidious-Instanz deiner Wahl (zum Beispiel deine eigene)';
 
   @override
   String get sourceOffTitle => 'Aus';
@@ -615,8 +615,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get serverAddressHint => 'https://invidious.example.org';
 
   @override
-  String get serverAddressHelper =>
-      'Für Piped die Adresse seiner API angeben (oft pipedapi.…)';
+  String get serverAddressHelper => 'Die Adresse deiner Invidious-Instanz';
 
   @override
   String get testAndSave => 'Testen und speichern';
@@ -1039,14 +1038,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get dataYoutubeText =>
-      'Deine Suchen, die ID der gehörten Titel (für Infos, Vorschläge und Ton) und die anonyme Sitzung. Wenn der Ton nicht über einen Invidious- oder Piped-Server läuft, kommt er direkt von YouTube (googlevideo.com). Nie deine Bibliothek oder dein Verlauf.';
+      'Deine Suchen, die ID der gehörten Titel (für Infos, Vorschläge und Ton) und die anonyme Sitzung. Wenn der Ton nicht über einen Invidious-Server läuft, kommt er direkt von YouTube (googlevideo.com), auch mit PipePipe. Nie deine Bibliothek oder dein Verlauf.';
 
   @override
-  String get streamServerTitle => 'Invidious- oder Piped-Server';
+  String get streamServerTitle => 'Audioquelle';
 
   @override
   String get dataServerAuto =>
-      'Automatischer Modus: die ID des gehörten Titels, an eine öffentliche Instanz gesendet. Die Instanzliste kommt von api.invidious.io und aus der Piped-Dokumentation auf GitHub (höchstens einmal am Tag).';
+      'Modus Automatisch klassisch: die ID des gehörten Titels, an eine öffentliche Invidious-Instanz gesendet. Die Instanzliste kommt von api.invidious.io (höchstens einmal am Tag).';
 
   @override
   String dataServerManual(String host) {
@@ -1921,4 +1920,29 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get shareTextCopied =>
       'Kopiert: Füge es in eine beliebige App oder Nachricht ein';
+
+  @override
+  String get sourcePipePipeTitle => 'PipePipe';
+
+  @override
+  String get sourcePipePipeDesc =>
+      'Empfohlen. Zuerst die PipePipe-Extraktoren; öffentliche Invidious-Instanzen erst nach 2 fehlgeschlagenen Versuchen';
+
+  @override
+  String get sourcePipePipeLabel => 'PipePipe · empfohlen';
+
+  @override
+  String get sourcePipePipeInfo => 'Zuerst PipePipe, dann Invidious';
+
+  @override
+  String get sourcePipePipeInfoDesc =>
+      'PipePipe findet den Ton auf diesem Gerät. Scheitert es zweimal bei einem Titel, übernimmt eine öffentliche Invidious-Instanz.';
+
+  @override
+  String get sourcePipePipeNotHere =>
+      'PipePipe funktioniert vorerst nur auf Android: Auf diesem Gerät werden die öffentlichen Invidious-Instanzen verwendet.';
+
+  @override
+  String get dataServerPipePipe =>
+      'PipePipe-Modus: die ID des gehörten Titels, von PipePipe auf diesem Gerät an YouTube gesendet. Nach 2 fehlgeschlagenen Versuchen geht sie stattdessen an eine öffentliche Invidious-Instanz.';
 }

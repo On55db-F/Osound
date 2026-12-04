@@ -276,7 +276,7 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
                 icon: Icons.dns_outlined,
                 title: l.streamServerTitle,
                 text: switch (settings.streamServerMode) {
-                  StreamServerMode.pipepipe => 'PipePipe (prioritaire)',
+                  StreamServerMode.pipepipe => l.dataServerPipePipe,
                   StreamServerMode.auto => l.dataServerAuto,
                   StreamServerMode.manual => l.dataServerManual(
                       settings.streamServer?.host ?? l.yourServer),

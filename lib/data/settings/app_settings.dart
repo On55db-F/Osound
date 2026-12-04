@@ -17,11 +17,13 @@ import '../../core/theme_config.dart';
 
 /// Where audio streams come from.
 enum StreamServerMode {
-  /// PipePipe (with PoToken) first, then public Invidious / Piped instances
-  /// from their official lists (default).
+  /// PipePipe (NewPipe extractor, Android) first; the public Invidious
+  /// instances only once PipePipe failed twice for a track (default,
+  /// recommended). Elsewhere than Android: the public Invidious instances.
   pipepipe,
 
-  /// Public Invidious / Piped instances, picked from their official lists.
+  /// "Automatic classic" (secondary): public Invidious instances, picked
+  /// from their official list.
   auto,
 
   /// One server chosen by the user (often self-hosted).
@@ -69,8 +71,9 @@ class AppSettings {
 
   static const _modeKey = 'streamServerMode';
   static const _serverKey = 'streamServer';
-  static const _instancesKey = 'publicInstances';
-  static const _instancesAtKey = 'publicInstancesAt';
+  // New keys in 2.1.0: the old list mixed in Piped instances (removed).
+  static const _instancesKey = 'publicInvidiousInstances';
+  static const _instancesAtKey = 'publicInvidiousInstancesAt';
   static const _lastWorkingKey = 'lastWorkingInstance';
   static const _poTokenVisitorDataKey = 'poTokenVisitorData';
   static const _poTokenKey = 'poTokenValue';
@@ -279,7 +282,7 @@ class AppSettings {
 
   Future<void> setPrefetchNext(bool value) => _box.put(_prefetchNextKey, value);
 
-  /// Record played tracks in the history (home screen "Récemment écoutés").
+  /// Record played tracks in the history (home screen "Recently played").
   bool get keepHistory => _bool(_keepHistoryKey, true);
 
   Future<void> setKeepHistory(bool value) => _box.put(_keepHistoryKey, value);

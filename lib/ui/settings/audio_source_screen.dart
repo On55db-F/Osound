@@ -1,11 +1,15 @@
 // =============================================================================
 // Settings > Source audio: where audio streams come from.
-//  - Automatic: PipePipe (PoToken) first, then public Invidious / Piped
-//    instances from their official lists (refreshed every 24 h);
-//  - My server: an Invidious or Piped address typed by the user (often
+//  - PipePipe (recommended, default): PipePipe extractors first on Android,
+//    the public Invidious instances after 2 failed attempts;
+//  - Automatic classic (secondary): public Invidious instances from their
+//    official list (refreshed every 24 h);
+//  - My server: an Invidious address typed by the user (often
 //    self-hosted), with a "Test" button;
 //  - Off: YouTube directly only.
 // =============================================================================
+
+import 'dart:io' show Platform;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,7 +26,7 @@ import 'settings_widgets.dart';
 /// Short label of a mode, for the main Settings screen.
 String streamServerModeLabel(AppSettings settings, AppLocalizations l) =>
     switch (settings.streamServerMode) {
-      StreamServerMode.pipepipe => 'PipePipe · ${l.sourceAutoLabel}',
+      StreamServerMode.pipepipe => l.sourcePipePipeLabel,
       StreamServerMode.auto => l.sourceAutoLabel,
       StreamServerMode.manual => settings.streamServer == null
           ? l.sourceManualUnset
@@ -160,9 +164,8 @@ class _AudioSourceScreenState extends ConsumerState<AudioSourceScreen> {
         children: [
           SettingsNote(l.audioSourceNote),
           ChoiceTile(
-            title: 'PipePipe (${l.sourceAutoLabel})',
-            subtitle:
-                'PipePipe + PoToken en priorité, puis repli sur les instances publiques.',
+            title: l.sourcePipePipeTitle,
+            subtitle: l.sourcePipePipeDesc,
             selected: _mode == StreamServerMode.pipepipe,
             onTap: () => _setMode(StreamServerMode.pipepipe),
           ),
@@ -187,12 +190,13 @@ class _AudioSourceScreenState extends ConsumerState<AudioSourceScreen> {
           const Divider(height: 32),
           if (_mode == StreamServerMode.pipepipe) ...[
             ListTile(
-              title: const Text('PipePipe + PoToken (prioritaire)'),
-              subtitle: Text(last == null
-                  ? 'Utilise PipePipe en premier, puis repli automatique sur les instances.'
-                  : 'Dernier repli : ${Uri.parse(last).host}'),
+              title: Text(l.sourcePipePipeInfo),
+              subtitle: Text([
+                Platform.isAndroid ? l.sourcePipePipeInfoDesc : l.sourcePipePipeNotHere,
+                if (last != null) l.lastInstance(Uri.parse(last).host),
+              ].join('\n')),
             ),
-            if (_settings.advancedMode)
+            if (_settings.advancedMode && Platform.isAndroid)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(

@@ -2,6 +2,7 @@
 // Root widget of the app.
 // =============================================================================
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,6 +36,9 @@ class OsoundApp extends ConsumerWidget {
     return MaterialApp(
       title: kAppName,
       debugShowCheckedModeBanner: false,
+      // Android scrolling everywhere; on computers the mouse can also drag
+      // (swipe between tabs, the player sheet), like a finger on a phone.
+      scrollBehavior: const OsoundScrollBehavior(),
       theme: theme,
       darkTheme: theme,
       themeMode: palette.brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
@@ -44,7 +48,7 @@ class OsoundApp extends ConsumerWidget {
         AppLocalizations.delegate,
         ...GlobalMaterialLocalizations.delegates,
       ],
-      // "Réduire les animations" (Settings) works like the system setting:
+      // "Reduce animations" (Settings) works like the system setting:
       // every animation in the app reads MediaQuery.disableAnimations.
       builder: (context, child) {
         if (!reduceMotion) return child!;
@@ -74,7 +78,7 @@ ThemeData _themeFor(ThemePalette palette, ThemeImage? picture) {
   final transitions = picture == null
       ? null
       : PageTransitionsTheme(builders: {
-          for (final entry in const PageTransitionsTheme().builders.entries)
+          for (final entry in OsoundTheme.transitionBuilders.entries)
             entry.key: _BackdropTransitions(entry.value, picture),
         });
   return _lastTheme = OsoundTheme.build(palette, pageTransitions: transitions);
@@ -91,4 +95,29 @@ class _BackdropTransitions extends PageTransitionsBuilder {
           Animation<double> secondaryAnimation, Widget child) =>
       inner.buildTransitions(route, context, animation, secondaryAnimation,
           ThemeBackdrop(theme: picture, child: child));
+}
+
+/// Android scrolling on every platform: no iOS bounce, the Android stretch at
+/// the ends, and the mouse can drag like a finger (computers).
+class OsoundScrollBehavior extends MaterialScrollBehavior {
+  const OsoundScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => const {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+        PointerDeviceKind.stylus,
+        PointerDeviceKind.invertedStylus,
+        PointerDeviceKind.unknown,
+      };
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const ClampingScrollPhysics(parent: RangeMaintainingScrollPhysics());
+
+  @override
+  Widget buildOverscrollIndicator(
+          BuildContext context, Widget child, ScrollableDetails details) =>
+      StretchingOverscrollIndicator(axisDirection: details.direction, child: child);
 }

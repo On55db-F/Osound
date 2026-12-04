@@ -3,7 +3,7 @@
 //
 // Android: the full flow below. iOS (sideloaded .ipa): an app
 // that isn't from the App Store can't replace itself, so only the check and
-// the popup are used; "Mettre à jour" hands the new .ipa to SideStore
+// the popup are used; "Update" hands the new .ipa to SideStore
 // (sidestore://install), which installs it over the current app. Without
 // SideStore, the release page is opened instead.
 //

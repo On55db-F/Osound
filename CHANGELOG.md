@@ -8,6 +8,21 @@ Format: `MAJOR.MINOR.PATCH`
 To bump the version: `./tool/version.sh major|minor|patch`.
 Each version merged into `main` produces a `vX.Y.Z` release with the Android APKs, the iOS `.ipa` and the computer versions (Windows, Linux, macOS).
 
+## [2.1.0] - 2026-12-04
+
+PipePipe for the sound on Android (thanks to an external contributor), Piped removed, and the same look on every platform.
+
+- **PipePipe** (contributed by an external contributor): on Android, the sound is now found first by the PipePipe extractors (based on NewPipe Extractor), right on the phone. It is the new default audio source, shown as "Recommended" in Settings → Audio source.
+- **Invidious only as a fallback**: in the PipePipe mode, the public Invidious instances are only used once PipePipe failed twice for a song. On iPhone and computers, where PipePipe isn't available, the Invidious instances are used directly.
+- **Search, artwork and song details from YouTube Music, as before**: PipePipe is only used for the sound. Its artwork was sometimes pixelated or wrong, so search, radios, playlists and covers stay on YouTube Music. The "Off" mode searches again (it returned nothing since the PipePipe integration).
+- **Piped removed**: no public Piped instance could play anything any more. The public list now only holds Invidious instances, and "My server" accepts an Invidious instance.
+- **Settings → Audio source**: PipePipe (recommended) first, then "Automatic classic" (secondary, public Invidious instances), "My server" and "Off". Labels translated in English, French, Spanish and German, and no more doubled parentheses ("PipePipe (Automatic (public instances))").
+- **Same look on every platform**: iPhone, Mac, Windows and Linux now look like the Android version: the Roboto font is bundled, Android page transitions (the iPhone keeps its swipe from the edge to go back), Android spacing instead of the tighter computer one, Android scrolling (no bounce), and on computers the mouse can drag like a finger (swipe between tabs, close the player).
+- **Windows: Osound no longer closes right away on PCs without the Visual C++ runtime**: the needed Microsoft DLLs (msvcp140, vcruntime140, vcruntime140_1) are now shipped with the installer and the portable version.
+- **No more "update available" for the version already installed**: 2.0.2 still said 2.0.1 inside the app, so it kept offering 2.0.2.
+- **Branches**: work goes from `dev` to a new `test` branch, then to `main`. Pushes to `test` build every app (as downloads in GitHub Actions, no release).
+- **Code**: comments that were in French are now in English, and the generated `FULL_CODE.md` is gone.
+
 ## [2.0.1] - 2026-12-04
 
 Clearer behavior when every playback server is blocked, a fix for the fast-skip guard, and OnoOS on the roadmap.

@@ -56,4 +56,4 @@ if [[ -f CHANGELOG.md ]]; then
 fi
 
 echo "$current -> $next"
-echo "Describe the changes in CHANGELOG.md, then commit and push (on dev, then open a PR to main)."
+echo "Describe the changes in CHANGELOG.md, then commit and push (on dev, then a PR dev -> test, then test -> main)."
