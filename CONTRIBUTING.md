@@ -58,14 +58,35 @@ iOS specifics (minimum iOS 15, bundle id `org.osound.osound`):
 - Signature expiry (iOS): `signatureExpiry` on `org.osound/updater` reads `ExpirationDate` from the app's `embedded.mobileprovision` (null without a profile, e.g. TrollStore). The app shows it in Settings → Mises à jour and warns at startup within 2 days (`needsRenewal`, `kRenewalReminder` in update_models.dart); `openSideStore` with action `open` launches SideStore.
 - Diagnostics: the "last exit reason" report is Android-only.
 
+### Computers (Windows, Linux, macOS)
+
+```bash
+flutter build windows --release   # -> build/windows/x64/runner/Release/
+flutter build linux --release     # -> build/linux/x64/release/bundle/
+flutter build macos --release     # -> build/macos/Build/Products/Release/Osound.app
+```
+
+Linux build machine needs: `clang cmake ninja-build pkg-config libgtk-3-dev libmpv-dev` (Debian/Ubuntu names). The AppImage is made by `tool/make_appimage.sh <version> dist` (needs `linuxdeploy` and `linuxdeploy-plugin-appimage` in `PATH`; see the `linux` job of the workflow). Windows packaging: `windows/packaging/osound.iss` (Inno Setup 6). macOS: `.dmg` made with `hdiutil` in the workflow.
+
+Desktop specifics (all in `lib/core/desktop.dart` unless noted):
+- **Player**: just_audio has no native player on Windows/Linux; `just_audio_media_kit` puts libmpv behind the same `AudioPlayer` API (`initDesktop()`, before any player is created). libmpv is bundled by `media_kit_libs_windows_audio` on Windows; on Linux it comes from the build machine's `libmpv` and is copied into the AppImage. macOS keeps just_audio's AVPlayer (no WebM/Opus, like iOS; `allowWebm` in main.dart). `linux/CMakeLists.txt` links mimalloc, as media_kit recommends.
+- **System media controls**: audio_service platform implementations `audio_service_win` (SMTC: media overlay + media keys) and `audio_service_mpris` (Linux MPRIS, needs the session D-Bus; without one, `NoOpAudioService` is used so the app still starts). macOS Now Playing is built into audio_service. On computers `androidNotificationChannelId/Name` are `Osound`: the MPRIS bus name / identity and the SMTC app id come from them.
+- **Window**: `window_manager` (0.5.x, the stable API; 0.7 is a rewrite). Launch size fits the screen (`_launchSize`). The close button is intercepted (`setPreventClose`) and follows the close behavior in `providers/app_close_provider.dart` (`_DesktopWindow`): minimize/hide = "out of sight" for `AppCloseController`, instead of the app lifecycle (which also reports a merely covered window). macOS: `applicationShouldTerminateAfterLastWindowClosed` is false and `applicationShouldHandleReopen` shows the hidden window again (`macos/Runner/AppDelegate.swift`).
+- **Storage**: Hive goes to the app support folder (`%APPDATA%\On55db\Osound\osound`, `~/.local/share/org.osound.osound/osound`, the macOS container), not to Documents.
+- **Updater**: same check as phones; no in-app install (`canInstallInApp` false): "Download" opens the release page with `url_launcher`. The release assets of computers are ignored by `pickAsset`/`pickIpa`.
+- **Sharing**: Windows and Linux have no share sheet for apps: "Copy as text" uses the clipboard, files go through "Save to a file". macOS uses the share sheet.
+- **macOS sandbox** (`macos/Runner/*.entitlements`): network client, network server (just_audio's local proxy on 127.0.0.1), user-selected files. Ad hoc signed ("Sign to Run Locally"), not notarized: users approve it once in Privacy & Security.
+- **Icons**: `python3 tool/make_logo.py desktop` writes the macOS, Windows and Linux icons from the same logo geometry.
+- Not on computers: equalizer (`EqualizerScreen.supported` is Android-only), private screen (`privateScreenSupported`), last exit reason report.
+
 ---
 
 ## Branches and releases
 
 - Work happens on the `dev` branch. Changes reach `main` through a pull request from `dev`, reviewed and merged by the maintainer.
-- On each push to `main`, GitHub Actions (`.github/workflows/build-apk.yml`) builds the Android APKs (Ubuntu runner) and the unsigned iOS `.ipa` (macOS 15 Intel runner) from the same commit. A new version's release `vX.Y.Z` gets both, and is published only if both builds succeed, so Android and iOS always ship together. Asset names: `osound-vX.Y.Z[-<abi>].apk`, `osound-vX.Y.Z-ios.ipa`, `osound-ios.ipa` (same file, fixed name for the install page) and `osound-sidestore.json`.
+- On each push to `main`, GitHub Actions (`.github/workflows/build-apk.yml`) builds, from the same commit: the Android APKs (Ubuntu runner), the unsigned iOS `.ipa` (macOS 15 Intel runner), the Windows installer and portable zip (Windows runner), the Linux AppImage (Ubuntu 22.04 runner, the oldest, so the AppImage runs on older glibc) and the macOS `.dmg` (macOS 15 Intel runner, universal app). A new version's release `vX.Y.Z` gets all of them, and is published only if every build succeeds, so all platforms always ship together. Asset names: `osound-vX.Y.Z[-<abi>].apk`, `osound-vX.Y.Z-ios.ipa`, `osound-ios.ipa` (same file, fixed name for the install page), `osound-sidestore.json`, `osound-vX.Y.Z-windows-setup.exe`, `osound-vX.Y.Z-windows-portable.zip`, `osound-vX.Y.Z-linux-x86_64.AppImage`, `osound-vX.Y.Z-macos.dmg`.
 - Install page: `docs/index.html`, served by GitHub Pages (Settings → Pages → Deploy from a branch → `main`, folder `/docs`) at https://on55db-f.github.io/Osound/. Static, no external script; the `sidestore://` buttons only work there (GitHub strips them from Markdown).
-- Running the workflow by hand on `dev` (Actions → Build apps → Run workflow) builds both as artifacts, without a release.
+- Running the workflow by hand on `dev` (Actions → Build apps → Run workflow) builds everything as artifacts, without a release.
 
 ## Built-in updater
 

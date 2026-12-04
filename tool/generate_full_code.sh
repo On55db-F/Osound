@@ -28,6 +28,14 @@ files=(
   android/app/src/main/res/values-v31/styles.xml
   android/app/src/main/res/drawable/launch_background.xml
   ios/Runner/Base.lproj/LaunchScreen.storyboard
+  windows/packaging/osound.iss
+  windows/runner/main.cpp
+  linux/runner/my_application.cc
+  linux/packaging/AppRun
+  linux/packaging/org.osound.osound.desktop
+  tool/make_appimage.sh
+  macos/Runner/AppDelegate.swift
+  macos/Runner/Release.entitlements
   lib/main.dart
   lib/app.dart
   lib/core/constants.dart
@@ -40,6 +48,7 @@ files=(
   lib/core/theme.dart
   lib/core/app_close.dart
   lib/core/system_sound.dart
+  lib/core/desktop.dart
   lib/data/models/track.dart
   lib/data/sources/music_source.dart
   lib/data/sources/innertube/innertube_client.dart

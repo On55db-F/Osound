@@ -11,11 +11,13 @@
 # Layout inside the AppImage:
 #   usr/lib/osound/   the Flutter bundle as built (osound, lib/, data/)
 #   usr/lib/          libmpv and the libraries it needs (codecs…)
-#   AppRun            linux/packaging/AppRun, puts usr/lib first
+#   AppRun            linux/packaging/AppRun, starts usr/lib/osound/osound
 #
-# The desktop's own GTK, graphics and sound-server libraries are not
-# bundled: every Linux desktop has them, and the system's versions match
-# its drivers and sound setup.
+# The bundled libraries find each other through their RPATH ($ORIGIN, set by
+# linuxdeploy) and Osound opens libmpv by its full path: LD_LIBRARY_PATH is
+# left alone. The desktop's own GTK, graphics and sound-server libraries,
+# and the base system libraries they use, are not bundled: every Linux
+# desktop has them, and the system's versions match its drivers and setup.
 # =============================================================================
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -45,7 +47,9 @@ for lib in 'libgtk-3*' 'libgdk-3*' 'libgdk_pixbuf*' 'libglib-2.0*' 'libgio-2.0*'
   'libatk*' 'libatspi*' 'libepoxy*' 'libharfbuzz*' 'libfontconfig*' 'libfreetype*' \
   'libwayland*' 'libxkbcommon*' 'libX*' 'libxcb*' 'libGL*' 'libEGL*' 'libgbm*' \
   'libdrm*' 'libvulkan*' 'libva*' 'libvdpau*' 'libasound*' 'libpulse*' \
-  'libpipewire*' 'libjack*' 'libdbus*' 'libsystemd*' 'libudev*'; do
+  'libpipewire*' 'libjack*' 'libdbus*' 'libsystemd*' 'libudev*' \
+  'libmount*' 'libblkid*' 'libselinux*' 'libpcre*' 'libffi*' 'libuuid*' \
+  'libapparmor*' 'libgcrypt*' 'libgpg-error*' 'libcap.*'; do
   exclude+=(--exclude-library "$lib")
 done
 

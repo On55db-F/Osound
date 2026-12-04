@@ -2,9 +2,9 @@
 
 **Free music streaming, with no ads and no tracking, built to save your battery.**
 
-Osound is an open-source music app for Android and iOS. Search for any song, build your playlists and listen in the background, without an account, without ads and without anyone watching what you listen to.
+Osound is an open-source music app for Android, iOS, Windows, Linux and macOS. Search for any song, build your playlists and listen in the background, without an account, without ads and without anyone watching what you listen to.
 
-> **Version 1.9.** Search, playback with infinite play and smooth transitions, themes, the library and its backup, playlist sharing, imports from other music apps, your own music files, sound settings (quality, normalization, equalizer, volume limiter), battery settings, presets and built-in updates work, on Android and iOS. The music comes from YouTube, which regularly changes the way it serves it, so a track may sometimes fail to play. See [Current status](#current-status).
+> **Version 2.0: Osound is now on computers too** (Windows, Linux, macOS), with the same features as on phones. Search, playback with infinite play and smooth transitions, themes, the library and its backup, playlist sharing, imports from other music apps, your own music files, sound settings (quality, normalization, equalizer, volume limiter), battery settings, presets and built-in updates work, on Android, iOS and computers. The music comes from YouTube, which regularly changes the way it serves it, so a track may sometimes fail to play. See [Current status](#current-status).
 
 ---
 
@@ -12,7 +12,7 @@ Osound is an open-source music app for Android and iOS. Search for any song, bui
 
 - **100% free.** No subscription, no premium tier, no in-app purchases.
 - **No ads.** Ever.
-- **No data collected.** No account, no analytics, no crash reporting sent anywhere. Your favorites, history and playlists stay on your phone.
+- **No data collected.** No account, no analytics, no crash reporting sent anywhere. Your favorites, history and playlists stay on your device.
 - **Easy on your battery.** Osound downloads each song in one short burst, then lets your phone's network rest. Songs you have already heard play again from your phone, with no network at all. It uses a near-black theme that saves power on OLED screens, it stops using resources as soon as you pause, and it closes itself after 5 minutes in the background with nothing playing.
 - **Open source.** Anyone can read the code, check what it does and improve it.
 
@@ -28,8 +28,8 @@ Osound is an open-source music app for Android and iOS. Search for any song, bui
   - or a simple list, one song per line ("Artist - Title").
 
   Osound finds each song with its search and shows the ones it couldn't find, with a button to copy that list. You can stop at any time and keep what was found.
-- **Your own music files**: **Library → On this phone** plays songs stored on your phone, offline, together with everything else (favorites, playlists, queue, lock screen). Pick them in your phone's file picker: Osound keeps its own copy, so it needs no permission to read your storage. Removing a song from Osound never touches the original file.
-- **Backup and transfer**: save your favorites, playlists, history and settings to one file, and restore it on this phone or a new one (Settings → Library). The file stays with you: no account, no server. What's restored is added to what's already there; nothing is deleted.
+- **Your own music files**: **Library → On this device** plays songs stored on your phone or computer, offline, together with everything else (favorites, playlists, queue, lock screen). Pick them in your phone's file picker: Osound keeps its own copy, so it needs no permission to read your storage. Removing a song from Osound never touches the original file.
+- **Backup and transfer**: save your favorites, playlists, history and settings to one file, and restore it on this device or another one, phone or computer (Settings → Library). The file stays with you: no account, no server. What's restored is added to what's already there; nothing is deleted.
 - **Now Playing** screen with large artwork, progress bar, shuffle and repeat, a like button and an **add to playlist** button. Swipe it down to close it.
 - **Mini-player** that stays at the bottom of every screen, with a **like** button (press and hold it to save the song to a playlist), a **repeat** button (off → repeat all → repeat one) and play/pause. Swipe it left or right to change song, tap or swipe it up to open the full player.
 - **Easy navigation**: Home, Search, Library and Settings in the bottom bar. Swipe left or right to move between them; each one keeps its place. Tap the current tab to go back to its first screen, then to the top.
@@ -90,8 +90,11 @@ The app is available in English, French, Spanish and German. The diagnostics rep
 |---|---|
 | **Android** | Android 7.0 (Nougat) or newer |
 | **iOS** | iOS 15 or newer, iPhone and iPad (installed for free with SideStore; no computer needed on iOS 27+, see below) |
+| **Windows** | Windows 10 or 11, 64-bit |
+| **Linux** | 64-bit (x86_64) desktop from 2022 or newer (Ubuntu 22.04, Debian 12, Fedora 36, Linux Mint 21 or later) |
+| **macOS** | macOS 12 (Monterey) or newer, Apple Silicon or Intel |
 | **Internet** | Needed to search and play music |
-| **Storage** | About 60 MB to download; keep about 200 MB free |
+| **Storage** | About 60 MB to download on phones, 40 to 150 MB on computers; keep about 200 MB free |
 | **Account** | None needed |
 
 Osound works on phones and tablets, on all common Android processors (ARM 32-bit, ARM 64-bit and x86_64).
@@ -164,6 +167,53 @@ The `.ipa` file is also on the [Releases page](https://github.com/On55db-F/Osoun
 
 ---
 
+## Install on a computer
+
+Osound for **Windows, Linux and macOS** has the same features, settings and presets as on phones, except the equalizer (Android only for now). Every release has the computer versions next to the phone ones, on the **[Releases page](https://github.com/On55db-F/Osound/releases/latest)**, under **Assets**.
+
+They are not signed by Microsoft or Apple (that costs money every year, and Osound stays free), so your system warns you the first time. The steps below say exactly what to click. The files are built automatically from the public source code on this page.
+
+### Windows
+
+**Installer (recommended)**
+
+1. Download **`osound-vX.Y.Z-windows-setup.exe`**.
+2. Open it. If Windows shows **"Windows protected your PC"**, click **More info**, then **Run anyway**.
+3. Follow the steps (no administrator password needed: Osound is installed for your user only).
+4. Open **Osound** from the Start menu.
+
+**To uninstall**, go to **Settings → Apps → Installed apps**, find Osound and choose **Uninstall**. This also removes your library and settings from this computer: save a backup first (Settings → Library) if you want to keep them.
+
+**Portable version** (nothing to install): download **`osound-vX.Y.Z-windows-portable.zip`**, right-click it, **Extract All**, then open **`osound.exe`** in the extracted **Osound** folder. You can keep the folder anywhere, even on a USB stick. Your library and settings are kept in your Windows user profile, not in the folder.
+
+### Linux
+
+1. Download **`osound-vX.Y.Z-linux-x86_64.AppImage`**.
+2. Right-click it, open **Properties → Permissions**, and tick **Allow executing file as program** (the wording depends on your desktop).
+3. Double-click it to start Osound.
+
+Everything Osound needs is inside that one file. If it doesn't start, your distribution may lack **FUSE**: install the package **fuse** (or **libfuse2**) from your software center, then try again. Osound works with your desktop's media controls and media keys (MPRIS).
+
+### macOS
+
+1. Download **`osound-vX.Y.Z-macos.dmg`** and open it.
+2. Drag **Osound** onto the **Applications** folder.
+3. Open Osound from **Applications**. macOS says it **can't verify** the app: click **Done** (or **OK**).
+4. Open **System Settings → Privacy & Security**, scroll down to **Security**, and click **Open Anyway** next to the message about Osound. Confirm with your password or Touch ID.
+5. Osound opens. From now on it opens normally.
+
+This is needed because Osound is not signed by Apple (Apple's developer program costs 99 € a year). Each new version asks once again. On older macOS versions (12 to 14), you can instead **right-click Osound → Open**, then **Open**.
+
+**To uninstall**, drag Osound from **Applications** to the Trash.
+
+### Using Osound on a computer
+
+- **Media keys and system controls**: play/pause, next and previous work from your keyboard, the Windows media overlay, your Linux desktop's media widget, or the macOS Control Center and menu bar.
+- **Closing the window** (Settings → Battery → In the background): by default, closing the window while music plays keeps the music going (the window is minimized; on macOS, click the Dock icon to bring it back), and closing it with nothing playing quits Osound. You can also choose to quit whenever the window is closed, or to stop as soon as it is minimized.
+- **Move your library** between your phone and your computer: in **Settings → Library**, save a backup file on one device, send it to the other (cable, cloud drive, email to yourself…), and restore it there. Settings preset files move the same way.
+- **Updates**: Osound tells you when a new version is out. **Download** opens the release page: take the file for your system and install it over the current version (on macOS, drag it to Applications again and replace). Your library and settings are kept.
+- **Not on computers yet**: the equalizer, and the private screen option. Sharing a playlist on Windows and Linux copies it as text (or saves it to a file), since those systems have no share menu for apps.
+
 ## Current status
 
 | What | Status |
@@ -177,8 +227,9 @@ The `.ipa` file is also on the [Releases page](https://github.com/On55db-F/Osoun
 | Full Settings screen | ✅ Works |
 | English, French, Spanish, German | ✅ Works |
 | Audio quality, normalization, volume limiter, close behavior, presets | ✅ Works |
-| Equalizer | ✅ Works on Android; not available on iPhone yet |
+| Equalizer | ✅ Works on Android; not available on iPhone and computers yet |
 | iOS version | ✅ Released, same features as Android (installed with SideStore) |
+| Computer versions (Windows, Linux, macOS) | ✅ New in 2.0, same features as phones except the equalizer: please report anything that doesn't work |
 
 If a song doesn't play, open the **Now Playing** screen, tap **🐞**, copy the report and share it in an [issue](https://github.com/On55db-F/Osound/issues). It helps a lot.
 
@@ -191,7 +242,7 @@ Osound currently gets its music from YouTube Music, through the same public inte
 
 To play the sound, Osound can go through **Invidious** or **Piped** servers, free and open-source projects that handle YouTube's restrictions on their side. By default, Osound picks public servers from their official lists. You can also enter your own server in **Settings** (last tab of the bottom bar). Public servers come and go, so if playback fails, try again later or use another server.
 
-Your own music files (**Library → On this phone**) don't come from YouTube at all: they play straight from your phone.
+Your own music files (**Library → On this device**) don't come from YouTube at all: they play straight from your phone or computer.
 
 Osound is built so the music source can be swapped. Other, fully open sources (free music libraries, your own music server) may be added later.
 

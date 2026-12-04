@@ -15,7 +15,7 @@
 //    background" setting (providers/app_close_provider.dart).
 // =============================================================================
 
-import 'dart:io' show File, Platform, exit;
+import 'dart:io' show Directory, File, Platform, exit;
 import 'dart:ui' show PlatformDispatcher, Size;
 
 import 'package:audio_service_platform_interface/audio_service_platform_interface.dart';
@@ -44,7 +44,8 @@ Future<void> initDesktop() async {
   // Windows and Linux: libmpv behind just_audio (bundled with the app).
   if (Platform.isWindows || Platform.isLinux) {
     JustAudioMediaKit.title = kDesktopPlayerName; // name in the volume mixer
-    JustAudioMediaKit.ensureInitialized(linux: true, windows: true);
+    JustAudioMediaKit.ensureInitialized(
+        linux: true, windows: true, libmpv: _bundledLibmpv());
   }
 
   // Linux: MPRIS needs the session D-Bus. Without it (rare: minimal
@@ -59,6 +60,23 @@ Future<void> initDesktop() async {
   await windowManager.setMinimumSize(_minimumSize);
   await windowManager.setSize(_launchSize());
   await windowManager.center();
+}
+
+/// Linux AppImage: the libmpv bundled inside it, by full path, so the one
+/// that matches the bundled codecs is used even when the system has its own
+/// libmpv. Null elsewhere (media_kit then finds the system's or the one
+/// bundled on Windows).
+String? _bundledLibmpv() {
+  if (!Platform.isLinux) return null;
+  final appDir = Platform.environment['APPDIR'];
+  if (appDir == null || appDir.isEmpty) return null;
+  try {
+    for (final f in Directory('$appDir/usr/lib').listSync()) {
+      final name = f.uri.pathSegments.last;
+      if (f is File && name.startsWith('libmpv.so.')) return f.path;
+    }
+  } catch (_) {}
+  return null;
 }
 
 bool _hasSessionBus() {

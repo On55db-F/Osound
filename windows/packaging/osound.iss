@@ -7,7 +7,7 @@
 ; Installs for the current user only (no administrator rights needed), in
 ; %LOCALAPPDATA%\Programs\Osound; Windows lists it in Apps, with an
 ; uninstaller. Installing a newer version over an older one keeps the
-; library and settings (they live in the user's AppData, not here).
+; library and settings (they live in %APPDATA%\On55db\Osound, not here).
 ; =============================================================================
 
 #ifndef AppVersion
@@ -57,6 +57,11 @@ Source: "{#BuildDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs c
 [Icons]
 Name: "{autoprograms}\Osound"; Filename: "{app}\osound.exe"
 Name: "{autodesktop}\Osound"; Filename: "{app}\osound.exe"; Tasks: desktopicon
+
+[UninstallDelete]
+; Like on phones, uninstalling removes what Osound stored (library and
+; settings). Updating installs over it and keeps everything.
+Type: filesandordirs; Name: "{userappdata}\On55db\Osound"
 
 [Run]
 Filename: "{app}\osound.exe"; Description: "{cm:LaunchProgram,Osound}"; Flags: nowait postinstall skipifsilent
