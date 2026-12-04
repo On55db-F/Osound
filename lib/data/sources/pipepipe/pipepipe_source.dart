@@ -16,13 +16,8 @@ class PipePipeSource implements MusicSource {
   final MethodChannel _channel;
   final Duration cacheTtl;
 
-  /// Cache mémoire des flux résolus par `trackId`.
   final Map<String, ResolvedStream> _streamCache = {};
-
-  /// Stratégies / clients ayant échoué récemment par `trackId`.
   final Map<String, Set<String>> _failedStrategiesByTrack = {};
-
-  /// Nombre de stratégies/serveurs jugés fonctionnels récemment.
   int _workingServers = 1;
 
   bool get _isAndroidSupported => !kIsWeb && Platform.isAndroid;
@@ -39,7 +34,7 @@ class PipePipeSource implements MusicSource {
       return const [];
     }
 
-    final raw = await _channel.invokeListMethod>(
+    final raw = await _channel.invokeListMethod<Object?>(
       'search',
       {'query': query.trim()},
     );
@@ -78,8 +73,6 @@ class PipePipeSource implements MusicSource {
         },
       );
     } on PlatformException catch (e) {
-      // En préchargement (prefetch), on évite de forcer un renouvellement lourd
-      // de PoToken : si la piste est jouée, une résolution complète aura lieu.
       if (!prefetch && _looksLikeTokenError(e)) {
         await refreshPoToken(force: true);
         payload = await _channel.invokeMapMethod<String, dynamic>(
@@ -157,7 +150,7 @@ class PipePipeSource implements MusicSource {
       return const [];
     }
 
-    final raw = await _channel.invokeListMethod>(
+    final raw = await _channel.invokeListMethod<Object?>(
       'related',
       {'trackId': trackId},
     );
@@ -237,7 +230,7 @@ class PipePipeSource implements MusicSource {
 
   List<Track> _parseTrackList(List<dynamic> rawList) {
     return rawList
-        .whereType>()
+        .whereType()
         .map((item) => Map<String, dynamic>.from(item))
         .where((map) => (map['id'] as String?)?.trim().isNotEmpty == true)
         .map(_mapToTrack)
