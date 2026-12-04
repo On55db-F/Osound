@@ -34,7 +34,7 @@ class PipePipeSource implements MusicSource {
       return const [];
     }
 
-    final raw = await _channel.invokeListMethod>(
+    final raw = await _channel.invokeListMethod<Object?>(
       'search',
       {'query': query.trim()},
     );
@@ -150,7 +150,7 @@ class PipePipeSource implements MusicSource {
       return const [];
     }
 
-    final raw = await _channel.invokeListMethod>(
+    final raw = await _channel.invokeListMethod<Object?>(
       'related',
       {'trackId': trackId},
     );
@@ -230,7 +230,7 @@ class PipePipeSource implements MusicSource {
 
   List<Track> _parseTrackList(List<dynamic> rawList) {
     return rawList
-        .whereType>()
+        .whereType()
         .map((item) => Map<String, dynamic>.from(item))
         .where((map) => (map['id'] as String?)?.trim().isNotEmpty == true)
         .map(_mapToTrack)
