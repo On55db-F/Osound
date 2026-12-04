@@ -15,8 +15,26 @@ import '../data/local/local_library.dart';
 import '../data/repositories/library_repository.dart';
 import '../data/settings/app_settings.dart';
 import '../data/sources/music_source.dart';
+import '../data/sources/pipepipe/pipepipe_source.dart';
 import '../data/update/update_service.dart';
 import '../l10n/l10n.dart';
+
+/// Modes de source audio disponibles, dans l'ordre souhaité.
+/// `pipepipe` est la valeur par défaut.
+enum AudioSourceMode {
+  pipepipe,
+  invidious,
+  piped,
+  customServer,
+  off;
+
+  static AudioSourceMode fromName(String? raw) {
+    return AudioSourceMode.values.firstWhere(
+      (mode) => mode.name == raw,
+      orElse: () => AudioSourceMode.pipepipe,
+    );
+  }
+}
 
 /// The active music source. To switch provider (Jamendo, Subsonic, local
 /// files…), just pass another [MusicSource] implementation in
@@ -24,6 +42,13 @@ import '../l10n/l10n.dart';
 final musicSourceProvider = Provider<MusicSource>(
   (ref) => throw UnimplementedError('musicSourceProvider must be overridden'),
 );
+
+/// Source d'extraction PipePipe (avec gestion du PoToken côté natif Android).
+final pipePipeSourceProvider = Provider<PipePipeSource>((ref) {
+  final source = PipePipeSource();
+  ref.onDispose(source.dispose);
+  return source;
+});
 
 final audioHandlerProvider = Provider<OsoundAudioHandler>(
   (ref) => throw UnimplementedError('audioHandlerProvider must be overridden'),

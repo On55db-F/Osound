@@ -1,7 +1,7 @@
 // =============================================================================
 // Settings > Source audio: where audio streams come from.
-//  - Automatic: public Invidious / Piped instances, from their official
-//    lists (refreshed every 24 h);
+//  - Automatic: PipePipe (PoToken) first, then public Invidious / Piped
+//    instances from their official lists (refreshed every 24 h);
 //  - My server: an Invidious or Piped address typed by the user (often
 //    self-hosted), with a "Test" button;
 //  - Off: YouTube directly only.
@@ -22,6 +22,7 @@ import 'settings_widgets.dart';
 /// Short label of a mode, for the main Settings screen.
 String streamServerModeLabel(AppSettings settings, AppLocalizations l) =>
     switch (settings.streamServerMode) {
+      StreamServerMode.pipepipe => 'PipePipe · ${l.sourceAutoLabel}',
       StreamServerMode.auto => l.sourceAutoLabel,
       StreamServerMode.manual => settings.streamServer == null
           ? l.sourceManualUnset
@@ -41,6 +42,10 @@ class _AudioSourceScreenState extends ConsumerState<AudioSourceScreen> {
   late StreamServerMode _mode = _settings.streamServerMode;
   late final _controller =
       TextEditingController(text: _settings.streamServer?.toString() ?? '');
+  late final _visitorDataController =
+      TextEditingController(text: _settings.poTokenVisitorData ?? '');
+  late final _poTokenController =
+      TextEditingController(text: _settings.poToken ?? '');
 
   bool _busy = false;
   String? _status;
@@ -49,6 +54,8 @@ class _AudioSourceScreenState extends ConsumerState<AudioSourceScreen> {
   @override
   void dispose() {
     _controller.dispose();
+    _visitorDataController.dispose();
+    _poTokenController.dispose();
     super.dispose();
   }
 
@@ -58,6 +65,37 @@ class _AudioSourceScreenState extends ConsumerState<AudioSourceScreen> {
       _status = null;
     });
     await _settings.setStreamServerMode(mode);
+  }
+
+  Future<void> _savePoTokenOverride() async {
+    setState(() {
+      _busy = true;
+      _status = null;
+    });
+    try {
+      final visitorData = _visitorDataController.text.trim();
+      final poToken = _poTokenController.text.trim();
+      await _settings.setPoTokenVisitorData(visitorData);
+      await _settings.setPoToken(poToken);
+
+      if (visitorData.isNotEmpty && poToken.isNotEmpty) {
+        await ref.read(pipePipeSourceProvider).setManualPoToken(
+              visitorData: visitorData,
+              poToken: poToken,
+            );
+      } else {
+        await ref.read(pipePipeSourceProvider).refreshPoToken(force: true);
+      }
+
+      if (mounted) {
+        setState(() {
+          _status = 'PoToken mis à jour';
+          _statusIsError = false;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _testAndSave() async {
@@ -99,7 +137,8 @@ class _AudioSourceScreenState extends ConsumerState<AudioSourceScreen> {
     final directory = InstanceDirectory(_settings);
     try {
       final list = await directory.instances(forceRefresh: true);
-      _status = list.isEmpty ? l.instancesFetchFailed : l.instancesAvailable(list.length);
+      _status =
+          list.isEmpty ? l.instancesFetchFailed : l.instancesAvailable(list.length);
       _statusIsError = list.isEmpty;
     } finally {
       directory.close();
@@ -121,6 +160,13 @@ class _AudioSourceScreenState extends ConsumerState<AudioSourceScreen> {
         children: [
           SettingsNote(l.audioSourceNote),
           ChoiceTile(
+            title: 'PipePipe (${l.sourceAutoLabel})',
+            subtitle:
+                'PipePipe + PoToken en priorité, puis repli sur les instances publiques.',
+            selected: _mode == StreamServerMode.pipepipe,
+            onTap: () => _setMode(StreamServerMode.pipepipe),
+          ),
+          ChoiceTile(
             title: l.sourceAutoTitle,
             subtitle: l.sourceAutoDesc,
             selected: _mode == StreamServerMode.auto,
@@ -139,6 +185,45 @@ class _AudioSourceScreenState extends ConsumerState<AudioSourceScreen> {
             onTap: () => _setMode(StreamServerMode.off),
           ),
           const Divider(height: 32),
+          if (_mode == StreamServerMode.pipepipe) ...[
+            ListTile(
+              title: const Text('PipePipe + PoToken (prioritaire)'),
+              subtitle: Text(last == null
+                  ? 'Utilise PipePipe en premier, puis repli automatique sur les instances.'
+                  : 'Dernier repli : ${Uri.parse(last).host}'),
+            ),
+            if (_settings.advancedMode)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: _visitorDataController,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      decoration: const InputDecoration(
+                        labelText: 'Visitor Data (optionnel)',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _poTokenController,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      decoration: const InputDecoration(
+                        labelText: 'PoToken manuel (optionnel)',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: _busy ? null : _savePoTokenOverride,
+                      child: const Text('Appliquer / Rafraîchir PoToken'),
+                    ),
+                  ],
+                ),
+              ),
+          ],
           if (_mode == StreamServerMode.auto) ...[
             ListTile(
               title: Text(instances.urls.isEmpty
