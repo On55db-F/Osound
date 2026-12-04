@@ -125,6 +125,7 @@ Future<Widget> _start(Future<void> diagnosticsReady) async {
   // to the next track. WebM/Opus only where the player can play it
   // (ExoPlayer on Android, libmpv on Windows and Linux; not AVPlayer).
   final allowWebm = Platform.isAndroid || Platform.isWindows || Platform.isLinux;
+  final pipePipeSource = PipePipeSource();
   final innerTubeSource = InnerTubeMusicSource(
     settings: settings,
     urlStore: urlStore,
@@ -134,7 +135,6 @@ Future<Widget> _start(Future<void> diagnosticsReady) async {
       allowWebm: allowWebm,
     ),
   );
-  final pipePipeSource = PipePipeSource();
 
   if (!kIsWeb &&
       Platform.isAndroid &&
