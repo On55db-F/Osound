@@ -492,5 +492,6 @@
   "pictureSunset": "Coucher de soleil",
   "pictureOcean": "Océan",
   "pictureMountains": "Montagnes dans la brume",
-  "pictureYourPhoto": "Votre photo"
+  "pictureYourPhoto": "Votre photo",
+  "tooManySkips": "Trop de changements rapides : merci de laisser ce titre jouer au moins {seconds} s"
 }

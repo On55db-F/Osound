@@ -20,8 +20,10 @@ const all = [good, a, b, c, d];
 
 const http500 = ServerException('serveur de lecture : HTTP 500', statusCode: 500);
 const http502 = ServerException('serveur de lecture : HTTP 502', statusCode: 502);
-const unreachable = StreamUnavailableException('serveur de lecture injoignable',
-    NetworkException('serveur de lecture injoignable'));
+const unreachable = StreamUnavailableException(
+  'serveur de lecture injoignable',
+  NetworkException('serveur de lecture injoignable'),
+);
 
 void main() {
   late DateTime now;
@@ -137,5 +139,23 @@ void main() {
 
   test('a web page instead of the audio sets the instance aside', () {
     expect(isInstanceWideFailure(const NotAudioResponseException('page')), isTrue);
+  });
+
+  test('a server with no audio streams at all is set aside', () {
+    expect(
+      isInstanceWideFailure(const StreamUnavailableException('aucun flux audio sur le serveur')),
+      isTrue,
+    );
+  });
+
+  test('counts the servers that served audio recently and are not set aside', () {
+    expect(health.workingInstances(), 0);
+    health.recordSuccess(good, 'radioactive');
+    health.recordSuccess(a, 'believer');
+    expect(health.workingInstances(), 2);
+    health.recordFailure(a, 'thunder', http502);
+    expect(health.workingInstances(), 1);
+    now = now.add(const Duration(hours: 1));
+    expect(health.workingInstances(), 0);
   });
 }

@@ -3060,6 +3060,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your photo'**
   String get pictureYourPhoto;
+
+  /// No description provided for @tooManySkips.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many quick skips: please let this song play at least {seconds} s'**
+  String tooManySkips(int seconds);
 }
 
 class _AppLocalizationsDelegate

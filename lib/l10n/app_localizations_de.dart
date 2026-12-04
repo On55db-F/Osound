@@ -1866,4 +1866,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get pictureYourPhoto => 'Dein Foto';
+
+  @override
+  String tooManySkips(int seconds) {
+    return 'Zu viele schnelle Sprünge: Lass diesen Song mindestens $seconds s laufen';
+  }
 }

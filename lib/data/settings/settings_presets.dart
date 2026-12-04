@@ -10,6 +10,9 @@
 //    on a server, so a file is how presets move to a new phone or get
 //    shared with others.
 //
+// Since 1.9.1 a preset also holds infinite play, transitions and the theme
+// (only the themes that come with Osound, never one with the user's photo).
+//
 // What a preset never contains: language, audio source / servers, history,
 // privacy and security settings, update channel. Those are personal or
 // sensitive, and a shared file must not change them.
@@ -22,7 +25,9 @@
 import 'dart:convert';
 
 import '../../audio/audio_quality.dart';
+import '../../audio/fade_config.dart';
 import '../../audio/sound_settings.dart';
+import '../../core/theme_config.dart';
 import 'app_settings.dart';
 
 /// The settings a preset can hold. A null field means "leave as it is".
@@ -38,6 +43,9 @@ class PresetValues {
     this.prefetchNext,
     this.audioCacheLimitMb,
     this.reduceMotion,
+    this.infinitePlay,
+    this.fades,
+    this.theme,
   });
 
   final CloseBehavior? closeBehavior;
@@ -50,6 +58,15 @@ class PresetValues {
   final bool? prefetchNext;
   final int? audioCacheLimitMb;
   final bool? reduceMotion;
+
+  /// Infinite play and transitions (1.9.0).
+  final bool? infinitePlay;
+  final FadeConfig? fades;
+
+  /// Theme (1.9.1). Only themes that come with Osound: a theme with the
+  /// user's own photo is never put in a preset or a backup (the photo stays
+  /// on the phone), so [theme] is null then.
+  final ThemeConfig? theme;
 
   /// Full copy of the current settings.
   factory PresetValues.capture(AppSettings s, {required bool reduceMotion}) =>
@@ -64,6 +81,9 @@ class PresetValues {
         prefetchNext: s.prefetchNext,
         audioCacheLimitMb: s.audioCacheLimitMb,
         reduceMotion: reduceMotion,
+        infinitePlay: s.infinitePlay,
+        fades: s.fadeConfig,
+        theme: shareableTheme(s.themeConfig),
       );
 
   bool get isEmpty => toJson().isEmpty;
@@ -80,6 +100,9 @@ class PresetValues {
     if (prefetchNext != null) await s.setPrefetchNext(prefetchNext!);
     if (audioCacheLimitMb != null) await s.setAudioCacheLimitMb(audioCacheLimitMb!);
     if (reduceMotion != null) await s.setReduceMotion(reduceMotion!);
+    if (infinitePlay != null) await s.setInfinitePlay(infinitePlay!);
+    if (fades != null) await s.setFadeConfig(fades!);
+    if (theme != null) await s.setThemeConfig(theme!);
   }
 
   Map<String, Object> toJson() => {
@@ -93,6 +116,22 @@ class PresetValues {
         'prefetchNext': ?prefetchNext,
         'audioCacheLimitMb': ?audioCacheLimitMb,
         'reduceMotion': ?reduceMotion,
+        'infinitePlay': ?infinitePlay,
+        if (fades != null)
+          'transitions': {
+            'crossfade': fades!.crossfade,
+            'crossfadeSeconds': fades!.crossfadeSeconds,
+            'smoothControls': fades!.smoothControls,
+            'controlFadeMs': fades!.controlFadeMs,
+          },
+        if (theme != null)
+          'theme': {
+            'kind': theme!.kind.name,
+            'accent': colorToHex(theme!.accent),
+            'background': colorToHex(theme!.background),
+            'image': theme!.image,
+            'blur': theme!.blur,
+          },
       };
 
   /// Reads stored or imported values; anything invalid is dropped.
@@ -123,8 +162,55 @@ class PresetValues {
       prefetchNext: flag('prefetchNext'),
       audioCacheLimitMb: oneOf('audioCacheLimitMb', AppSettings.audioCacheLimitChoices),
       reduceMotion: flag('reduceMotion'),
+      infinitePlay: flag('infinitePlay'),
+      fades: _fadesFromJson(raw['transitions']),
+      theme: _themeFromJson(raw['theme']),
     );
   }
+}
+
+/// [theme] if it can go in a preset or a backup (null for a theme with the
+/// user's own photo).
+ThemeConfig? shareableTheme(ThemeConfig theme) {
+  if (theme.image != ThemeConfig.customImage) return theme;
+  if (theme.kind == ThemeKind.image) return null;
+  // Another theme is in use: the photo is just not mentioned.
+  return theme.copyWith(image: ThemeConfig.defaultImage);
+}
+
+/// "#RRGGBB".
+String colorToHex(int argb) => '#${(argb & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+
+int? _hexToColor(Object? raw) {
+  if (raw is! String || !RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(raw)) return null;
+  return 0xFF000000 | int.parse(raw.substring(1), radix: 16);
+}
+
+FadeConfig? _fadesFromJson(Object? raw) {
+  if (raw is! Map) return null;
+  final seconds = raw['crossfadeSeconds'], ms = raw['controlFadeMs'];
+  final crossfade = raw['crossfade'], smooth = raw['smoothControls'];
+  if (crossfade is! bool || smooth is! bool) return null;
+  if (seconds is! int || !FadeConfig.crossfadeChoices.contains(seconds)) return null;
+  if (ms is! int || !FadeConfig.controlFadeChoices.contains(ms)) return null;
+  return FadeConfig(
+      crossfade: crossfade, crossfadeSeconds: seconds, smoothControls: smooth, controlFadeMs: ms);
+}
+
+ThemeConfig? _themeFromJson(Object? raw) {
+  if (raw is! Map) return null;
+  ThemeKind? kind;
+  for (final k in ThemeKind.values) {
+    if (k.name == raw['kind']) kind = k;
+  }
+  final accent = _hexToColor(raw['accent']);
+  final background = _hexToColor(raw['background']);
+  final image = raw['image'];
+  final blur = raw['blur'];
+  // Built-in pictures only: a file never points Osound at a photo.
+  if (kind == null || accent == null || background == null || blur is! bool) return null;
+  if (image is! String || !ThemeConfig.builtInImages.contains(image)) return null;
+  return ThemeConfig(kind: kind, accent: accent, background: background, image: image, blur: blur);
 }
 
 /// Ready-made presets.

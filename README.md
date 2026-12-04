@@ -45,7 +45,7 @@ Osound is an open-source music app for Android and iOS. Search for any song, bui
   - **Equalizer** with presets and your own curve (Android; not possible yet with the iPhone player);
   - **Volume limiter**: a cap on Osound's output level, plus where to find your phone's own hearing protection.
 - **Battery settings**: choose when Osound stops once it's out of sight: after 5 minutes with nothing playing (default), when you close its window, or as soon as it leaves the screen.
-- **Settings presets**: Battery saver, Performance and Compatibility in one tap, three presets of your own, and export / import as a file to move them to a new phone or share them. Nothing goes through a server.
+- **Settings presets**: Battery saver, Performance and Compatibility in one tap, three presets of your own (sound, battery, transitions and theme), and export / import as a file to move them to a new phone or share them. Nothing goes through a server.
 - **4 languages**: English, French, Spanish and German. Osound asks which one you want the first time you open it (your phone's language is already selected), and you can change it any time in Settings.
 - **Settings**, simple by default, with an **advanced mode** for full control:
   - the app language;

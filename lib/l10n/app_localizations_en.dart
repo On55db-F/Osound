@@ -1860,4 +1860,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pictureYourPhoto => 'Your photo';
+
+  @override
+  String tooManySkips(int seconds) {
+    return 'Too many quick skips: please let this song play at least $seconds s';
+  }
 }

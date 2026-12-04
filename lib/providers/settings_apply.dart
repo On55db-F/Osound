@@ -42,6 +42,10 @@ Future<void> applyPresetSettings(WidgetRef ref) async {
     ..maxBytes = settings.audioCacheLimitMb * 1024 * 1024;
   await cache.trim();
   ref.read(reduceMotionProvider.notifier).reload();
+  ref.read(audioHandlerProvider)
+    ..infinitePlay = settings.infinitePlay
+    ..fades = settings.fadeConfig;
+  ref.read(themeConfigProvider.notifier).reload();
 }
 
 /// Every saved setting, after a reset or a restored backup: the library
@@ -55,10 +59,6 @@ Future<void> applyAllSettings(WidgetRef ref) async {
   await ref.read(libraryRepositoryProvider).trimRecents();
   await setPrivateScreen(settings.privateScreen);
   await applyPresetSettings(ref);
-  ref.read(audioHandlerProvider)
-    ..infinitePlay = settings.infinitePlay
-    ..fades = settings.fadeConfig;
-  ref.read(themeConfigProvider.notifier).reload();
   final source = ref.read(musicSourceProvider);
   if (source is InnerTubeMusicSource) {
     await source.setRememberSession(settings.rememberYouTubeSession);

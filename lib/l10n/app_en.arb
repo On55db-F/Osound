@@ -1053,5 +1053,13 @@
   "pictureSunset": "Sunset",
   "pictureOcean": "Ocean",
   "pictureMountains": "Misty mountains",
-  "pictureYourPhoto": "Your photo"
+  "pictureYourPhoto": "Your photo",
+  "tooManySkips": "Too many quick skips: please let this song play at least {seconds} s",
+  "@tooManySkips": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  }
 }

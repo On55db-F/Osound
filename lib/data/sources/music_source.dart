@@ -113,6 +113,11 @@ abstract interface class MusicSource {
   /// resolution picks a format again).
   Future<void> forgetResolvedStreams();
 
+  /// How many audio servers worked recently and can share the load (public
+  /// instances). Under 2, rapid skips are slowed down so the one server
+  /// doesn't start refusing Osound.
+  int get workingServers;
+
   /// Releases resources (HTTP clients…).
   void dispose();
 }

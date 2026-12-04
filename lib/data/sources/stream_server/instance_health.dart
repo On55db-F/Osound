@@ -35,6 +35,18 @@ class InstanceHealth {
   /// Set aside until this time, per instance.
   final _benchedUntil = <String, DateTime>{};
 
+  /// Last time each instance served a playable stream.
+  final _succeededAt = <String, DateTime>{};
+
+  /// Instances that served a playable stream within [within] and are not
+  /// set aside now: how many servers playback can spread over.
+  int workingInstances({Duration within = const Duration(minutes: 30)}) {
+    final since = _now().subtract(within);
+    return _succeededAt.entries
+        .where((e) => e.value.isAfter(since) && !isBenched(e.key))
+        .length;
+  }
+
   /// Instances that failed for a given track (videoId -> instances).
   final _failedForTrack = <String, Set<String>>{};
   static const _maxTracksRemembered = 200;
@@ -76,6 +88,7 @@ class InstanceHealth {
   }
 
   void recordSuccess(String url, String videoId) {
+    _succeededAt[url] = _now();
     _strikes.remove(url);
     _benchedUntil.remove(url);
     _failedForTrack[videoId]?.remove(url);
@@ -108,6 +121,7 @@ class InstanceHealth {
     _strikes.clear();
     _benchedUntil.clear();
     _failedForTrack.clear();
+    _succeededAt.clear();
   }
 }
 
@@ -120,7 +134,10 @@ bool isInstanceWideFailure(Object error) {
   if (error is StreamUnavailableException) {
     final cause = error.cause;
     if (cause is NetworkException || cause is TimeoutException) return true;
-    return error.message.contains('injoignable');
+    // No audio at all: the instance is blocked by YouTube on its side (it
+    // answers, but with no stream for any song).
+    return error.message.contains('injoignable') ||
+        error.message.contains('aucun flux audio sur le serveur');
   }
   if (error is ServerException) {
     final status = error.statusCode;

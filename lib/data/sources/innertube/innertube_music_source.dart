@@ -619,6 +619,13 @@ class InnerTubeMusicSource implements MusicSource {
   }
 
   @override
+  int get workingServers => switch (_settings?.streamServerMode ?? StreamServerMode.off) {
+        StreamServerMode.auto => instanceHealth.workingInstances(),
+        StreamServerMode.manual => 1,
+        StreamServerMode.off => 0,
+      };
+
+  @override
   Future<void> forgetResolvedStreams() async {
     _streamCache.clear();
     await _urlStore?.clear();
