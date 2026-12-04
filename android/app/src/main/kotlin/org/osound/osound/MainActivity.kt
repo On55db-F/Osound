@@ -6,8 +6,12 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.WindowManager
+import android.webkit.WebSettings
+import android.webkit.WebView
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -15,6 +19,8 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 // audio_service requires the main activity to extend AudioServiceActivity
 // (not FlutterActivity): the Flutter engine is then shared with the
@@ -30,6 +36,11 @@ import java.util.Locale
 // Nothing leaves the phone.
 class MainActivity : AudioServiceActivity() {
 
+    private var updater: Updater? = null
+    private var extractorExecutor: ExecutorService? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private lateinit var poTokenManager: PoTokenManager
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installCrashRecorder(applicationContext)
         super.onCreate(savedInstanceState)
@@ -37,6 +48,10 @@ class MainActivity : AudioServiceActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        extractorExecutor = Executors.newCachedThreadPool()
+        poTokenManager = PoTokenManager(this)
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -78,6 +93,123 @@ class MainActivity : AudioServiceActivity() {
                 }
             }
 
+        // PipePipe / PoToken extractor bridge (lib/data/sources/pipepipe/pipepipe_source.dart).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, EXTRACTOR_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                val executor = extractorExecutor ?: Executors.newCachedThreadPool().also {
+                    extractorExecutor = it
+                }
+                when (call.method) {
+                    "refreshPoToken" -> {
+                        val force = call.argument<Boolean>("force") ?: true
+                        poTokenManager.getOrRefresh(force) { res ->
+                            res.onSuccess { session ->
+                                postSuccess(
+                                    result,
+                                    mapOf(
+                                        "visitorData" to session.visitorData,
+                                        "hasPoToken" to session.poToken.isNotEmpty()
+                                    )
+                                )
+                            }.onFailure { err ->
+                                postError(result, "POTOKEN_ERROR", err.message)
+                            }
+                        }
+                    }
+
+                    "setManualPoToken" -> {
+                        val visitorData = call.argument<String>("visitorData") ?: ""
+                        val poToken = call.argument<String>("poToken") ?: ""
+                        poTokenManager.setManual(visitorData, poToken)
+                        result.success(true)
+                    }
+
+                    "search" -> {
+                        val query = call.argument<String>("query").orEmpty()
+                        executor.execute {
+                            try {
+                                // TODO: Appeler l'extracteur PipePipe pour `query`
+                                // et retourner une List> :
+                                // id, title, artist, album, thumbnailUrl, durationMs
+                                val tracks = emptyList>()
+                                postSuccess(result, tracks)
+                            } catch (e: Exception) {
+                                postError(result, "SEARCH_ERROR", e.message)
+                            }
+                        }
+                    }
+
+                    "resolveStream" -> {
+                        val trackId = call.argument<String>("trackId")
+                        val prefetch = call.argument<Boolean>("prefetch") ?: false
+                        val excludedStrategies =
+                            call.argument<List<String>>("excludedStrategies") ?: emptyList()
+
+                        if (trackId.isNullOrBlank()) {
+                            result.error("INVALID_ARGS", "trackId manquant", null)
+                            return@setMethodCallHandler
+                        }
+
+                        poTokenManager.getOrRefresh(forceRefresh = false) { tokenResult ->
+                            executor.execute {
+                                try {
+                                    val session = tokenResult.getOrNull()
+
+                                    // TODO: Extraire le flux audio de `trackId` via PipePipe
+                                    // en utilisant `session?.visitorData`, `session?.poToken`,
+                                    // `prefetch` et en ignorant `excludedStrategies`.
+                                    val payload = mapOf<String, Any?>(
+                                        "url" to "",
+                                        "headers" to emptyMap<String, String>(),
+                                        "mimeType" to "audio/mp4",
+                                        "bitrate" to 128000,
+                                        "expiresAtMs" to (System.currentTimeMillis() + 5L * 60 * 60 * 1000L),
+                                        "strategy" to if (prefetch) "pipepipe_prefetch" else "pipepipe_potoken",
+                                        "origin" to "pipepipe",
+                                        "workingServers" to 1
+                                    )
+                                    postSuccess(result, payload)
+                                } catch (e: Exception) {
+                                    postError(result, "RESOLVE_ERROR", e.message)
+                                }
+                            }
+                        }
+                    }
+
+                    "playlist" -> {
+                        val playlistId = call.argument<String>("playlistId").orEmpty()
+                        executor.execute {
+                            try {
+                                // TODO: Extraire la playlist `playlistId` via PipePipe
+                                postSuccess(
+                                    result,
+                                    mapOf(
+                                        "name" to playlistId,
+                                        "tracks" to emptyList>()
+                                    )
+                                )
+                            } catch (e: Exception) {
+                                postError(result, "PLAYLIST_ERROR", e.message)
+                            }
+                        }
+                    }
+
+                    "related" -> {
+                        val trackId = call.argument<String>("trackId").orEmpty()
+                        executor.execute {
+                            try {
+                                // TODO: Extraire les morceaux associés pour `trackId` via PipePipe
+                                postSuccess(result, emptyList>())
+                            } catch (e: Exception) {
+                                postError(result, "RELATED_ERROR", e.message)
+                            }
+                        }
+                    }
+
+                    else -> result.notImplemented()
+                }
+            }
+
         // Built-in updater (see Updater.kt).
         val updaterChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, Updater.CHANNEL)
         updater = Updater(this, updaterChannel).also { u ->
@@ -88,10 +220,18 @@ class MainActivity : AudioServiceActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         updater?.dispose()
         updater = null
+        extractorExecutor?.shutdownNow()
+        extractorExecutor = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
-    private var updater: Updater? = null
+    private fun postSuccess(result: MethodChannel.Result, value: Any?) {
+        mainHandler.post { result.success(value) }
+    }
+
+    private fun postError(result: MethodChannel.Result, code: String, message: String?) {
+        mainHandler.post { result.error(code, message, null) }
+    }
 
     /** Report of the last abnormal exit not shown yet, or null. */
     private fun lastExitReport(): String? {
@@ -154,10 +294,67 @@ class MainActivity : AudioServiceActivity() {
         return if (trace.isNullOrBlank()) header else "$header\n$trace"
     }
 
+    private data class PoTokenSession(
+        val visitorData: String,
+        val poToken: String,
+        val createdAtMs: Long = System.currentTimeMillis()
+    )
+
+    private class PoTokenManager(private val context: Context) {
+        @Volatile
+        private var currentSession: PoTokenSession? = null
+        private val maxAgeMs = 6 * 60 * 60 * 1000L
+
+        fun getOrRefresh(forceRefresh: Boolean, onDone: (Result<PoTokenSession>) -> Unit) {
+            val existing = currentSession
+            val expired = existing == null ||
+                (System.currentTimeMillis() - existing.createdAtMs) > maxAgeMs
+
+            if (!forceRefresh && existing != null && !expired) {
+                onDone(Result.success(existing))
+                return
+            }
+
+            mainHandlerPost {
+                try {
+                    val webView = WebView(context).apply {
+                        settings.javaScriptEnabled = true
+                        settings.domStorageEnabled = true
+                        settings.cacheMode = WebSettings.LOAD_DEFAULT
+                    }
+                    // TODO: Brancher ici la génération réelle de visitorData et poToken
+                    // issue de votre intégration PipePipe, puis mettre à jour `currentSession`.
+                    val session = PoTokenSession(
+                        visitorData = existing?.visitorData.orEmpty(),
+                        poToken = existing?.poToken.orEmpty(),
+                        createdAtMs = System.currentTimeMillis()
+                    )
+                    currentSession = session
+                    onDone(Result.success(session))
+                } catch (e: Exception) {
+                    onDone(Result.failure(e))
+                }
+            }
+        }
+
+        fun setManual(visitorData: String, poToken: String) {
+            currentSession = PoTokenSession(
+                visitorData = visitorData.trim(),
+                poToken = poToken.trim(),
+                createdAtMs = System.currentTimeMillis()
+            )
+        }
+
+        private fun mainHandlerPost(block: () -> Unit) {
+            Handler(Looper.getMainLooper()).post(block)
+        }
+    }
+
     companion object {
         private const val CHANNEL = "org.osound/diagnostics"
         private const val SECURITY_CHANNEL = "org.osound/security"
         private const val SYSTEM_CHANNEL = "org.osound/system"
+        private const val EXTRACTOR_CHANNEL = "osound/extractor"
         private const val CRASH_FILE = "last_crash.txt"
         private const val PREFS = "osound_diagnostics"
         private const val KEY_LAST_EXIT = "last_exit_timestamp"
@@ -167,9 +364,9 @@ class MainActivity : AudioServiceActivity() {
         private var crashRecorderInstalled = false
 
         /**
-         * Writes the stack trace of any uncaught Java/Kotlin exception (in the
-         * activity, the playback service or any thread) to a private file,
-         * then lets the previous handler crash the app as usual.
+- Writes the stack trace of any uncaught Java/Kotlin exception (in the
+- activity, the playback service or any thread) to a private file,
+- then lets the previous handler crash the app as usual.
          */
         fun installCrashRecorder(context: Context) {
             if (crashRecorderInstalled) return
