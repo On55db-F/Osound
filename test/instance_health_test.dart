@@ -10,6 +10,7 @@ import 'package:osound/core/diagnostics.dart';
 import 'package:osound/core/errors.dart';
 import 'package:osound/core/in_flight.dart';
 import 'package:osound/data/sources/stream_server/instance_health.dart';
+import 'package:osound/data/sources/stream_server/stream_server_client.dart';
 
 const good = 'https://yt.good.example';
 const a = 'https://pipedapi.a.example';
@@ -45,6 +46,35 @@ void main() {
     expect(isInstanceWideFailure(const ServerException('réponse non JSON du serveur')), isTrue);
     expect(isInstanceWideFailure(unreachable), isTrue);
     expect(isInstanceWideFailure(TimeoutException('t')), isTrue);
+  });
+
+  test('2.0.1: API refused and YouTube bot blocks set the instance aside', () {
+    // Invidious answering 403 "forbidden" to every API request.
+    expect(isInstanceWideFailure(const ServerException('x', statusCode: 403)), isTrue);
+    expect(isInstanceWideFailure(const ServerException('x', statusCode: 401)), isTrue);
+    // Piped answering HTTP 500 with SignInConfirmNotBotException.
+    expect(
+        isInstanceWideFailure(const ServerException(
+            'serveur de lecture : $kBlockedByYouTube (HTTP 500)',
+            statusCode: 500)),
+        isTrue);
+    expect(
+        isInstanceWideFailure(
+            const StreamUnavailableException('serveur : $kBlockedByYouTube (x)')),
+        isTrue);
+    // A plain 500 is still about this song only.
+    expect(isInstanceWideFailure(http500), isFalse);
+  });
+
+  test('2.0.1: recognizes bot-block answers from instances', () {
+    expect(
+        isBotBlockedBody('{"error":"org.schabi.newpipe.extractor.exceptions.'
+            'SignInConfirmNotBotException: YouTube probably temporarily blocked '
+            'anonymous watching"}'),
+        isTrue);
+    expect(isBotBlockedBody('{"error":"Sign in to confirm you\'re not a bot"}'), isTrue);
+    expect(isBotBlockedBody('{"error":"Video unavailable"}'), isFalse);
+    expect(isBotBlockedBody('forbidden'), isFalse);
   });
 
   test('an HTTP 500 for one track keeps the instance first for the others', () {

@@ -80,6 +80,7 @@
   "errorServerCode": "El servicio de música no responde correctamente ({code}). Inténtalo más tarde.",
   "errorParse": "Respuesta inesperada del servicio. Puede que haga falta actualizar la aplicación.",
   "errorUnavailable": "Esta canción no está disponible para reproducir ({detail}).",
+  "errorNoServer": "Ningún servidor de reproducción responde ahora: YouTube está bloqueando los servidores públicos. Vuelve a intentarlo en unos minutos o indica tu propio servidor en Ajustes (Servidor Invidious o Piped).",
   "errorUnexpected": "Se ha producido un error inesperado.",
   "playerError": "«{title}»: {message}",
   "installCancelled": "Instalación cancelada.",

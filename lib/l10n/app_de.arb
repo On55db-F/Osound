@@ -80,6 +80,7 @@
   "errorServerCode": "Der Musikdienst antwortet nicht richtig ({code}). Versuche es später erneut.",
   "errorParse": "Unerwartete Antwort des Dienstes. Möglicherweise ist ein App-Update nötig.",
   "errorUnavailable": "Dieser Titel kann nicht abgespielt werden ({detail}).",
+  "errorNoServer": "Gerade antwortet kein Wiedergabe-Server: YouTube blockiert die öffentlichen Server. Versuche es in ein paar Minuten erneut oder trage in den Einstellungen deinen eigenen Server ein (Invidious- oder Piped-Server).",
   "errorUnexpected": "Ein unerwarteter Fehler ist aufgetreten.",
   "playerError": "„{title}“: {message}",
   "installCancelled": "Installation abgebrochen.",

@@ -63,6 +63,18 @@ class StreamUnavailableException extends SourceException {
   }
 }
 
+/// Every way to get audio failed because the servers themselves are blocked
+/// or down (all public instances tried were set aside, and YouTube blocks
+/// the direct strategies), not because of this one song. Playback stops
+/// instead of running through the queue: the next songs would fail the
+/// same way.
+class NoServerAvailableException extends StreamUnavailableException {
+  const NoServerAvailableException(super.message, [super.cause]);
+
+  @override
+  String get userMessage => currentL10n.errorNoServer;
+}
+
 /// A server answered a request for audio with something else: a web page
 /// (often a bot-protection challenge or an error page), JSON or plain text.
 /// Says the server itself is unusable right now, not just this track.

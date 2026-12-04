@@ -293,6 +293,10 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get errorNoServer =>
+      'Ningún servidor de reproducción responde ahora: YouTube está bloqueando los servidores públicos. Vuelve a intentarlo en unos minutos o indica tu propio servidor en Ajustes (Servidor Invidious o Piped).';
+
+  @override
   String get errorUnexpected => 'Se ha producido un error inesperado.';
 
   @override

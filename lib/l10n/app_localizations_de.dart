@@ -292,6 +292,10 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get errorNoServer =>
+      'Gerade antwortet kein Wiedergabe-Server: YouTube blockiert die öffentlichen Server. Versuche es in ein paar Minuten erneut oder trage in den Einstellungen deinen eigenen Server ein (Invidious- oder Piped-Server).';
+
+  @override
   String get errorUnexpected => 'Ein unerwarteter Fehler ist aufgetreten.';
 
   @override

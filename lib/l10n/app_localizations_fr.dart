@@ -292,6 +292,10 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get errorNoServer =>
+      'Aucun serveur de lecture ne répond en ce moment : YouTube bloque les serveurs publics. Réessaie dans quelques minutes, ou indique ton propre serveur dans Réglages (Serveur Invidious ou Piped).';
+
+  @override
   String get errorUnexpected => 'Une erreur inattendue est survenue.';
 
   @override
