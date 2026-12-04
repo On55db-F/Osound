@@ -57,7 +57,8 @@ class FakeSource implements MusicSource {
   @override
   Future<List<Track>> related(String trackId) async => const [];
   @override
-  void invalidate(String trackId, {String? failedStrategy}) {}
+  void invalidate(String trackId,
+      {String? failedStrategy, ResolvedStream? failed, Object? error}) {}
   @override
   Future<void> forgetResolvedStreams() async {}
   @override

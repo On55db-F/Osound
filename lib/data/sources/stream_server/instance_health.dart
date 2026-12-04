@@ -4,7 +4,8 @@
 //
 // Two kinds of failures are kept apart:
 //  - instance-wide (unreachable, timeout, 502/503/504 gateway errors, 429
-//    rate limit, 410 gone, non-JSON page): the instance is set aside for a
+//    rate limit, 410 gone, non-JSON page, a web page sent instead of the
+//    audio): the instance is set aside for a
 //    short, growing time (1 min, 2 min, 4 min… up to 15 min), then tried
 //    again. One success clears everything.
 //  - track-specific (HTTP 500, 404, "error" field, no audio stream, URL
@@ -114,6 +115,8 @@ class InstanceHealth {
 /// serve one particular track).
 bool isInstanceWideFailure(Object error) {
   if (error is TimeoutException || error is NetworkException) return true;
+  // A web page instead of the audio (bot protection, maintenance page).
+  if (error is NotAudioResponseException) return true;
   if (error is StreamUnavailableException) {
     final cause = error.cause;
     if (cause is NetworkException || cause is TimeoutException) return true;

@@ -63,6 +63,13 @@ class StreamUnavailableException extends SourceException {
   }
 }
 
+/// A server answered a request for audio with something else: a web page
+/// (often a bot-protection challenge or an error page), JSON or plain text.
+/// Says the server itself is unusable right now, not just this track.
+class NotAudioResponseException extends StreamUnavailableException {
+  const NotAudioResponseException(super.message, [super.cause]);
+}
+
 /// A song from the phone's files whose copy is gone (storage cleared,
 /// restored from another phone's backup).
 class LocalFileMissingException extends SourceException {

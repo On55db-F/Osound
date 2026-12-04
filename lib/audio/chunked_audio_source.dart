@@ -39,6 +39,7 @@ import '../core/errors.dart';
 import '../core/http.dart';
 import '../data/sources/music_source.dart';
 import 'audio_quality.dart';
+import 'media_signature.dart';
 
 /// Where a source stores what it downloads.
 class CacheTarget {
@@ -125,10 +126,18 @@ class ChunkedAudioSource extends StreamAudioSource {
       return _length = stream.contentLength!;
     }
     // Unknown size: read it from Content-Range of a 2-byte request.
-    final response = await _open(0, 1);
-    await response.drain<void>();
-    final total = int.tryParse(
-        (response.headers.value('content-range') ?? '').split('/').last.trim());
+    final opened = await _open(0, 1);
+    final response = opened.response;
+    final int? total;
+    if (opened.rangeIgnored) {
+      // The whole file is coming: read its size, don't download it here.
+      total = response.contentLength > 0 ? response.contentLength : null;
+      await response.listen(null).cancel().catchError((_) {});
+    } else {
+      await response.drain<void>();
+      total = int.tryParse(
+          (response.headers.value('content-range') ?? '').split('/').last.trim());
+    }
     if (total == null || total <= 0) {
       throw const StreamUnavailableException('taille du flux inconnue');
     }
@@ -195,55 +204,121 @@ class ChunkedAudioSource extends StreamAudioSource {
   }
 
   /// Chains the chunks [from, to[ and yields them as they arrive.
+  ///
+  /// Servers don't all behave like YouTube's. Handled here (1.9.0):
+  ///  - a server that ignores Range answers "200 OK" with the file from its
+  ///    first byte: the bytes before [from] are skipped instead of being
+  ///    taken for the requested ones (that used to corrupt the track and the
+  ///    disk cache), and the body is read on past the chunk end;
+  ///  - a short answer (the server closes the connection early) is kept and
+  ///    the next request continues from where it stopped; only answers that
+  ///    bring nothing new count as failed attempts;
+  ///  - a web page or text instead of audio stops right away
+  ///    ([NotAudioResponseException]): retrying the same server is useless.
   Stream<List<int>> _read(int from, int to, int total, {bool store = true}) async* {
     var position = from;
+    var attempt = 0;
     while (position < to) {
       final size = position == 0 ? chunkSize : nextChunkSize;
       final chunkEnd = (position + size).clamp(position, to); // exclusive
-      var attempt = 0;
-      while (true) {
-        final before = position;
-        final timer = Stopwatch()..start();
-        try {
-          final response = await _open(position, chunkEnd - 1);
-          await for (final data in response.timeout(_idleTimeout)) {
-            if (store) _store(position, data, total);
-            position += data.length;
-            bytesReceived += data.length;
-            yield data;
-          }
-          // Download speed, for the Automatic audio quality.
-          NetworkSpeed.instance.record(position - before, timer.elapsed);
-          if (!_firstChunkLogged) {
-            _firstChunkLogged = true;
-            diag.log('Premier morceau reçu (${(bytesReceived / 1024).round()} Ko) : '
-                'le téléchargement fonctionne');
-          }
-          if (position < chunkEnd) {
-            throw StreamUnavailableException(
-                'morceau incomplet (${position - before} octets sur ${chunkEnd - before})');
-          }
-          break;
-        } catch (e) {
-          // Bytes already sent to the player are kept: resume from there.
-          attempt++;
-          final fatal = e is _HttpStatusException && e.status >= 400 && e.status < 500;
-          if (fatal || attempt > _maxRetriesPerChunk) {
-            diag.error('Téléchargement abandonné à ${(position / 1024).round()} Ko : $e');
-            _fail(e);
-            throw e is SourceException
-                ? e
-                : StreamUnavailableException('téléchargement interrompu : $e');
-          }
-          diag.error('Morceau à ${(position / 1024).round()} Ko : $e, nouvel essai $attempt');
-          await Future<void>.delayed(Duration(milliseconds: 500 * attempt));
+      final before = position;
+      final timer = Stopwatch()..start();
+      try {
+        final opened = await _open(position, chunkEnd - 1);
+        final response = opened.response;
+        // Where the body starts in the file: the start of Content-Range on a
+        // 206, the first byte of the file on a 200 (Range ignored).
+        var bodyAt = opened.offset;
+        if (bodyAt > position) {
+          throw StreamUnavailableException(
+              'le serveur a envoyé la mauvaise partie du fichier '
+              '(à partir de ${(bodyAt / 1024).round()} Ko au lieu de ${(position / 1024).round()} Ko)');
         }
+        // Range ignored: read on to the end of what was asked, not just the
+        // chunk (the server sends everything anyway).
+        final limit = opened.rangeIgnored ? to : chunkEnd;
+        if (opened.rangeIgnored && !_rangeIgnoredLogged) {
+          _rangeIgnoredLogged = true;
+          diag.log('Le serveur ignore les demandes partielles (HTTP 200) : '
+              'lecture du fichier depuis le début');
+        }
+        await for (var data in response.timeout(_idleTimeout)) {
+          // Skip what comes before the position (200 answers only).
+          if (bodyAt < position) {
+            final skip = position - bodyAt;
+            if (data.length <= skip) {
+              bodyAt += data.length;
+              continue;
+            }
+            data = data.sublist(skip);
+            bodyAt = position;
+          }
+          if (position == 0 && looksLikeAudio(data) == false) {
+            throw const NotAudioResponseException(
+                'le serveur envoie une page web au lieu de l\'audio');
+          }
+          if (position + data.length > limit) data = data.sublist(0, limit - position);
+          if (store) _store(position, data, total);
+          position += data.length;
+          bodyAt = position;
+          bytesReceived += data.length;
+          yield data;
+          if (position >= limit) break;
+        }
+        // Download speed, for the Automatic audio quality.
+        NetworkSpeed.instance.record(position - before, timer.elapsed);
+        if (!_firstChunkLogged && position > before) {
+          _firstChunkLogged = true;
+          diag.log('Premier morceau reçu (${(bytesReceived / 1024).round()} Ko) : '
+              'le téléchargement fonctionne');
+        }
+        if (position < chunkEnd) {
+          final got = position - before;
+          if (got >= _minUsefulProgress) {
+            // Short answer, but it brought something: keep it and continue.
+            attempt = 0;
+            if (!_shortLogged) {
+              _shortLogged = true;
+              diag.log('Le serveur envoie des morceaux plus courts que demandé '
+                  '(${(got / 1024).round()} Ko) : suite demandée à partir de '
+                  '${(position / 1024).round()} Ko');
+            }
+            continue;
+          }
+          throw StreamUnavailableException(
+              'morceau incomplet ($got octets sur ${chunkEnd - before})');
+        }
+        attempt = 0;
+      } catch (e) {
+        // Bytes already sent to the player are kept: resume from there.
+        // A connection cut after bringing real progress is not held against
+        // the server as much as one that brings nothing.
+        attempt = position - before >= _minUsefulProgress ? 1 : attempt + 1;
+        final fatal = e is NotAudioResponseException ||
+            (e is _HttpStatusException && e.status >= 400 && e.status < 500);
+        if (fatal || attempt > _maxRetriesPerChunk) {
+          diag.error('Téléchargement abandonné à ${(position / 1024).round()} Ko : $e');
+          _fail(e);
+          throw e is SourceException
+              ? e
+              : StreamUnavailableException('téléchargement interrompu : $e');
+        }
+        diag.error('Morceau à ${(position / 1024).round()} Ko : $e, nouvel essai $attempt');
+        await Future<void>.delayed(Duration(milliseconds: 500 * attempt));
       }
     }
   }
 
+  /// A short answer that brings at least this much is progress, not a
+  /// failed attempt.
+  static const _minUsefulProgress = 16 * 1024;
+
+  bool _rangeIgnoredLogged = false;
+  bool _shortLogged = false;
+
   /// Opens a GET Range request [start, endInclusive].
-  Future<HttpClientResponse> _open(int start, int endInclusive) async {
+  Future<({HttpClientResponse response, int offset, bool rangeIgnored})> _open(
+      int start, int endInclusive) async {
     final request = await _http.getUrl(stream.url).timeout(_connectTimeout);
     stream.headers.forEach(request.headers.set);
     request.headers
@@ -258,7 +333,20 @@ class ChunkedAudioSource extends StreamAudioSource {
     if (start == 0 && !_firstChunkLogged) {
       diag.log('Serveur audio : HTTP ${response.statusCode} (${hostOf(stream.url)})');
     }
-    return response;
+    final type = response.headers.value(HttpHeaders.contentTypeHeader);
+    if (isNonAudioContentType(type)) {
+      // Don't download the page: close the connection.
+      unawaited(response.listen(null).cancel().catchError((_) {}));
+      throw NotAudioResponseException(
+          'le serveur envoie « ${type!.split(';').first} » au lieu de l\'audio');
+    }
+    if (response.statusCode == HttpStatus.ok) {
+      return (response: response, offset: 0, rangeIgnored: true);
+    }
+    final range = RegExp(r'bytes\s+(\d+)-')
+        .firstMatch(response.headers.value('content-range') ?? '');
+    final offset = int.tryParse(range?.group(1) ?? '') ?? start;
+    return (response: response, offset: offset, rangeIgnored: false);
   }
 
   // ---------------------------------------------------------------------------
@@ -282,14 +370,24 @@ class ChunkedAudioSource extends StreamAudioSource {
     _cacheOpened = true;
     try {
       if (target.complete.existsSync() && target.complete.lengthSync() == total) {
-        _completeFile = target.complete;
-        _written = total;
-        return;
+        if (fileLooksLikeAudio(target.complete)) {
+          _completeFile = target.complete;
+          _written = total;
+          return;
+        }
+        diag.error('Fichier en cache illisible (pas de l\'audio) : supprimé');
+        target.complete.deleteSync();
       }
       final stored = target.meta.existsSync()
           ? int.tryParse(target.meta.readAsStringSync().trim())
           : null;
-      final reusable = stored == total && target.part.existsSync();
+      var reusable = stored == total && target.part.existsSync();
+      // A part that doesn't start like audio (a web page saved by an older
+      // version) is thrown away instead of being played.
+      if (reusable && target.part.lengthSync() >= 12 && !fileLooksLikeAudio(target.part)) {
+        diag.error('Début du titre en cache illisible (pas de l\'audio) : supprimé');
+        reusable = false;
+      }
       if (!_writers.add(target.part.path)) {
         // Another source is writing this part: read what is there, no writes.
         _written = reusable ? min(target.part.lengthSync(), total) : 0;

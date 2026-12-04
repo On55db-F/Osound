@@ -8,6 +8,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:osound/audio/chunked_audio_source.dart';
+import 'package:osound/audio/media_signature.dart';
+import 'package:osound/core/errors.dart';
 import 'package:osound/data/sources/music_source.dart';
 
 void main() {
@@ -15,11 +17,17 @@ void main() {
   late Uint8List file;
   final rangesSeen = <String>[];
   var forbidden = false;
+  // Misbehaving servers seen on public instances (1.9.0).
+  var ignoreRange = false; // answers 200 with the whole file
+  int? cutAfter; // closes each answer after this many bytes
+  var html = false; // sends a bot-protection page instead of the audio
 
   setUpAll(() async {
     // 1.3 MB file: a 512 KB chunk, then the rest (under 1 MB).
     file = Uint8List.fromList(
         List.generate(ChunkedAudioSource.chunkSize * 2 + 300000, (i) => i % 251));
+    // Starts like an M4A file (the download checks the first bytes).
+    file.setAll(0, [0, 0, 0, 0x18, ...'ftypdash'.codeUnits]);
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((request) async {
       final range = request.headers.value('range');
@@ -29,12 +37,34 @@ void main() {
         await request.response.close();
         return;
       }
+      if (html) {
+        request.response
+          ..statusCode = 200
+          ..headers.contentType = ContentType.html
+          ..write('<html><body>Checking your browser…</body></html>');
+        await request.response.close();
+        return;
+      }
       final match = RegExp(r'bytes=(\d+)-(\d+)').firstMatch(range ?? '');
-      final start = int.parse(match!.group(1)!);
-      final end = int.parse(match.group(2)!).clamp(0, file.length - 1);
+      var start = int.parse(match!.group(1)!);
+      var end = int.parse(match.group(2)!).clamp(0, file.length - 1);
+      if (ignoreRange) {
+        start = 0;
+        end = file.length - 1;
+        final body = cutAfter == null ? file : file.sublist(0, cutAfter);
+        request.response
+          ..statusCode = 200
+          ..headers.contentLength = file.length
+          ..headers.set('content-type', 'audio/mp4');
+        request.response.add(body);
+        await request.response.close().catchError((_) {});
+        return;
+      }
+      if (cutAfter != null && end - start + 1 > cutAfter!) end = start + cutAfter! - 1;
       request.response
         ..statusCode = 206
         ..headers.set('content-range', 'bytes $start-$end/${file.length}')
+        ..headers.set('content-type', 'audio/mp4')
         ..headers.contentLength = end - start + 1
         ..add(file.sublist(start, end + 1));
       await request.response.close();
@@ -45,6 +75,9 @@ void main() {
   setUp(() {
     rangesSeen.clear();
     forbidden = false;
+    ignoreRange = false;
+    cutAfter = null;
+    html = false;
   });
 
   ResolvedStream streamFor({int? length}) => ResolvedStream(
@@ -89,6 +122,67 @@ void main() {
     final response = await source.request();
     await expectLater(response.stream.drain<void>(), throwsA(anything));
     expect(fatal.toString(), contains('403'));
+  });
+
+  test('a server that ignores Range (200) still gives the right bytes', () async {
+    ignoreRange = true;
+    Object? fatal;
+    final source = ChunkedAudioSource(streamFor(length: file.length),
+        onFatalError: (e) => fatal = e);
+    final bytes = await (await source.request(600000, 700000))
+        .stream
+        .expand((b) => b)
+        .toList();
+    // The bytes before the asked position were skipped, not taken for it.
+    expect(bytes, file.sublist(600000, 700000));
+    expect(fatal, isNull);
+  });
+
+  test('short answers are kept and the download continues from there', () async {
+    cutAfter = 100 * 1024;
+    Object? fatal;
+    final source = ChunkedAudioSource(streamFor(length: file.length),
+        onFatalError: (e) => fatal = e);
+    final bytes = await (await source.request()).stream.expand((b) => b).toList();
+    expect(bytes, file);
+    expect(fatal, isNull);
+  });
+
+  test('a server that ignores Range and cuts every answer fails fast', () async {
+    ignoreRange = true;
+    cutAfter = 22 * 1024;
+    Object? fatal;
+    final source = ChunkedAudioSource(streamFor(length: file.length),
+        onFatalError: (e) => fatal = e);
+    final response = await source.request();
+    await expectLater(response.stream.drain<void>(), throwsA(anything));
+    expect(fatal, isNotNull);
+    // A handful of requests, not one per 22 KB of the file.
+    expect(rangesSeen.length, lessThan(8));
+  });
+
+  test('a web page instead of the audio stops at once', () async {
+    html = true;
+    Object? fatal;
+    final source = ChunkedAudioSource(streamFor(length: file.length),
+        onFatalError: (e) => fatal = e);
+    final response = await source.request();
+    await expectLater(response.stream.drain<void>(), throwsA(anything));
+    expect(fatal, isA<NotAudioResponseException>());
+    // No retries on the same server.
+    expect(rangesSeen, hasLength(1));
+  });
+
+  test('looksLikeAudio recognizes audio files and rejects pages', () {
+    expect(looksLikeAudio([0, 0, 0, 0x18, ...'ftypdash'.codeUnits]), isTrue);
+    expect(looksLikeAudio([0x1A, 0x45, 0xDF, 0xA3, 0, 0, 0, 0, 0, 0, 0, 0]), isTrue);
+    expect(looksLikeAudio('<!DOCTYPE html>'.codeUnits), isFalse);
+    expect(looksLikeAudio('{"error":"x"}  '.codeUnits), isFalse);
+    expect(looksLikeAudio([1, 2]), isNull);
+    expect(isNonAudioContentType('text/html; charset=utf-8'), isTrue);
+    expect(isNonAudioContentType('audio/mp4'), isFalse);
+    expect(isNonAudioContentType('application/json'), isTrue);
+    expect(isNonAudioContentType(null), isFalse);
   });
 
   group('disk cache', () {
@@ -142,6 +236,17 @@ void main() {
     test('a part from another file size is thrown away', () async {
       File('${dir.path}/t.m4a.part').writeAsBytesSync([1, 2, 3]);
       File('${dir.path}/t.m4a.mime').writeAsStringSync('999');
+      final source = ChunkedAudioSource(streamFor(length: file.length),
+          onFatalError: (_) {}, cache: target());
+      final bytes = await (await source.request()).stream.expand((b) => b).toList();
+      expect(bytes, file);
+      expect(File('${dir.path}/t.m4a').readAsBytesSync(), file);
+    });
+
+    test('a part that is not audio (a saved web page) is thrown away', () async {
+      final page = '<html>${'x' * 40000}</html>'.codeUnits;
+      File('${dir.path}/t.m4a.part').writeAsBytesSync(page);
+      File('${dir.path}/t.m4a.mime').writeAsStringSync('${file.length}');
       final source = ChunkedAudioSource(streamFor(length: file.length),
           onFatalError: (_) {}, cache: target());
       final bytes = await (await source.request()).stream.expand((b) => b).toList();

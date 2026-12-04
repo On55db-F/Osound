@@ -19,6 +19,7 @@ import 'package:flutter/foundation.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart' as yte;
 
 import '../../../audio/audio_quality.dart';
+import '../../../audio/media_signature.dart';
 import '../../../core/diagnostics.dart';
 import '../../../core/errors.dart';
 import '../../../core/in_flight.dart';
@@ -269,12 +270,25 @@ class InnerTubeMusicSource implements MusicSource {
       ('explode IOS',
           () => _resolveWithExplode(trackId, [yte.YoutubeApiClient.ios], choice)),
     ];
+    // Strategies YouTube blocked a moment ago (bot check, PoToken) are
+    // skipped for a while: each one costs 1 to 9 s and fails the same way
+    // for every track. If nothing else is left, they are tried anyway.
+    final skipped = all.where((s) => _isBlocked(s.$1)).toList();
+    final usable = skipped.length < all.length
+        ? all.where((s) => !_isBlocked(s.$1)).toList()
+        : all;
+    if (!prefetch && skipped.isNotEmpty && usable.length < all.length) {
+      final minutes = _blockedSince(skipped.first.$1);
+      diag.log('Ignorées : ${skipped.map((s) => s.$1).join(', ')} '
+          '(bloquées par YouTube il y a $minutes min, nouvel essai dans '
+          '${_youtubeBlockCooldown.inMinutes - minutes} min)');
+    }
     // Strategies that already failed for this track go last.
     final failed = _failedStrategies[trackId] ?? const <String>{};
     final strategies = [
-      ...all.where((s) => !failed.contains(s.$1)),
-      ...all.where((s) => failed.contains(s.$1)),
-    ].take(prefetch ? 1 : all.length);
+      ...usable.where((s) => !failed.contains(s.$1)),
+      ...usable.where((s) => failed.contains(s.$1)),
+    ].take(prefetch ? 1 : usable.length);
 
     for (final (label, run) in strategies) {
       final watch = Stopwatch()..start();
@@ -289,15 +303,18 @@ class InnerTubeMusicSource implements MusicSource {
           diag.log('Flux trouvé via $label en ${watch.elapsedMilliseconds} ms '
               '(${result.mimeType ?? '?'}, ${_kbps(result.bitrate)}, '
               '${_kb(result.contentLength)}, ${hostOf(result.url)})');
+          _blockedAt.remove(label);
           return _remember(trackId, result);
         }
         failures.add('$label: URL refusée par le serveur');
+        _noteBlock(label, failures.last);
       } on NetworkException catch (e) {
         // No network: no point trying the other strategies.
         diag.error('$label : réseau indisponible (${e.message})');
         rethrow;
       } catch (e) {
         failures.add('$label: ${_short(e)}');
+        _noteBlock(label, failures.last);
       }
       diag.error('${failures.last} (${watch.elapsedMilliseconds} ms)');
     }
@@ -319,6 +336,39 @@ class InnerTubeMusicSource implements MusicSource {
       if (blocked) 'YouTube bloque la lecture (protection anti-robot)',
       ...failures,
     ].join(' | '));
+  }
+
+  /// When each YouTube strategy (direct / explode) was last blocked by
+  /// YouTube's protections, this session.
+  final _blockedAt = <String, DateTime>{};
+
+  /// How long a blocked strategy is skipped before being tried again.
+  static const _youtubeBlockCooldown = Duration(minutes: 20);
+
+  bool _isBlocked(String label) {
+    final at = _blockedAt[label];
+    return at != null && DateTime.now().difference(at) < _youtubeBlockCooldown;
+  }
+
+  int _blockedSince(String label) {
+    final at = _blockedAt[label];
+    return at == null ? 0 : DateTime.now().difference(at).inMinutes;
+  }
+
+  /// Remembers that YouTube blocked [label] if [failure] says so (bot check,
+  /// "unplayable", stream cut after the first MB, 403). Only the YouTube
+  /// strategies: an instance's error says nothing about the next track.
+  void _noteBlock(String label, String failure) {
+    if (!label.startsWith('direct') && !label.startsWith('explode')) return;
+    final text = failure.toLowerCase();
+    if (text.contains('not a bot') ||
+        text.contains('unplayable') ||
+        text.contains('refusée') ||
+        text.contains('403') ||
+        text.contains('login_required') ||
+        text.contains('sign in')) {
+      _blockedAt[label] = DateTime.now();
+    }
   }
 
   static String _kb(int? bytes) =>
@@ -344,6 +394,7 @@ class InnerTubeMusicSource implements MusicSource {
 
     final bare = await _client.probe(stream.url);
     diag.log('Test de l\'URL : HTTP ${bare.status ?? 'aucune réponse'}');
+    _checkAudioType(bare.contentType);
     if (ok(bare.status)) {
       final length = known ?? bare.totalLength;
       if (!await (endCheck ?? _endReachable(stream.url, length))) return null;
@@ -367,6 +418,16 @@ class InnerTubeMusicSource implements MusicSource {
       }
     }
     return null;
+  }
+
+  /// A web page or text where the audio should be (bot-protection page,
+  /// error page answered with "200 OK"): the server is unusable for now.
+  static void _checkAudioType(String? contentType) {
+    if (isNonAudioContentType(contentType)) {
+      diag.error('Le serveur répond par une page « ${contentType!.split(';').first} » '
+          'au lieu de l\'audio');
+      throw const NotAudioResponseException('page web au lieu de l\'audio');
+    }
   }
 
   /// Some streams only serve their first ~1 MB, then answer 403 (YouTube
@@ -455,7 +516,7 @@ class InnerTubeMusicSource implements MusicSource {
             await _settings.setLastWorkingInstance(url);
           }
           diag.log('Instance utilisée : ${base.host}');
-          return verified;
+          return verified.copyWith(origin: url);
         }
         error = const StreamUnavailableException('URL refusée');
         errors.add('${base.host}: URL refusée');
@@ -532,9 +593,22 @@ class InnerTubeMusicSource implements MusicSource {
   }
 
   @override
-  void invalidate(String trackId, {String? failedStrategy}) {
+  void invalidate(String trackId,
+      {String? failedStrategy, ResolvedStream? failed, Object? error}) {
     _streamCache.remove(trackId);
     _urlStore?.remove(trackId);
+    // The instance that gave an unplayable stream goes last for this track
+    // (another instance is tried first), or is set aside for a while if it
+    // sent something that isn't audio.
+    final origin = failed?.origin;
+    if (origin != null) {
+      final bench = instanceHealth.recordFailure(origin, trackId,
+          error ?? const StreamUnavailableException('flux illisible'));
+      final host = Uri.tryParse(origin)?.host ?? origin;
+      diag.log(bench != null
+          ? '$host mise de côté ${_duration(bench)} (flux illisible)'
+          : '$host passe en dernier pour ce titre (flux illisible)');
+    }
     if (failedStrategy != null && failedStrategy.isNotEmpty) {
       (_failedStrategies[trackId] ??= {}).add(failedStrategy);
       // Small memory bound.

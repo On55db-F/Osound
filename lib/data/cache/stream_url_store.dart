@@ -47,6 +47,7 @@ class StreamUrlStore {
       'length': stream.contentLength,
       'strategy': stream.strategy,
       'loudness': stream.loudnessDb,
+      'origin': stream.origin,
     }).ignore();
     if (_box.length > _maxEntries) _dropExpired(keep: _maxEntries);
   }
@@ -74,6 +75,7 @@ class StreamUrlStore {
       contentLength: raw['length'] as int?,
       strategy: raw['strategy'] as String? ?? '',
       loudnessDb: (raw['loudness'] as num?)?.toDouble(),
+      origin: raw['origin'] as String?,
     );
   }
 

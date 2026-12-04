@@ -764,7 +764,14 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
       if (_headPrefetch != null) return;
       final source = ChunkedAudioSource(
         stream,
-        onFatalError: (_) {},
+        // The head can't be downloaded: this stream is not reused when the
+        // track starts (another instance or strategy is tried instead), and
+        // what was written is thrown away.
+        onFatalError: (error) {
+          _source.invalidate(id,
+              failedStrategy: stream.strategy, failed: stream, error: error);
+          unawaited(_cache.evict(id));
+        },
         cache: _cacheTarget(id, stream, onComplete: () {}),
       );
       _headPrefetch = source;
@@ -791,7 +798,8 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     final resolutionFailed =
         (stream == null && error is SourceException) || isLocalTrackId(item.id);
     if (!resolutionFailed && attempt < _maxAttemptsPerTrack) {
-      _source.invalidate(item.id, failedStrategy: stream?.strategy);
+      _source.invalidate(item.id,
+          failedStrategy: stream?.strategy, failed: stream, error: error);
       await _cache.evict(item.id);
       if (token != _loadToken) return;
       await _loadCurrent(autoplay: autoplay, attempt: attempt + 1);
