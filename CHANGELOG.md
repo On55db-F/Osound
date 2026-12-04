@@ -8,6 +8,18 @@ Format: `MAJOR.MINOR.PATCH`
 To bump the version: `./tool/version.sh major|minor|patch`.
 Each version merged into `main` produces a `vX.Y.Z` release with the Android APKs, the iOS `.ipa` and the computer versions (Windows, Linux, macOS).
 
+## [2.0.1] - 2026-12-04
+
+Clearer behavior when every playback server is blocked, a fix for the fast-skip guard, and OnoOS on the roadmap.
+
+- **What was wrong on computers (and phones)**: nothing specific to Windows, Linux or macOS. On 2026-12-04 the public servers were all failing at the same time: the only Invidious server with an open API answered "403 forbidden" to every song, the Piped servers that still answer said YouTube blocks them ("SignInConfirmNotBotException"), the others were unreachable or gone, and YouTube asked for a bot check on direct requests. The same answers come from any network, not only from the computer versions.
+- **Blocked servers are set aside**: an instance that answers 401/403 to its API, or says YouTube blocks it (bot check), is now set aside for a while like a server that is down, instead of being tried first again for every song. The next songs try other servers.
+- **More servers tried when the first ones are down**: when the three servers tried for a song are all down, up to three more are tried before giving up on that song.
+- **Stops with a clear message when no server works**: when every public server tried is down and YouTube blocks direct playback, Osound stops on the current song with "No playback server is answering right now…" (in all four languages) instead of failing three songs in a row through the queue. Play or skip tries again, with the servers that came back.
+- **Fast-skip guard fixed**: leaving a song that failed to load no longer counts as a quick skip, and the "let this song play 10 s" lock no longer stays on a song that can't play (before, every skip was refused until another song played).
+- **"YouTube blocks playback" message** only when YouTube itself refused; an instance's 403 no longer triggers it.
+- **OnoOS on the roadmap and in the README**: Osound will be natively compatible with OnoOS, with an optional checkbox (unticked by default) in the OnoOS installer to install Osound with the system.
+
 ## [2.0.0] - 2026-12-04
 
 Osound on computers: Windows, Linux and macOS, built and published in the same release as Android and iOS.

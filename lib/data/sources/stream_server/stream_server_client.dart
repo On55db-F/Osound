@@ -113,6 +113,14 @@ class StreamServerClient {
       if (status == null && e.type != DioExceptionType.badResponse) {
         throw NetworkException('serveur de lecture injoignable', e);
       }
+      // The instance itself is blocked by YouTube (bot check on its side):
+      // it will fail the same way for every song for a while.
+      if (isBotBlockedBody('${e.response?.data ?? ''}')) {
+        throw ServerException(
+            'serveur de lecture : $kBlockedByYouTube (HTTP $status)',
+            statusCode: status,
+            cause: e);
+      }
       throw ServerException('serveur de lecture : HTTP $status',
           statusCode: status, cause: e);
     } on FormatException {
@@ -125,6 +133,22 @@ class StreamServerClient {
   void close() {}
 }
 
+/// Marker put in the error message when an instance says YouTube blocks it.
+/// [isInstanceWideFailure] looks for it.
+const kBlockedByYouTube = 'bloqué par YouTube';
+
+/// Whether an error answer from an instance says YouTube blocks the
+/// instance itself (Piped: `SignInConfirmNotBotException` in an HTTP 500;
+/// Invidious: "Sign in to confirm you're not a bot"), rather than this one
+/// song being unavailable.
+bool isBotBlockedBody(String body) {
+  final text = body.toLowerCase();
+  return text.contains('signinconfirmnotbot') ||
+      text.contains('not a bot') ||
+      text.contains('temporarily blocked') ||
+      text.contains('login_required');
+}
+
 class _NotThisKind implements Exception {
   const _NotThisKind();
 }
@@ -135,7 +159,11 @@ class _NotThisKind implements Exception {
 ResolvedStream parseInvidiousAudio(Map<String, dynamic> json, Uri base,
     {FormatChoice choice = kDefaultFormatChoice}) {
   final error = json['error'];
-  if (error != null) throw StreamUnavailableException('serveur : $error');
+  if (error != null) {
+    throw StreamUnavailableException(isBotBlockedBody('$error')
+        ? 'serveur : $kBlockedByYouTube ($error)'
+        : 'serveur : $error');
+  }
   final formats = (json['adaptiveFormats'] as List? ?? const [])
       .whereType<Map>()
       .where((f) => '${f['type'] ?? ''}'.startsWith('audio/') && f['url'] != null)
@@ -169,8 +197,11 @@ ResolvedStream parsePipedAudio(Map<String, dynamic> json,
       .where((s) => s['url'] != null && s['videoOnly'] != true)
       .toList();
   if (streams.isEmpty) {
-    throw StreamUnavailableException(
-        error != null ? 'serveur : $error' : 'aucun flux audio sur le serveur');
+    throw StreamUnavailableException(error == null
+        ? 'aucun flux audio sur le serveur'
+        : isBotBlockedBody('$error')
+            ? 'serveur : $kBlockedByYouTube ($error)'
+            : 'serveur : $error');
   }
   final best = _best(
     streams,

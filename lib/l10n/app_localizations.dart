@@ -583,6 +583,12 @@ abstract class AppLocalizations {
   /// **'This song can\'t be played ({detail}).'**
   String errorUnavailable(String detail);
 
+  /// Every playback server (public Invidious/Piped instances and YouTube directly) is blocked or down at the moment.
+  ///
+  /// In en, this message translates to:
+  /// **'No playback server is answering right now: YouTube is blocking the public servers. Try again in a few minutes, or set your own server in Settings (Invidious or Piped server).'**
+  String get errorNoServer;
+
   /// No description provided for @errorUnexpected.
   ///
   /// In en, this message translates to:

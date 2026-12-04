@@ -904,14 +904,22 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
 
     // Several failures in a row (network down, broken source): stop
     // instead of looping and draining the battery.
-    if (_consecutiveErrors < _maxConsecutiveErrors && _atQueueEnd && _infiniteActive) {
+    if (error is! NoServerAvailableException &&
+        _consecutiveErrors < _maxConsecutiveErrors &&
+        _atQueueEnd &&
+        _infiniteActive) {
       await _topUpQueue();
       if (token != _loadToken) return;
     }
-    final next = _peekNext();
-    if (_consecutiveErrors >= _maxConsecutiveErrors || next == null) {
+    // No server can play anything right now (all public instances down and
+    // YouTube blocking): the next songs would fail the same way, so stop on
+    // this one instead of running through the queue. Play again (or a
+    // skip) tries again, with the servers that came back.
+    final noServer = error is NoServerAvailableException;
+    final next = noServer ? null : _peekNext();
+    if (noServer || _consecutiveErrors >= _maxConsecutiveErrors || next == null) {
       _loading = false;
-      diag.error('Arrêt : ${_consecutiveErrors >= _maxConsecutiveErrors ? '$_consecutiveErrors titres en échec d\'affilée' : 'fin de la file'}');
+      diag.error('Arrêt : ${noServer ? 'aucun serveur de lecture disponible' : _consecutiveErrors >= _maxConsecutiveErrors ? '$_consecutiveErrors titres en échec d\'affilée' : 'fin de la file'}');
       playbackState.add(playbackState.value.copyWith(
         processingState: AudioProcessingState.error,
         playing: false,
@@ -1008,7 +1016,8 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   // to another one, so nothing is limited. With fewer than two, after 3
   // skips in a row each within 5 s of the song's start, the song that comes
   // next has to play 10 s before the following skip; a short message says
-  // so. Songs from the disk or the phone's files are never limited.
+  // so. Songs from the disk or the phone's files are never limited, and
+  // neither is leaving a song that failed to load.
 
   static const _fastSkipWindow = Duration(seconds: 5);
   static const _fastSkipLimit = 3;
@@ -1020,6 +1029,15 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
   bool _allowSkip(String targetId) {
     final played = _player.position;
     final needsNetwork = !isLocalTrackId(targetId) && _cache.cachedFile(targetId) == null;
+    // The current song failed to load (playback stopped on an error): it
+    // can never play 10 s, so it neither holds a lock nor counts as a quick
+    // skip. Leaving a song that didn't play is not "skipping fast"; before
+    // 2.0.1 the lock stayed on such a song and every skip was refused.
+    if (playbackState.value.processingState == AudioProcessingState.error) {
+      _skipLocked = false;
+      _fastSkips = 0;
+      return true;
+    }
     if (_skipLocked) {
       if (played >= _skipCooldown) {
         _skipLocked = false;

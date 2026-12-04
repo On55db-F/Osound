@@ -4,7 +4,8 @@
 //
 // Two kinds of failures are kept apart:
 //  - instance-wide (unreachable, timeout, 502/503/504 gateway errors, 429
-//    rate limit, 410 gone, non-JSON page, a web page sent instead of the
+//    rate limit, 410 gone, 401/403 API refused, the instance saying YouTube
+//    blocks it (bot check), non-JSON page, a web page sent instead of the
 //    audio): the instance is set aside for a
 //    short, growing time (1 min, 2 min, 4 min… up to 15 min), then tried
 //    again. One success clears everything.
@@ -23,6 +24,7 @@ import 'dart:async';
 import 'dart:math';
 
 import '../../../core/errors.dart';
+import 'stream_server_client.dart' show kBlockedByYouTube;
 
 class InstanceHealth {
   InstanceHealth({DateTime Function()? clock}) : _now = clock ?? DateTime.now;
@@ -131,6 +133,8 @@ bool isInstanceWideFailure(Object error) {
   if (error is TimeoutException || error is NetworkException) return true;
   // A web page instead of the audio (bot protection, maintenance page).
   if (error is NotAudioResponseException) return true;
+  // YouTube blocks the instance itself: every song fails the same way.
+  if (error is SourceException && error.message.contains(kBlockedByYouTube)) return true;
   if (error is StreamUnavailableException) {
     final cause = error.cause;
     if (cause is NetworkException || cause is TimeoutException) return true;
@@ -143,7 +147,15 @@ bool isInstanceWideFailure(Object error) {
     final status = error.statusCode;
     // No status: non-JSON page (maintenance, captcha, parked domain…).
     if (status == null) return true;
-    return status == 410 || status == 429 || status == 502 || status == 503 || status == 504;
+    // 401/403 on the API: the instance refuses API clients (or this one)
+    // for every song, not just this track.
+    return status == 401 ||
+        status == 403 ||
+        status == 410 ||
+        status == 429 ||
+        status == 502 ||
+        status == 503 ||
+        status == 504;
   }
   return false;
 }

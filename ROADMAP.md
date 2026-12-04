@@ -142,6 +142,14 @@ Ordered by priority, items that others depend on first. Everything after 2.0.0 f
 
 - Large controls for driving, and Osound in Android Auto and CarPlay.
 
+## OnoOS
+
+[OnoOS](https://github.com/On55db-F/OnoOS) is an open-source operating system, also made by On55db, that aims to run Windows applications and drivers natively (NT-compatible, written from scratch), with no telemetry and light on modest hardware. It shares Osound's goals: privacy first, performance, and fully open source.
+
+- **Native support**: Osound will run on OnoOS natively, as a first-class app, with its media keys, system media controls, close behavior and updates working there like on the other computers.
+- **Optional install with the system**: OnoOS's installer will have an Osound checkbox, unticked by default, to install Osound at the same time as the system. Nothing is installed unless you tick it, and it can be uninstalled like any other app afterwards.
+- **When**: OnoOS is at an early planning stage and has no bootable image yet, so this comes once OnoOS can install and run applications. Progress is followed on the [OnoOS roadmap](https://github.com/On55db-F/OnoOS/blob/main/ROADMAP.md).
+
 ## Later
 
 More items will be added later.

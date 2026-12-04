@@ -70,6 +70,11 @@ class InnerTubeMusicSource implements MusicSource {
   /// Public instances tried per track (each one costs up to a few seconds).
   static const _maxInstancesPerTrack = 3;
 
+  /// When every instance tried for a track turned out to be down (not just
+  /// unable to play this song), a few more healthy ones are tried before
+  /// giving up, so one song can reach past a run of dead instances.
+  static const _maxInstancesWhenDown = 6;
+
   static const _publicLabel = 'instances publiques';
 
   /// youtube_explode created lazily: its cost is only paid when falling
@@ -248,6 +253,9 @@ class InnerTubeMusicSource implements MusicSource {
   /// [prefetch]: only the first strategy is tried (see [resolveStream]).
   Future<ResolvedStream> _resolveUncached(String trackId, {bool prefetch = false}) async {
     final failures = <String>[];
+    // Set when every public instance tried was down (see
+    // [_resolveWithPublicInstances]).
+    var publicDown = false;
     final choice = _formatChoice();
     if (!prefetch) diag.log('Qualité audio : ${choice.quality.name}');
 
@@ -313,6 +321,7 @@ class InnerTubeMusicSource implements MusicSource {
         diag.error('$label : réseau indisponible (${e.message})');
         rethrow;
       } catch (e) {
+        if (e is _InstancesDown) publicDown = true;
         failures.add('$label: ${_short(e)}');
         _noteBlock(label, failures.last);
       }
@@ -325,17 +334,29 @@ class InnerTubeMusicSource implements MusicSource {
       throw StreamUnavailableException(failures.join(' | '));
     }
 
-    // Every strategy hit one of YouTube's anti-bot protections: say so first,
-    // so the on-screen message is clear (it only shows the beginning).
-    final blocked = failures.every((f) =>
+    // Every YouTube strategy hit one of YouTube's anti-bot protections: say
+    // so first, so the on-screen message is clear (it only shows the
+    // beginning). Instance errors are left out: an instance's 403 says
+    // nothing about YouTube.
+    bool isBlock(String f) =>
         f.contains('not a bot') ||
         f.contains('refusée') ||
         f.contains('403') ||
-        f.contains('unplayable'));
-    throw StreamUnavailableException([
+        f.contains('unplayable');
+    final youtube = failures.where((f) => !f.startsWith(_publicLabel)).toList();
+    final blocked = youtube.isNotEmpty ? youtube.every(isBlock) : failures.every(isBlock);
+    final text = [
       if (blocked) 'YouTube bloque la lecture (protection anti-robot)',
       ...failures,
-    ].join(' | '));
+    ].join(' | ');
+    // Public instances all down AND YouTube blocking (or skipped because it
+    // blocked a moment ago): no server can play anything right now, so the
+    // player stops instead of failing song after song.
+    if (publicDown && youtube.every(isBlock)) {
+      diag.error('Aucun serveur de lecture disponible pour le moment');
+      throw NoServerAvailableException(text);
+    }
+    throw StreamUnavailableException(text);
   }
 
   /// When each YouTube strategy (direct / explode) was last blocked by
@@ -503,7 +524,11 @@ class InnerTubeMusicSource implements MusicSource {
     diag.log('Instances essayées : ${tried.map((u) => Uri.parse(u).host).join(', ')}'
         '${benched > 0 ? ' ($benched sur ${all.length} mises de côté)' : ''}');
     final errors = <String>[];
-    for (final url in tried) {
+    // Whether every instance tried so far is down (set aside), rather than
+    // unable to play this song.
+    var allDown = true;
+    for (var i = 0; i < tried.length; i++) {
+      final url = tried[i];
       final base = Uri.parse(url);
       Object error;
       try {
@@ -531,8 +556,25 @@ class InnerTubeMusicSource implements MusicSource {
           ? '${base.host} semble hors service : mise de côté ${_duration(bench)}'
           : '${base.host} : erreur propre à ce titre, l\'instance reste prioritaire '
               'pour les autres titres');
+      if (bench == null) allDown = false;
+      // Last instance planned and all of them were down: try a few more
+      // healthy ones (not when prefetching in the background).
+      if (i == tried.length - 1 && allDown && !prefetch &&
+          tried.length < _maxInstancesWhenDown) {
+        final more = instanceHealth
+            .order(all, trackId)
+            .where((u) => !tried.contains(u) && !instanceHealth.isBenched(u))
+            .take(_maxInstancesWhenDown - tried.length)
+            .toList();
+        if (more.isNotEmpty) {
+          diag.log('Instances hors service : essai de '
+              '${more.map((u) => Uri.parse(u).host).join(', ')}');
+          tried.addAll(more);
+        }
+      }
     }
-    throw StreamUnavailableException(errors.join(' ; '));
+    final message = errors.join(' ; ');
+    throw allDown ? _InstancesDown(message) : StreamUnavailableException(message);
   }
 
   static String _duration(Duration d) =>
@@ -648,4 +690,10 @@ class InnerTubeMusicSource implements MusicSource {
     _directory?.close();
     _explode?.close();
   }
+}
+
+/// Every public instance tried for a track was down (set aside), none just
+/// unable to play that song.
+class _InstancesDown extends StreamUnavailableException {
+  const _InstancesDown(super.message);
 }

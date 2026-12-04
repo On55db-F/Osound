@@ -206,6 +206,10 @@ This is needed because Osound is not signed by Apple (Apple's developer program 
 
 **To uninstall**, drag Osound from **Applications** to the Trash.
 
+### OnoOS (planned)
+
+Osound will be natively compatible with **[OnoOS](https://github.com/On55db-F/OnoOS)**, the open-source, telemetry-free operating system also made by On55db. When you install OnoOS, an **optional checkbox** (unticked by default) will let you install Osound at the same time. OnoOS is still at an early planning stage, with no version to install yet: see the [roadmap](ROADMAP.md#onoos).
+
 ### Using Osound on a computer
 
 - **Media keys and system controls**: play/pause, next and previous work from your keyboard, the Windows media overlay, your Linux desktop's media widget, or the macOS Control Center and menu bar.
@@ -230,6 +234,7 @@ This is needed because Osound is not signed by Apple (Apple's developer program 
 | Equalizer | ✅ Works on Android; not available on iPhone and computers yet |
 | iOS version | ✅ Released, same features as Android (installed with SideStore) |
 | Computer versions (Windows, Linux, macOS) | ✅ New in 2.0, same features as phones except the equalizer: please report anything that doesn't work |
+| OnoOS | 🗓️ Planned: native support and an optional checkbox to install Osound with OnoOS (OnoOS is at an early planning stage) |
 
 If a song doesn't play, open the **Now Playing** screen, tap **🐞**, copy the report and share it in an [issue](https://github.com/On55db-F/Osound/issues). It helps a lot.
 
