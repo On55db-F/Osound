@@ -6,6 +6,16 @@ Osound is an open-source music app for Android, iOS, Windows, Linux and macOS. S
 
 > **Version 2.0: Osound is now on computers too** (Windows, Linux, macOS), with the same features as on phones. Search, playback with infinite play and smooth transitions, themes, the library and its backup, playlist sharing, imports from other music apps, your own music files, sound settings (quality, normalization, equalizer, volume limiter), battery settings, presets and built-in updates work, on Android, iOS and computers. The music comes from YouTube, which regularly changes the way it serves it, so a track may sometimes fail to play. See [Current status](#current-status).
 
+> [!IMPORTANT]
+> **Help fund Osound Provider: €30 / $30 a month.**
+> Today Osound plays music through public Invidious servers run by volunteers. More and more of them are blocked by YouTube or closed to apps, which is why a song sometimes refuses to play. **Osound Provider** would be a private Invidious server dedicated to Osound, hosted on a VPS at [Infomaniak](https://www.infomaniak.com/) in Switzerland (strong privacy, GDPR and Swiss FADP compliant, ISO-certified data centers), so playback stays reliable and as private as possible.
+> - **Goal:** €30 or $30 per month, which covers the server.
+> - **What it changes:** a server that answers Osound first, watched and fixed quickly when YouTube changes something. No server can promise 100 % uptime, but it would be far more reliable than today's public servers, and public servers stay as a backup.
+> - **Privacy:** no account, no ads, no listening history kept on the server; Osound still collects nothing.
+> - **How to help:** donation link coming soon. <!-- TODO: add the donation link (GitHub Sponsors, Ko-fi or Liberapay) -->
+>
+> Details in the [roadmap](ROADMAP.md#osound-provider-looking-for-funding).
+
 ---
 
 ## Why Osound?

@@ -34,6 +34,17 @@ What's planned for Osound, in order of priority. Details of each release are in 
 - ✅ **Desktop version** (2.0.0): Windows, Linux and macOS with the same features, settings and presets as on phones (except the equalizer, Android only for now); the backup file moves a library between phone and computer. Media keys and system media controls (Windows media overlay, Linux MPRIS, macOS Now Playing), close behavior applied to the window. Built and published in the same release as Android and iOS: Windows installer and portable version, Linux AppImage, macOS `.dmg` (not signed by Apple, with honest install steps).
 - ✅ **Fast-skip guard** and **themes in presets and backups** (1.9.1): public servers rechecked; when fewer than two servers work, three quick skips in a row ask to let the song play 10 s, so the servers don't reject the app; themes that come with Osound go into presets and backup files (never your own photo).
 
+## Osound Provider (looking for funding)
+
+**Funding needed: €30 or $30 per month.** Donation link coming soon.
+<!-- TODO: add the donation link (GitHub Sponsors, Ko-fi or Liberapay) -->
+
+- **What**: a private Invidious server dedicated to Osound, so the app no longer depends only on public servers, which YouTube increasingly blocks or which close their API to apps.
+- **Where**: a VPS at [Infomaniak](https://www.infomaniak.com/), hosted in Switzerland: privacy-focused, GDPR and Swiss FADP compliant, ISO-certified data centers.
+- **Why**: reliable playback (the goal is as close to 100 % uptime as possible; no host can guarantee it, so public servers stay as an automatic backup) and maximum privacy (no account, no ads, no listening history or logs kept on the server).
+- **In the app**: Osound Provider tried first, then the public servers, with no setting to change. Like everything in Osound, the "Your data" page will say exactly what the server sees.
+- **When**: as soon as the monthly funding is reached.
+
 ## Next
 
 Ordered by priority, items that others depend on first. Everything after 2.0.0 follows the Osound policy: privacy first (anything that sends data outside Osound is off by default and explained before it is turned on), security, and no cost in performance or battery; computed on the device whenever possible.
