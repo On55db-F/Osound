@@ -22,7 +22,7 @@ class PipePipeSource implements MusicSource {
   /// Stratégies / clients ayant échoué récemment par `trackId`.
   final Map<String, Set<String>> _failedStrategiesByTrack = {};
 
-  /// Compteur de serveurs/stratégies jugés fonctionnels.
+  /// Nombre de stratégies/serveurs jugés fonctionnels récemment.
   int _workingServers = 1;
 
   bool get _isAndroidSupported => !kIsWeb && Platform.isAndroid;
@@ -39,12 +39,12 @@ class PipePipeSource implements MusicSource {
       return const [];
     }
 
-    final raw = await _channel.invokeMethod<List<dynamic>>(
+    final raw = await _channel.invokeListMethod>(
       'search',
-      {'query': query},
+      {'query': query.trim()},
     );
 
-    if (raw == null) return const [];
+    if (raw == null || raw.isEmpty) return const [];
     return _parseTrackList(raw);
   }
 
@@ -67,9 +67,9 @@ class PipePipeSource implements MusicSource {
     final excludedStrategies =
         (_failedStrategiesByTrack[trackId] ?? const <String>{}).toList();
 
-    Map<dynamic, dynamic>? payload;
+    Map<String, dynamic>? payload;
     try {
-      payload = await _channel.invokeMethod>(
+      payload = await _channel.invokeMapMethod<String, dynamic>(
         'resolveStream',
         {
           'trackId': trackId,
@@ -78,10 +78,11 @@ class PipePipeSource implements MusicSource {
         },
       );
     } on PlatformException catch (e) {
-      // Si le PoToken est rejeté ou expiré, on tente un refresh unique puis un nouvel essai.
-      if (_looksLikeTokenError(e)) {
+      // En préchargement (prefetch), on évite de forcer un renouvellement lourd
+      // de PoToken : si la piste est jouée, une résolution complète aura lieu.
+      if (!prefetch && _looksLikeTokenError(e)) {
         await refreshPoToken(force: true);
-        payload = await _channel.invokeMethod>(
+        payload = await _channel.invokeMapMethod<String, dynamic>(
           'resolveStream',
           {
             'trackId': trackId,
@@ -98,29 +99,33 @@ class PipePipeSource implements MusicSource {
       throw StateError('Réponse vide de l\'extracteur PipePipe pour $trackId');
     }
 
-    final map = Map<String, dynamic>.from(payload);
-    final urlString = map['url'] as String?;
+    final urlString = (payload['url'] as String?)?.trim();
     if (urlString == null || urlString.isEmpty) {
       throw StateError('Aucune URL audio retournée pour $trackId');
     }
 
-    final expiresAtMs = _toInt(map['expiresAtMs']);
+    final parsedUri = Uri.tryParse(urlString);
+    if (parsedUri == null || !parsedUri.hasScheme) {
+      throw StateError('URL audio invalide retournée pour $trackId : $urlString');
+    }
+
+    final expiresAtMs = _toInt(payload['expiresAtMs']);
     final resolved = ResolvedStream(
-      url: Uri.parse(urlString),
-      headers: _mapHeaders(map['headers']),
-      mimeType: map['mimeType'] as String?,
-      bitrate: _toInt(map['bitrate']),
+      url: parsedUri,
+      headers: _mapHeaders(payload['headers']),
+      mimeType: payload['mimeType'] as String?,
+      bitrate: _toInt(payload['bitrate']),
       expiresAt: expiresAtMs != null
           ? DateTime.fromMillisecondsSinceEpoch(expiresAtMs)
           : DateTime.now().add(cacheTtl),
-      contentLength: _toInt(map['contentLength']),
-      strategy: (map['strategy'] as String?) ?? 'pipepipe_potoken',
-      loudnessDb: (map['loudnessDb'] as num?)?.toDouble(),
-      origin: map['origin'] as String?,
+      contentLength: _toInt(payload['contentLength']),
+      strategy: (payload['strategy'] as String?) ?? 'pipepipe_potoken',
+      loudnessDb: (payload['loudnessDb'] as num?)?.toDouble(),
+      origin: (payload['origin'] as String?) ?? 'pipepipe',
     );
 
     _streamCache[trackId] = resolved;
-    _workingServers = _toInt(map['workingServers']) ?? 1;
+    _workingServers = (_toInt(payload['workingServers']) ?? 1).clamp(0, 99);
     return resolved;
   }
 
@@ -130,7 +135,7 @@ class PipePipeSource implements MusicSource {
       return (name: playlistId, tracks: const <Track>[]);
     }
 
-    final raw = await _channel.invokeMethod>(
+    final raw = await _channel.invokeMapMethod<String, dynamic>(
       'playlist',
       {'playlistId': playlistId},
     );
@@ -152,12 +157,12 @@ class PipePipeSource implements MusicSource {
       return const [];
     }
 
-    final raw = await _channel.invokeMethod<List<dynamic>>(
+    final raw = await _channel.invokeListMethod>(
       'related',
       {'trackId': trackId},
     );
 
-    if (raw == null) return const [];
+    if (raw == null || raw.isEmpty) return const [];
     return _parseTrackList(raw);
   }
 
@@ -171,10 +176,10 @@ class PipePipeSource implements MusicSource {
     _streamCache.remove(trackId);
 
     final strategyToSkip = failedStrategy ?? failed?.strategy;
-    if (strategyToSkip != null && strategyToSkip.isNotEmpty) {
+    if (strategyToSkip != null && strategyToSkip.trim().isNotEmpty) {
       _failedStrategiesByTrack
           .putIfAbsent(trackId, () => <String>{})
-          .add(strategyToSkip);
+          .add(strategyToSkip.trim());
     }
 
     if (error != null && _workingServers > 1) {
@@ -212,7 +217,7 @@ class PipePipeSource implements MusicSource {
   }
 
   bool _looksLikeTokenError(PlatformException e) {
-    final msg = '${e.code} ${e.message ?? ''}'.toLowerCase();
+    final msg = '${e.code} ${e.message ?? ''} ${e.details ?? ''}'.toLowerCase();
     return msg.contains('403') ||
         msg.contains('token') ||
         msg.contains('potoken') ||
