@@ -3,6 +3,7 @@ package org.osound.osound
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.downloader.Request as ExtractorRequest
 import org.schabi.newpipe.extractor.downloader.Response as ExtractorResponse
@@ -32,9 +33,7 @@ class OkHttpDownloader(
         }
 
         val body = request.dataToSend()?.let { bytes ->
-            val contentType = builder.build().header("Content-Type")?.let {
-                okhttp3.MediaType.parse(it)
-            }
+            val contentType = builder.build().header("Content-Type")?.toMediaTypeOrNull()
             bytes.toRequestBody(contentType)
         }
 
