@@ -5,4 +5,4 @@
 // ./tool/version.sh (checked by test/app_version_test.dart).
 // =============================================================================
 
-const kAppVersion = '2.0.1';
+const kAppVersion = '2.1.0';

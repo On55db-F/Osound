@@ -1,4 +1,4 @@
-// Parsers for Invidious / Piped answers and their public instance lists,
+// Parsers for Invidious answers and the public instance list,
 // on synthetic data mimicking the real structure.
 
 import 'dart:convert';
@@ -21,22 +21,6 @@ void main() {
     expect(parseInvidiousInstances(body), ['https://a.example', 'https://c.example']);
   });
 
-  test('parsePipedInstances reads the API column of the table', () {
-    const body = '''
----
-title: "Public instances"
----
-Text with a [link](https://piped.video).
-
-Instance Name | Instance API URL | Instance Location(s) | CDN | Registered Users
---- | --- | --- | --- | ---
-kavin.rocks (Official) | https://pipedapi.kavin.rocks | 🇺🇸 | Yes | ![](https://pipedapi.kavin.rocks/registered/badge)
-other | https://api.other.example/ | 🇩🇪 | No | ![](https://api.other.example/registered/badge)
-''';
-    expect(parsePipedInstances(body),
-        ['https://pipedapi.kavin.rocks', 'https://api.other.example']);
-  });
-
   test('parseInvidiousAudio prefers AAC/MP4 and resolves relative URLs', () {
     final base = Uri.parse('https://inv.example');
     final stream = parseInvidiousAudio({
@@ -52,20 +36,8 @@ other | https://api.other.example/ | 🇩🇪 | No | ![](https://api.other.examp
     expect(stream.expiresAt, DateTime.fromMillisecondsSinceEpoch(2000000000 * 1000));
   });
 
-  test('parsePipedAudio picks the best MP4 stream', () {
-    final stream = parsePipedAudio({
-      'audioStreams': [
-        {'url': 'https://proxy.example/a?itag=139', 'mimeType': 'audio/mp4', 'bitrate': 48000, 'videoOnly': false},
-        {'url': 'https://proxy.example/a?itag=140', 'mimeType': 'audio/mp4', 'bitrate': 130000, 'contentLength': 42, 'videoOnly': false},
-        {'url': 'https://proxy.example/a?itag=251', 'mimeType': 'audio/webm', 'bitrate': 160000, 'videoOnly': false},
-      ],
-    });
-    expect(stream.url.queryParameters['itag'], '140');
-    expect(stream.contentLength, 42);
-  });
-
   test('no audio stream -> StreamUnavailableException', () {
-    expect(() => parsePipedAudio({'audioStreams': []}),
+    expect(() => parseInvidiousAudio({'adaptiveFormats': []}, Uri.parse('https://x')),
         throwsA(isA<StreamUnavailableException>()));
     expect(() => parseInvidiousAudio({'error': 'blocked'}, Uri.parse('https://x')),
         throwsA(isA<StreamUnavailableException>()));

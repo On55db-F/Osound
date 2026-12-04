@@ -150,9 +150,9 @@
       }
     }
   },
-  "errorNoServer": "No playback server is answering right now: YouTube is blocking the public servers. Try again in a few minutes, or set your own server in Settings (Invidious or Piped server).",
+  "errorNoServer": "No playback server is answering right now: YouTube is blocking the public servers. Try again in a few minutes, or set your own Invidious server in Settings (Audio source).",
   "@errorNoServer": {
-    "description": "Every playback server (public Invidious/Piped instances and YouTube directly) is blocked or down at the moment."
+    "description": "Every playback server (PipePipe, public Invidious instances and YouTube directly) is blocked or down at the moment."
   },
   "errorUnexpected": "An unexpected error occurred.",
   "playerError": "“{title}”: {message}",
@@ -298,7 +298,7 @@
     }
   },
   "audioSource": "Audio source",
-  "sourceAutoLabel": "Automatic (public instances)",
+  "sourceAutoLabel": "Automatic classic",
   "sourceManualUnset": "My server (not chosen yet)",
   "sourceManualHost": "My server: {host}",
   "@sourceManualHost": {
@@ -335,11 +335,11 @@
       }
     }
   },
-  "audioSourceNote": "Search and artwork come from YouTube Music. The sound can go through an Invidious or Piped server, free projects that handle YouTube's protections on their side. Audio quality is the same either way.",
-  "sourceAutoTitle": "Automatic",
-  "sourceAutoDesc": "Public Invidious and Piped instances, picked from their official lists (recommended)",
+  "audioSourceNote": "Search and artwork come from YouTube Music. The sound is found by PipePipe on Android, or goes through an Invidious server, a free project that handles YouTube's protections on its side. Audio quality is the same either way.",
+  "sourceAutoTitle": "Automatic classic",
+  "sourceAutoDesc": "Secondary. Public Invidious instances, picked from their official list",
   "sourceManualTitle": "My server",
-  "sourceManualDesc": "An Invidious or Piped instance you choose (your own, for example)",
+  "sourceManualDesc": "An Invidious instance you choose (your own, for example)",
   "sourceOffTitle": "Off",
   "sourceOffDesc": "YouTube directly, no server in between",
   "instancesNotFetched": "List not fetched yet",
@@ -363,7 +363,7 @@
   "refreshList": "Refresh the list",
   "serverAddress": "Server address",
   "serverAddressHint": "https://invidious.example.org",
-  "serverAddressHelper": "For Piped, use its API address (often pipedapi.…)",
+  "serverAddressHelper": "The address of your Invidious instance",
   "testAndSave": "Test and save",
   "audioSourcePrivacy": "Privacy: the chosen server sees which songs you play and your IP address, like YouTube. Osound sends it nothing else.",
   "decimalSeparator": ".",
@@ -624,9 +624,9 @@
   "leavesPhone": "What leaves the device",
   "leavesPhoneNote": "As with any connection, each of these servers sees your IP address. Everything goes over HTTPS.",
   "youtubeServers": "YouTube and YouTube Music",
-  "dataYoutubeText": "Your searches, the ID of the songs you play (for info, suggestions and sound) and the anonymous session. When the sound doesn't go through an Invidious or Piped server, it comes straight from YouTube (googlevideo.com). Never your library or your history.",
-  "streamServerTitle": "Invidious or Piped server",
-  "dataServerAuto": "Automatic mode: the ID of the song you play, sent to a public instance. The list of instances comes from api.invidious.io and the Piped documentation on GitHub (once a day at most).",
+  "dataYoutubeText": "Your searches, the ID of the songs you play (for info, suggestions and sound) and the anonymous session. When the sound doesn't go through an Invidious server, it comes straight from YouTube (googlevideo.com), PipePipe included. Never your library or your history.",
+  "streamServerTitle": "Audio source",
+  "dataServerAuto": "Automatic classic mode: the ID of the song you play, sent to a public Invidious instance. The list of instances comes from api.invidious.io (once a day at most).",
   "dataServerManual": "My server mode: the ID of the song you play, sent to {host}.",
   "@dataServerManual": {
     "placeholders": {
@@ -1077,5 +1077,12 @@
   "equalizerDesktopNote": "The equalizer works on Android only for now: on computers, Osound's player doesn't apply audio effects yet.",
   "soundDoseDesktop": "On a computer, use the limiter above and keep the system volume reasonable: most systems don't measure how loud your headphones are.",
   "copyAsText": "Copy as text",
-  "shareTextCopied": "Copied: paste it in any app or message"
+  "shareTextCopied": "Copied: paste it in any app or message",
+  "sourcePipePipeTitle": "PipePipe",
+  "sourcePipePipeDesc": "Recommended. PipePipe extractors first; public Invidious instances only after 2 failed attempts",
+  "sourcePipePipeLabel": "PipePipe · recommended",
+  "sourcePipePipeInfo": "PipePipe first, then Invidious",
+  "sourcePipePipeInfoDesc": "PipePipe finds the sound on this device. If it fails twice for a song, a public Invidious instance takes over.",
+  "sourcePipePipeNotHere": "PipePipe only works on Android for now: on this device, the public Invidious instances are used.",
+  "dataServerPipePipe": "PipePipe mode: the ID of the song you play, sent to YouTube by PipePipe, on this device. After 2 failed attempts, it is sent to a public Invidious instance instead."
 }

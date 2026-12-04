@@ -583,10 +583,10 @@ abstract class AppLocalizations {
   /// **'This song can\'t be played ({detail}).'**
   String errorUnavailable(String detail);
 
-  /// Every playback server (public Invidious/Piped instances and YouTube directly) is blocked or down at the moment.
+  /// Every playback server (PipePipe, public Invidious instances and YouTube directly) is blocked or down at the moment.
   ///
   /// In en, this message translates to:
-  /// **'No playback server is answering right now: YouTube is blocking the public servers. Try again in a few minutes, or set your own server in Settings (Invidious or Piped server).'**
+  /// **'No playback server is answering right now: YouTube is blocking the public servers. Try again in a few minutes, or set your own Invidious server in Settings (Audio source).'**
   String get errorNoServer;
 
   /// No description provided for @errorUnexpected.
@@ -958,7 +958,7 @@ abstract class AppLocalizations {
   /// No description provided for @sourceAutoLabel.
   ///
   /// In en, this message translates to:
-  /// **'Automatic (public instances)'**
+  /// **'Automatic classic'**
   String get sourceAutoLabel;
 
   /// No description provided for @sourceManualUnset.
@@ -1012,19 +1012,19 @@ abstract class AppLocalizations {
   /// No description provided for @audioSourceNote.
   ///
   /// In en, this message translates to:
-  /// **'Search and artwork come from YouTube Music. The sound can go through an Invidious or Piped server, free projects that handle YouTube\'s protections on their side. Audio quality is the same either way.'**
+  /// **'Search and artwork come from YouTube Music. The sound is found by PipePipe on Android, or goes through an Invidious server, a free project that handles YouTube\'s protections on its side. Audio quality is the same either way.'**
   String get audioSourceNote;
 
   /// No description provided for @sourceAutoTitle.
   ///
   /// In en, this message translates to:
-  /// **'Automatic'**
+  /// **'Automatic classic'**
   String get sourceAutoTitle;
 
   /// No description provided for @sourceAutoDesc.
   ///
   /// In en, this message translates to:
-  /// **'Public Invidious and Piped instances, picked from their official lists (recommended)'**
+  /// **'Secondary. Public Invidious instances, picked from their official list'**
   String get sourceAutoDesc;
 
   /// No description provided for @sourceManualTitle.
@@ -1036,7 +1036,7 @@ abstract class AppLocalizations {
   /// No description provided for @sourceManualDesc.
   ///
   /// In en, this message translates to:
-  /// **'An Invidious or Piped instance you choose (your own, for example)'**
+  /// **'An Invidious instance you choose (your own, for example)'**
   String get sourceManualDesc;
 
   /// No description provided for @sourceOffTitle.
@@ -1096,7 +1096,7 @@ abstract class AppLocalizations {
   /// No description provided for @serverAddressHelper.
   ///
   /// In en, this message translates to:
-  /// **'For Piped, use its API address (often pipedapi.…)'**
+  /// **'The address of your Invidious instance'**
   String get serverAddressHelper;
 
   /// No description provided for @testAndSave.
@@ -1756,19 +1756,19 @@ abstract class AppLocalizations {
   /// No description provided for @dataYoutubeText.
   ///
   /// In en, this message translates to:
-  /// **'Your searches, the ID of the songs you play (for info, suggestions and sound) and the anonymous session. When the sound doesn\'t go through an Invidious or Piped server, it comes straight from YouTube (googlevideo.com). Never your library or your history.'**
+  /// **'Your searches, the ID of the songs you play (for info, suggestions and sound) and the anonymous session. When the sound doesn\'t go through an Invidious server, it comes straight from YouTube (googlevideo.com), PipePipe included. Never your library or your history.'**
   String get dataYoutubeText;
 
   /// No description provided for @streamServerTitle.
   ///
   /// In en, this message translates to:
-  /// **'Invidious or Piped server'**
+  /// **'Audio source'**
   String get streamServerTitle;
 
   /// No description provided for @dataServerAuto.
   ///
   /// In en, this message translates to:
-  /// **'Automatic mode: the ID of the song you play, sent to a public instance. The list of instances comes from api.invidious.io and the Piped documentation on GitHub (once a day at most).'**
+  /// **'Automatic classic mode: the ID of the song you play, sent to a public Invidious instance. The list of instances comes from api.invidious.io (once a day at most).'**
   String get dataServerAuto;
 
   /// No description provided for @dataServerManual.
@@ -3144,6 +3144,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copied: paste it in any app or message'**
   String get shareTextCopied;
+
+  /// No description provided for @sourcePipePipeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'PipePipe'**
+  String get sourcePipePipeTitle;
+
+  /// No description provided for @sourcePipePipeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended. PipePipe extractors first; public Invidious instances only after 2 failed attempts'**
+  String get sourcePipePipeDesc;
+
+  /// No description provided for @sourcePipePipeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'PipePipe · recommended'**
+  String get sourcePipePipeLabel;
+
+  /// No description provided for @sourcePipePipeInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'PipePipe first, then Invidious'**
+  String get sourcePipePipeInfo;
+
+  /// No description provided for @sourcePipePipeInfoDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'PipePipe finds the sound on this device. If it fails twice for a song, a public Invidious instance takes over.'**
+  String get sourcePipePipeInfoDesc;
+
+  /// No description provided for @sourcePipePipeNotHere.
+  ///
+  /// In en, this message translates to:
+  /// **'PipePipe only works on Android for now: on this device, the public Invidious instances are used.'**
+  String get sourcePipePipeNotHere;
+
+  /// No description provided for @dataServerPipePipe.
+  ///
+  /// In en, this message translates to:
+  /// **'PipePipe mode: the ID of the song you play, sent to YouTube by PipePipe, on this device. After 2 failed attempts, it is sent to a public Invidious instance instead.'**
+  String get dataServerPipePipe;
 }
 
 class _AppLocalizationsDelegate

@@ -10,6 +10,11 @@
 // contrast ([ensureContrast]): an accent too close to the background is
 // made lighter or darker until it reads well, and text color follows the
 // background's brightness.
+//
+// Same look on every platform (2.1.0): iOS, macOS, Windows and Linux use the
+// Android design (bundled Roboto font, Android page transitions, normal
+// spacing instead of the compact desktop one, Android scrolling). Only the
+// iOS page transition is kept, for its swipe-from-the-edge to go back.
 // =============================================================================
 
 import 'dart:math' as math;
@@ -67,6 +72,17 @@ class OsoundTheme {
 
   static ThemeData dark() => build(const ThemePalette.classic());
 
+  /// Bundled font (pubspec.yaml), the one Android uses.
+  static const fontFamily = 'Roboto';
+
+  /// Page transitions: Android's everywhere, except on iOS where the native
+  /// one keeps the swipe-from-the-edge to go back.
+  static final Map<TargetPlatform, PageTransitionsBuilder> transitionBuilders = {
+    for (final platform in TargetPlatform.values)
+      platform: const PageTransitionsTheme().builders[
+          platform == TargetPlatform.iOS ? TargetPlatform.iOS : TargetPlatform.android]!,
+  };
+
   static ThemeData build(ThemePalette palette,
       {PageTransitionsTheme? pageTransitions}) {
     final dark = palette.brightness == Brightness.dark;
@@ -102,7 +118,12 @@ class OsoundTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: palette.transparent ? Colors.transparent : bg,
       canvasColor: palette.transparent ? Colors.transparent : bg,
-      pageTransitionsTheme: pageTransitions,
+      pageTransitionsTheme:
+          pageTransitions ?? PageTransitionsTheme(builders: transitionBuilders),
+      // Android sizes everywhere (computers default to a compact density).
+      visualDensity: VisualDensity.standard,
+      fontFamily: fontFamily,
+      typography: Typography.material2021(platform: TargetPlatform.android),
       // Plain ripple: InkSparkle runs a shader on every touch, the ripple
       // costs much less GPU for nearly the same look.
       splashFactory: InkRipple.splashFactory,

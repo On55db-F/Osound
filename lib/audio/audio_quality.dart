@@ -1,7 +1,7 @@
 // =============================================================================
 // Audio quality: which of the stream formats offered by the source is played.
 //
-// YouTube (and so Invidious / Piped) offers the same track in a few audio
+// YouTube (and so Invidious) offers the same track in a few audio
 // formats. The usual ones:
 //   itag 139  AAC (audio/mp4)    ~48 kbit/s
 //   itag 140  AAC (audio/mp4)    ~128 kbit/s

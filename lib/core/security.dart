@@ -5,7 +5,7 @@
 //    the recent apps screen and screenshots / screen recordings show a black
 //    screen. iOS (AppDelegate.swift): the app's content is covered while it
 //    is in the app switcher (iOS gives apps no way to block screenshots).
-//    Off by default; Settings > "Confidentialité et sécurité".
+//    Off by default; Settings > "Privacy and security".
 //
 // Other protections are static and need no switch: HTTPS only
 // (network_security_config.xml, App Transport Security on iOS), no cloud

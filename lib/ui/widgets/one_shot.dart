@@ -6,7 +6,7 @@
 // runs while the screen is still, so no frame is drawn and the GPU can
 // sleep. Drawn with Flutter's own transforms: no asset, no download.
 //
-// With reduced motion (the system setting or "Réduire les animations") the
+// With reduced motion (the system setting or "Reduce animations") the
 // animation is skipped entirely.
 // =============================================================================
 
