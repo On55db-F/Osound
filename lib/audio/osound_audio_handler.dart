@@ -102,6 +102,20 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
 
   late final AudioPlayer _player;
 
+  /// The Osound logo as an image file: shown by the media notification (and
+  /// lock screen, car, watch) for songs that have no artwork, instead of
+  /// the system's generic music note. Set once it is written (main.dart).
+  Uri? fallbackArtUri;
+
+  /// [item] as the OS should show it: with the Osound logo when it has no
+  /// artwork of its own.
+  MediaItem _forSystem(MediaItem item) {
+    final art = fallbackArtUri;
+    if (item.artUri != null || art == null) return item;
+    return item.copyWith(
+        artUri: art, extras: {...?item.extras, Track.fallbackArtKey: true});
+  }
+
   AudioPlayer _createPlayer() => AudioPlayer(
     audioPipeline: AudioPipeline(androidAudioEffects: [
       if (_equalizer != null) _equalizer,
@@ -525,7 +539,7 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
 
     final token = ++_loadToken;
     final item = items[index];
-    mediaItem.add(item);
+    mediaItem.add(_forSystem(item));
     _loading = true;
     _stallWatchdog?.cancel();
     _currentStream = null;
@@ -889,7 +903,8 @@ class OsoundAudioHandler extends BaseAudioHandler with SeekHandler {
     if (isLocalTrackId(item.id)) unawaited(_local?.setDuration(item.id, duration));
     final items = [...queue.value];
     if (index < items.length && items[index].id == updated.id) {
-      items[index] = updated;
+      // The queue keeps the song's own artwork (not the logo stand-in).
+      items[index] = items[index].copyWith(duration: duration);
       queue.add(items);
     }
   }
