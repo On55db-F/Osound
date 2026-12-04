@@ -3,7 +3,7 @@
 #
 #  - prepare: reads the version and decides whether a release is published.
 #  - android: signed APKs (one per architecture + universal).
-#  - ios:     unsigned .ipa (pre-release, installed with SideStore; no paid
+#  - ios:     unsigned .ipa (installed with SideStore; no paid
 #             Apple developer account needed) and the SideStore source
 #             osound-sidestore.json that points to it.
 #  - release: only from main, only for a new version, only if BOTH builds
@@ -68,9 +68,9 @@ jobs:
 
           cat >> release-notes.md <<EOF
 
-          ### iOS (pre-release)
+          ### iOS
 
-          \`osound-v$VERSION-ios.ipa\`: test build for iPhone and iPad (iOS 15 or later), same features as Android. It is not signed by Apple: install it with SideStore (see the README), which also installs updates and renews the app every 7 days. SideStore source: https://github.com/On55db-F/Osound/releases/latest/download/osound-sidestore.json
+          \`osound-v$VERSION-ios.ipa\`: for iPhone and iPad (iOS 15 or later), same features as Android. It is not signed by Apple: install it with SideStore (see the README), which also installs updates and renews the app every 7 days. SideStore source: https://github.com/On55db-F/Osound/releases/latest/download/osound-sidestore.json
           EOF
 
       - name: Keep the release notes

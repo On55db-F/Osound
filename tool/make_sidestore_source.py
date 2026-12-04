@@ -58,12 +58,12 @@ def main() -> None:
                 "localizedDescription": (
                     "Open-source music app: search any song, build playlists "
                     "and listen in the background, without an account, ads or "
-                    "tracking, built to save battery. iOS pre-release (same "
-                    "features as Android). The app is in French."
+                    "tracking, built to save battery. Same features as "
+                    "Android. English, French, Spanish and German."
                 ),
                 "iconURL": f"{RAW}/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
                 "tintColor": "2BD9A0",
-                "beta": True,
+                "beta": False,
                 "screenshotURLs": [],
                 "versions": [
                     {

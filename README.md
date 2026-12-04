@@ -2,7 +2,7 @@
 
 **Free music streaming, with no ads and no tracking, built to save your battery.**
 
-Osound is an open-source music app for Android and iOS (iOS is a pre-release for testing). Search for any song, build your playlists and listen in the background, without an account, without ads and without anyone watching what you listen to.
+Osound is an open-source music app for Android and iOS. Search for any song, build your playlists and listen in the background, without an account, without ads and without anyone watching what you listen to.
 
 > **Version 1.2.** Search, playback, the library and its backup, playlist sharing, imports from other music apps, your own music files, sound settings (quality, normalization, equalizer, volume limiter), battery settings, presets and built-in updates work. The iOS version is a first pre-release: same features as Android, but still being tested. The music comes from YouTube, which regularly changes the way it serves it, so a track may sometimes fail to play. See [Current status](#current-status).
 
@@ -54,7 +54,7 @@ Osound is an open-source music app for Android and iOS (iOS is a pre-release for
   - **Security**: private screen (hides Osound in recent apps and blocks screenshots; on iPhone it hides the app's content in the app switcher, since iOS doesn't let apps block screenshots) and the list of protections that are always on;
   - fewer animations (**Reduce animations**);
   - the app version, at the bottom.
-- **Built-in updates**: when you open Osound, it checks the official releases and, if there is a new version, says so in a small message; tap **View** to read its patch notes. One tap downloads the right file for your phone and installs it over the current app, keeping all your data. In Settings you choose which updates you get: all (default), minor, major, or manual (opens this page). On iPhone, the update is installed by SideStore in one tap (see [Install on iOS](#install-on-ios-pre-release)).
+- **Built-in updates**: when you open Osound, it checks the official releases and, if there is a new version, says so in a small message; tap **View** to read its patch notes. One tap downloads the right file for your phone and installs it over the current app, keeping all your data. In Settings you choose which updates you get: all (default), minor, major, or manual (opens this page). On iPhone, the update is installed by SideStore in one tap (see [Install on iOS](#install-on-ios)).
 - **Smooth and light interface**: short animations that run once and stop (nothing keeps moving in the background, to save battery): play and pause morph into each other, the repeat arrows turn once, the shuffle arrows cross over, the heart pops when you like a song, menus open from the button you tapped. A fast launch screen, and a **Reduce animations** setting for instant screen changes.
 - **Built-in diagnostics** (🐞 button on the Now Playing screen): if a song won't play, you can copy a short report and share it to help fix the problem. It never leaves your phone unless you share it yourself.
 
@@ -86,7 +86,7 @@ The app is available in English, French, Spanish and German. The diagnostics rep
 | | |
 |---|---|
 | **Android** | Android 7.0 (Nougat) or newer |
-| **iOS** | iOS 15 or newer, iPhone and iPad (pre-release, installed for free with SideStore; no computer needed on iOS 27+, see below) |
+| **iOS** | iOS 15 or newer, iPhone and iPad (installed for free with SideStore; no computer needed on iOS 27+, see below) |
 | **Internet** | Needed to search and play music |
 | **Storage** | About 60 MB to download; keep about 200 MB free |
 | **Account** | None needed |
@@ -109,9 +109,9 @@ Osound is not on the Google Play Store (see [Why not on the Play Store?](#why-no
 
 **To uninstall**, remove it like any other app. Everything Osound stored is removed with it.
 
-## Install on iOS (pre-release)
+## Install on iOS
 
-The iOS version is a **pre-release for testing**: it has the same features as the Android version and comes out at the same time, in the same release, but it hasn't been tested as much yet. Please report anything that doesn't work in an [issue](https://github.com/On55db-F/Osound/issues).
+The iOS version has the same features as the Android version (except the equalizer, which the iPhone player doesn't allow yet) and comes out at the same time, in the same release. It is not on the App Store and never will be (see below), and this is the best free way there is. Please report anything that doesn't work in an [issue](https://github.com/On55db-F/Osound/issues).
 
 **Honest answer first.** Outside the App Store, Apple only lets an app run on an iPhone if it is signed with an Apple ID, and a signature made with a free Apple ID lasts **7 days**. Nobody can remove that limit for free: only Apple's paid developer program (99 € a year) does, and Osound won't ask you to pay. What Osound does instead: **SideStore** (free, open source) installs Osound, and an iPhone **Shortcuts automation** renews it every night, so you never have to think about the 7 days. On **iOS 27 or newer, no computer is needed at all**.
 
@@ -175,7 +175,7 @@ The `.ipa` file is also on the [Releases page](https://github.com/On55db-F/Osoun
 | English, French, Spanish, German | ✅ Works |
 | Audio quality, normalization, volume limiter, close behavior, presets | ✅ Works |
 | Equalizer | ✅ Works on Android; not available on iPhone yet |
-| iOS version | 🧪 Pre-release, same features as Android, being tested |
+| iOS version | ✅ Released, same features as Android (installed with SideStore) |
 
 If a song doesn't play, open the **Now Playing** screen, tap **🐞**, copy the report and share it in an [issue](https://github.com/On55db-F/Osound/issues). It helps a lot.
 

@@ -10,7 +10,7 @@ What's planned for Osound, in order of priority. Details of each release are in 
 - ✅ **Right file picked automatically** (0.5.0, 0.7.0): the updater detects the phone's system and processor (Android arm64 / armv7 / x86_64, iOS) and downloads the matching release file.
 - ✅ **Update channels** (0.5.0): in Settings, all updates (default), minor, major, or manual (opens the GitHub releases page).
 - ✅ **A real Settings screen** (0.6.0): basic settings, advanced mode, "Your data" notes, security layer, app version and "By On55db" at the bottom.
-- ✅ **iOS pre-release** (0.7.0): an unsigned `.ipa` with the same features as Android, built and published in the same release as the APKs on every version. Still to do: testing on real iPhones, then dropping the "pre-release" label.
+- ✅ **iOS version** (0.7.0, released in 1.9.0): an unsigned `.ipa` with the same features as Android, built and published in the same release as the APKs on every version, installed with SideStore. Pre-release label dropped in 1.9.0: no better free way exists.
 - ✅ **Smoother, more intuitive interface** (0.8.0): short one-shot animations (tabs, loading, mini-player), less intrusive update offer and messages, a "reduce animations" setting, a new logo and a fast launch screen with "By On55db" and the version under the logo. Same battery and network use as before.
 - ✅ **Simpler iOS install** (0.9.0): no computer on iOS 27+ (SideInstaller), automatic nightly renewal with a Shortcuts automation, expiry date and reminder in the app.
 - ✅ **Languages** (0.10.0): Osound in English, French, Spanish and German. On first launch a language screen (the phone's language preselected) asks which one to use; it can be changed any time in Settings → General → Language.
