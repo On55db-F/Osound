@@ -11,6 +11,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme.dart';
 import '../../data/update/update_models.dart';
 import '../../data/update/update_service.dart';
 import '../../l10n/l10n.dart';
@@ -151,7 +152,7 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
                     snap.hasData
                         ? l.installedVersion(snap.data!.version.toString())
                         : '',
-                    style: const TextStyle(color: Colors.white54, fontSize: 12),
+                    style: TextStyle(color: context.muted(0.54), fontSize: 12),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -163,7 +164,7 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
                   UpdateService.canInstallInApp
                       ? l.updateKeepsData
                       : l.updateSideStoreKeepsData,
-                  style: const TextStyle(color: Colors.white54, fontSize: 12),
+                  style: TextStyle(color: context.muted(0.54), fontSize: 12),
                 ),
               ],
             ),

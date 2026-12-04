@@ -4,6 +4,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme.dart';
 import '../../l10n/l10n.dart';
 
 /// Title of a group of settings.
@@ -40,7 +41,7 @@ class SettingsNote extends StatelessWidget {
       child: Text(
         text,
         style: TextStyle(
-          color: small ? Colors.white54 : Colors.white70,
+          color: small ? context.muted(0.54) : context.muted(0.70),
           fontSize: small ? 12 : 14,
           height: 1.35,
         ),

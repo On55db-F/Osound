@@ -15,10 +15,16 @@ void main() {
       (call) async => base.path,
     );
     final cache = await AudioCache.create();
-    cache.fileFor('done').writeAsBytesSync(List.filled(1000, 1));
-    cache.fileFor('playing').writeAsBytesSync(List.filled(500, 1));
+    final m4a = [0, 0, 0, 0x18, ...'ftypdash'.codeUnits];
+    cache.fileFor('done').writeAsBytesSync([...m4a, ...List.filled(988, 1)]);
+    cache.fileFor('playing').writeAsBytesSync([...m4a, ...List.filled(488, 1)]);
+    cache.fileFor('page').writeAsBytesSync('<html>blocked</html>'.codeUnits);
     cache.partFor('next').writeAsBytesSync(List.filled(100, 1));
     cache.metaFor('next').writeAsStringSync('4000');
+
+    // A web page kept by an older version is never served as a track.
+    expect(cache.cachedFile('page'), isNull);
+    expect(cache.fileFor('page').existsSync(), isFalse);
 
     final freed = await cache.clear(keepTrackId: 'playing');
 

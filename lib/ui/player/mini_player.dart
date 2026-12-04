@@ -35,7 +35,13 @@ class MiniPlayer extends ConsumerWidget {
   static const height = 60.0;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) => Theme(
+        // The player keeps its dark look whatever the theme.
+        data: playerTheme(context),
+        child: Builder(builder: (context) => _build(context, ref)),
+      );
+
+  Widget _build(BuildContext context, WidgetRef ref) {
     final track = ref.watch(currentTrackProvider);
 
     return AnimatedSize(
@@ -240,7 +246,7 @@ class _MiniLikeButton extends ConsumerWidget {
                 isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                 key: ValueKey(isFavorite),
                 size: 22,
-                color: isFavorite ? OsoundTheme.accent : Colors.white70,
+                color: isFavorite ? context.accent : Colors.white70,
                 semanticLabel: isFavorite ? l.removeFromFavorites : l.addToFavorites,
               ),
             ),

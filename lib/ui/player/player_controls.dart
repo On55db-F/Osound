@@ -205,7 +205,7 @@ class ShuffleButton extends ConsumerWidget {
         value: on,
         duration: Motion.medium,
         builder: crossOverTransform,
-        child: Icon(Icons.shuffle_rounded, color: on ? OsoundTheme.accent : Colors.white70),
+        child: Icon(Icons.shuffle_rounded, color: on ? context.accent : Colors.white70),
       ),
     );
   }
@@ -256,7 +256,7 @@ class _RepeatButtonState extends ConsumerState<RepeatButton> {
             one ? Icons.repeat_one_rounded : Icons.repeat_rounded,
             key: ValueKey(one),
             size: widget.size,
-            color: active ? OsoundTheme.accent : Colors.white70,
+            color: active ? context.accent : Colors.white70,
           ),
         ),
       ),

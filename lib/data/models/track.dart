@@ -45,9 +45,15 @@ class Track {
         title: item.title,
         artist: item.artist ?? '',
         album: item.album,
-        thumbnailUrl: item.artUri?.toString(),
+        // The Osound logo shown in the notification for songs without
+        // artwork is not the song's own artwork.
+        thumbnailUrl: item.extras?[fallbackArtKey] == true ? null : item.artUri?.toString(),
         duration: item.duration,
       );
+
+  /// MediaItem extra set when [MediaItem.artUri] is the Osound logo used as
+  /// a stand-in (song with no artwork).
+  static const fallbackArtKey = 'osoundFallbackArt';
 
   // ---------------------------------------------------------------------------
   // Serialization to a Map for Hive (no code generation needed: we store

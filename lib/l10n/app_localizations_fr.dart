@@ -1734,4 +1734,145 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get localSongsCleared => 'Titres de ce téléphone supprimés';
+
+  @override
+  String get infinitePlay => 'Lecture infinie';
+
+  @override
+  String get infinitePlayDesc =>
+      'Quand la file se termine, Osound continue avec des titres similaires pas encore écoutés. Sans effet quand la répétition est active.';
+
+  @override
+  String get transitions => 'Transitions';
+
+  @override
+  String get transitionsOff => 'Désactivées';
+
+  @override
+  String transitionsSummary(int seconds) {
+    return 'Fondu enchaîné $seconds s';
+  }
+
+  @override
+  String get transitionsSmoothOnly => 'Fondus doux uniquement';
+
+  @override
+  String get crossfade => 'Fondu enchaîné entre les titres';
+
+  @override
+  String get crossfadeDesc =>
+      'La fin d\'un titre se fond dans le suivant. Désactivé entre deux titres du même album, pour ne pas casser les albums faits pour s\'enchaîner sans blanc.';
+
+  @override
+  String get crossfadeLength => 'Durée du fondu enchaîné';
+
+  @override
+  String secondsValue(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String get smoothControls =>
+      'Fondus doux à la lecture, à la pause et au changement de titre';
+
+  @override
+  String get smoothControlsDesc =>
+      'Le son monte et descend doucement au lieu d\'être coupé net.';
+
+  @override
+  String get fadeLength => 'Durée des fondus';
+
+  @override
+  String millisecondsValue(int ms) {
+    return '$ms ms';
+  }
+
+  @override
+  String get transitionsNote =>
+      'Le fondu enchaîné joue la fin du titre depuis sa copie sur le téléphone, qu\'Osound télécharge en entier au début de chaque titre : pas de réseau ni de batterie en plus. Débrancher le casque met toujours en pause immédiatement.';
+
+  @override
+  String get theme => 'Thème';
+
+  @override
+  String get themeStyle => 'Style';
+
+  @override
+  String get themeClassic => 'Classique';
+
+  @override
+  String get themeClassicDesc =>
+      'Le thème sombre d\'Osound. Le noir économise la batterie sur les écrans OLED.';
+
+  @override
+  String get themeColors => 'Couleurs';
+
+  @override
+  String get themeColorsDesc =>
+      'Vos couleurs d\'accent et de fond, sombres ou claires.';
+
+  @override
+  String get themeArtwork => 'Suit le titre';
+
+  @override
+  String get themeArtworkDesc =>
+      'La couleur d\'accent vient de la pochette du titre en cours.';
+
+  @override
+  String get themeImage => 'Image';
+
+  @override
+  String get themeImageDesc =>
+      'Une image en fond ; les couleurs de l\'app en sont tirées.';
+
+  @override
+  String get themeAccent => 'Couleur d\'accent';
+
+  @override
+  String get themeOtherColor => 'Une autre couleur';
+
+  @override
+  String get themeBackground => 'Fond';
+
+  @override
+  String get themeContrastNote =>
+      'Les couleurs sont vérifiées : un accent trop proche du fond est éclairci ou foncé pour que textes et boutons restent lisibles.';
+
+  @override
+  String get themePicture => 'Image';
+
+  @override
+  String get themeBlur => 'Flouter l\'image';
+
+  @override
+  String get themeBlurDesc =>
+      'Les listes sont plus faciles à lire sur une image floutée.';
+
+  @override
+  String get themePictureNote =>
+      'L\'image est voilée pour que le texte reste toujours lisible, et dessinée une seule fois : les thèmes ne coûtent pas de batterie en plus. Votre photo est copiée dans le stockage d\'Osound sur ce téléphone et n\'en sort jamais.';
+
+  @override
+  String get themePhotoError => 'Cette image ne peut pas être utilisée';
+
+  @override
+  String get pictureSakura => 'Cerisiers en fleurs';
+
+  @override
+  String get pictureStars => 'Nuit étoilée';
+
+  @override
+  String get pictureAurora => 'Aurore boréale';
+
+  @override
+  String get pictureSunset => 'Coucher de soleil';
+
+  @override
+  String get pictureOcean => 'Océan';
+
+  @override
+  String get pictureMountains => 'Montagnes dans la brume';
+
+  @override
+  String get pictureYourPhoto => 'Votre photo';
 }

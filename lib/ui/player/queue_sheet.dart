@@ -76,11 +76,11 @@ class _QueueList extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontWeight: FontWeight.w600,
-                color: isCurrent ? OsoundTheme.accent : null,
+                color: isCurrent ? context.accent : null,
               ),
             ),
             subtitle: Text(item.artist ?? '', maxLines: 1, overflow: TextOverflow.ellipsis),
-            trailing: isCurrent ? const Icon(Icons.graphic_eq_rounded, color: OsoundTheme.accent) : null,
+            trailing: isCurrent ? Icon(Icons.graphic_eq_rounded, color: context.accent) : null,
           ),
         );
       },

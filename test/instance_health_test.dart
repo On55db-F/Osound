@@ -134,4 +134,8 @@ void main() {
     final lines = diag.entries.value.map((e) => e.message).toList();
     expect(lines, ['[titre suivant] avant', '[titre suivant] après', 'dehors']);
   });
+
+  test('a web page instead of the audio sets the instance aside', () {
+    expect(isInstanceWideFailure(const NotAudioResponseException('page')), isTrue);
+  });
 }

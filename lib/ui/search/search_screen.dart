@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants.dart';
+import '../../core/theme.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/library_providers.dart';
 import '../../providers/player_providers.dart';
@@ -88,7 +89,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             child: _query.isEmpty
                 ? Center(
                     child: Text(context.l10n.searchPrompt,
-                        style: const TextStyle(color: Colors.white60)),
+                        style: TextStyle(color: context.muted(0.60))),
                   )
                 : _SearchResults(query: _query),
           ),

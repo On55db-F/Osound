@@ -20,6 +20,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../audio/media_signature.dart';
+
 class AudioCache {
   AudioCache._(this._dir, this.maxBytes);
 
@@ -62,6 +64,14 @@ class AudioCache {
     for (final ext in const ['m4a', 'webm']) {
       final f = File('${_dir.path}/${_safe(trackId)}.$ext');
       if (f.existsSync()) {
+        // A file that doesn't start like audio (a web page an instance sent
+        // instead of the track, kept by an older version) is never played.
+        if (!fileLooksLikeAudio(f)) {
+          try {
+            f.deleteSync();
+          } catch (_) {}
+          continue;
+        }
         // "Touch" for LRU eviction (best effort).
         try {
           f.setLastModifiedSync(DateTime.now());

@@ -23,6 +23,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/diagnostics.dart';
+import '../../core/theme.dart';
 import '../../data/import/imported_playlist.dart';
 import '../../data/import/playlist_file_parsers.dart';
 import '../../data/import/playlist_links.dart';
@@ -210,7 +211,7 @@ class _ImportPlaylistScreenState extends ConsumerState<ImportPlaylistScreen> {
   }
 
   Widget _pickView(AppLocalizations l) {
-    final muted = TextStyle(color: Colors.white.withValues(alpha: 0.6));
+    final muted = TextStyle(color: context.muted(0.6));
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
       children: [
@@ -268,7 +269,7 @@ class _ImportPlaylistScreenState extends ConsumerState<ImportPlaylistScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Text(l.importSearchNote(toMatch),
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.6))),
+                  style: TextStyle(color: context.muted(0.6))),
             ),
           FilledButton.icon(
             onPressed: _selected.isEmpty ? null : _import,

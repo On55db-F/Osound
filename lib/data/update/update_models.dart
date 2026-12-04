@@ -20,7 +20,7 @@ const kSideStoreSourceUrl =
 
 /// iOS: README section explaining how to install Osound with SideStore.
 const kIosInstallGuideUrl =
-    'https://github.com/$kUpdateRepoOwner/$kUpdateRepoName#install-on-ios-pre-release';
+    'https://github.com/$kUpdateRepoOwner/$kUpdateRepoName#install-on-ios';
 
 /// A MAJOR.MINOR.PATCH version ("v0.5.0", "0.5.0+12" and "0.5.0" all parse).
 class AppVersion implements Comparable<AppVersion> {

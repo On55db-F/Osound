@@ -23,6 +23,7 @@ class ResolvedStream {
     this.contentLength,
     this.strategy = '',
     this.loudnessDb,
+    this.origin,
   });
 
   final Uri url;
@@ -49,8 +50,16 @@ class ResolvedStream {
   /// normalization (audio/sound_settings.dart).
   final double? loudnessDb;
 
+  /// The Invidious/Piped instance that gave this stream (its base address),
+  /// when it came from one: if the stream can't be played, that instance
+  /// goes last for this track and another one is tried.
+  final String? origin;
+
   ResolvedStream copyWith(
-          {Map<String, String>? headers, int? contentLength, String? strategy}) =>
+          {Map<String, String>? headers,
+          int? contentLength,
+          String? strategy,
+          String? origin}) =>
       ResolvedStream(
         url: url,
         headers: headers ?? this.headers,
@@ -60,6 +69,7 @@ class ResolvedStream {
         contentLength: contentLength ?? this.contentLength,
         strategy: strategy ?? this.strategy,
         loudnessDb: loudnessDb,
+        origin: origin ?? this.origin,
       );
 
   /// The URL is treated as stale 5 min before the real expiry (margin).
@@ -93,7 +103,11 @@ abstract interface class MusicSource {
   /// was refused; the next resolution will make a new request).
   /// With [failedStrategy], the next resolution of this track tries the
   /// OTHER strategies first (this one produced an unplayable stream).
-  void invalidate(String trackId, {String? failedStrategy});
+  /// [failed] is that unplayable stream and [error] why it failed: the
+  /// server that gave it is tried last next time (or set aside for a while
+  /// if it sent something that isn't audio at all).
+  void invalidate(String trackId,
+      {String? failedStrategy, ResolvedStream? failed, Object? error});
 
   /// Forgets every resolved URL (the audio quality changed: the next
   /// resolution picks a format again).

@@ -7,6 +7,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme.dart';
 import '../../data/models/track.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/library_providers.dart';
@@ -81,7 +82,7 @@ class _RecentsSection extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
         child: Text(
           context.l10n.homeEmpty,
-          style: const TextStyle(color: Colors.white60),
+          style: TextStyle(color: context.muted(0.60)),
         ),
       );
     }
@@ -139,7 +140,7 @@ class _TrackCard extends StatelessWidget {
             Text(track.artist,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                style: TextStyle(color: context.muted(0.60), fontSize: 12)),
           ],
         ),
       ),

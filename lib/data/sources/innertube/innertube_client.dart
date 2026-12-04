@@ -357,7 +357,7 @@ class InnerTubeClient {
   /// refused…): without this test, the player stays stuck loading.
   /// Returns the HTTP status (null if the network failed) and the total
   /// file size read from Content-Range (null if missing).
-  Future<({int? status, int? totalLength})> probe(Uri url,
+  Future<({int? status, int? totalLength, String? contentType})> probe(Uri url,
       {Map<String, String> headers = const {}, String range = 'bytes=0-1'}) async {
     try {
       final response = await _dio.getUri<ResponseBody>(
@@ -371,19 +371,39 @@ class InnerTubeClient {
           validateStatus: (_) => true,
         ),
       );
-      // Read the 2 bytes to the end (instead of cancelling) so the
-      // connection goes back to the shared pool and the audio download
-      // reuses it.
-      await response.data?.stream.drain<void>();
+      final body = response.data?.stream;
+      if (body != null) {
+        if (response.statusCode == 206) {
+          // Read the 2 bytes to the end (instead of cancelling) so the
+          // connection goes back to the shared pool and the audio download
+          // reuses it.
+          await body.drain<void>();
+        } else {
+          // A server that ignores Range sends the whole file (or a page)
+          // with a 200: read a little, then hang up instead of downloading
+          // megabytes just to check the address.
+          var read = 0;
+          await for (final chunk in body) {
+            read += chunk.length;
+            if (read >= 64 * 1024) break;
+          }
+        }
+      }
       // "Content-Range: bytes 0-1/3456789" -> 3456789
       final contentRange = response.headers.value('content-range');
       final total = contentRange == null
-          ? null
+          ? (response.statusCode == 200
+              ? int.tryParse(response.headers.value('content-length') ?? '')
+              : null)
           : int.tryParse(contentRange.split('/').last.trim());
-      return (status: response.statusCode, totalLength: total);
+      return (
+        status: response.statusCode,
+        totalLength: total,
+        contentType: response.headers.value('content-type'),
+      );
     } on DioException catch (e) {
       debugPrint('[InnerTube] probe failed: ${e.type} ${e.message}');
-      return (status: null, totalLength: null);
+      return (status: null, totalLength: null, contentType: null);
     }
   }
 

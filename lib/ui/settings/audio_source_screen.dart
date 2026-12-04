@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/errors.dart';
+import '../../core/theme.dart';
 import '../../data/settings/app_settings.dart';
 import '../../data/sources/stream_server/instance_directory.dart';
 import '../../data/sources/stream_server/stream_server_client.dart';
@@ -195,7 +196,7 @@ class _AudioSourceScreenState extends ConsumerState<AudioSourceScreen> {
               child: Text(
                 _status!,
                 style: TextStyle(
-                    color: _statusIsError ? theme.colorScheme.error : Colors.white70),
+                    color: _statusIsError ? theme.colorScheme.error : context.muted(0.70)),
               ),
             ),
           SettingsNote(l.audioSourcePrivacy, small: true),

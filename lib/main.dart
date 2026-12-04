@@ -16,7 +16,8 @@
 //  6. ProviderScope with the injected singletons.
 // =============================================================================
 
-import 'dart:io' show HttpException, Platform;
+import 'dart:async';
+import 'dart:io' show File, HttpException, Platform;
 
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
@@ -25,8 +26,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
+import 'ui/splash/osound_logo.dart';
 import 'ui/splash/splash_screen.dart';
 import 'audio/audio_quality.dart';
 import 'audio/osound_audio_handler.dart';
@@ -150,7 +153,14 @@ Future<Widget> _start(Future<void> diagnosticsReady) async {
       preloadArtwork: false,
     ),
   );
-  handler.prefetchNextHead = settings.prefetchNext;
+  handler
+    ..prefetchNextHead = settings.prefetchNext
+    ..infinitePlay = settings.infinitePlay
+    ..fades = settings.fadeConfig;
+  // Osound logo for the notification of songs without artwork (drawn once,
+  // in the background).
+  unawaited(_notificationArt().then((uri) => handler.fallbackArtUri = uri,
+      onError: (Object _) {}));
 
   return ProviderScope(
     overrides: [
@@ -168,4 +178,15 @@ Future<Widget> _start(Future<void> diagnosticsReady) async {
     retry: (_, _) => null,
     child: const OsoundApp(),
   );
+}
+
+/// The Osound logo as a PNG file in the app's own storage (written on the
+/// first launch of this version, then reused).
+Future<Uri> _notificationArt() async {
+  final dir = await getApplicationSupportDirectory();
+  final file = File('${dir.path}/notification_art_v1.png');
+  if (!file.existsSync()) {
+    await file.writeAsBytes(await renderLogoPng(), flush: true);
+  }
+  return file.uri;
 }

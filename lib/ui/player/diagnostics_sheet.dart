@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/diagnostics.dart';
+import '../../core/theme.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/player_providers.dart';
 import '../widgets/anchored_sheet.dart';
@@ -72,7 +73,7 @@ class _DiagnosticsList extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
             l.diagnosticsNote,
-            style: const TextStyle(color: Colors.white60, fontSize: 12),
+            style: TextStyle(color: context.muted(0.60), fontSize: 12),
           ),
         ),
         const Divider(height: 20),
@@ -95,7 +96,7 @@ class _DiagnosticsList extends StatelessWidget {
                     child: Text(
                       '${e.timeLabel}  ${e.message}',
                       style: mono?.copyWith(
-                        color: e.isError ? const Color(0xFFFF8A80) : Colors.white70,
+                        color: e.isError ? const Color(0xFFFF8A80) : context.muted(0.70),
                       ),
                     ),
                   );
@@ -149,7 +150,7 @@ class PlaybackStatusLine extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 12,
-                  color: last?.isError == true ? const Color(0xFFFF8A80) : Colors.white60,
+                  color: last?.isError == true ? const Color(0xFFFF8A80) : context.muted(0.60),
                 ),
               ),
             );
