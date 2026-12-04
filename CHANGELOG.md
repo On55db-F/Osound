@@ -8,6 +8,23 @@ Format: `MAJOR.MINOR.PATCH`
 To bump the version: `./tool/version.sh major|minor|patch`.
 Each version merged into `main` produces a `vX.Y.Z` release with the Android APKs and the iOS `.ipa`.
 
+## [1.9.0] - 2026-12-04
+
+Playback that never stops and flows from one song to the next, themes, a playback fix, and the iOS version out of pre-release. Next is 2.0.0, with the desktop versions.
+
+- **Playback fix**: some public servers ignore partial requests (they answer "200" with the whole file, or cut every answer after ~22 KB) or send a web page (bot protection) instead of the audio. Osound used to take those bytes for the song: "Source error", a broken start of the song kept in the disk cache, then three failures in a row.
+  - Answers from such servers are now read correctly (the bytes before the position asked are skipped), short answers are kept and continued, and a web page stops the download at once.
+  - The first bytes of the audio are checked: a page is never played nor kept on disk, and broken copies saved by older versions are thrown away.
+  - A server whose stream could not be played goes last for that song (or is set aside for a while if it sent a page), so the next attempt uses another server instead of the same one.
+  - YouTube's own ways of getting a stream, when YouTube blocks them (bot check, "PoToken"), are skipped for 20 minutes instead of costing about 10 seconds on every attempt.
+  - Checking a stream address no longer downloads the whole file from servers that ignore partial requests.
+- **Infinite play**: when the queue ends, similar songs (the radio of the last songs played) are added a few at a time, skipping songs already heard in this session. Starting from Recommendations or Recently played no longer goes round the same list. Repeat all / repeat one keep their meaning; Settings → Playback turns it off. No network is used until the queue is about to run out.
+- **Smooth transitions** (Settings → Sound → Transitions, on by default): crossfade between songs (2 to 12 s, 6 s by default) and gentle fades on play, pause and skip (150 to 800 ms). Never between songs of the same album that follow each other (gapless albums). Unplugging headphones still pauses at once.
+- **Themes** (Settings → General → Theme): classic dark; colors (18 accents, any other hue with a slider, 12 backgrounds, dark or light); follows the song (accent from the playing song's artwork); picture (six pictures drawn by Osound: cherry blossoms, starry night, northern lights, sunset, ocean, misty mountains, or your own photo, kept on the phone). Colors are taken from the picture and checked for contrast; the picture is veiled, blurred if you want, drawn once and kept on disk. The player keeps its dark look.
+- **Media notification**: the Osound logo replaces the generic music note (status bar and notification), and songs without artwork show the Osound logo instead of an empty placeholder.
+- **iOS**: no longer a pre-release. The SideStore install stays the way to go: no better free way exists. README, release notes and the SideStore source updated.
+- Tests: servers that ignore partial requests, cut answers, web pages instead of audio, broken cache files, contrast checks, colors taken from a picture, theme and transition settings and screens.
+
 ## [1.2.2] - 2026-12-03
 
 Like and repeat in the playback notification, add to playlist from the full player, and screenshots.

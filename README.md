@@ -4,7 +4,7 @@
 
 Osound is an open-source music app for Android and iOS. Search for any song, build your playlists and listen in the background, without an account, without ads and without anyone watching what you listen to.
 
-> **Version 1.2.** Search, playback, the library and its backup, playlist sharing, imports from other music apps, your own music files, sound settings (quality, normalization, equalizer, volume limiter), battery settings, presets and built-in updates work. The iOS version is a first pre-release: same features as Android, but still being tested. The music comes from YouTube, which regularly changes the way it serves it, so a track may sometimes fail to play. See [Current status](#current-status).
+> **Version 1.9.** Search, playback with infinite play and smooth transitions, themes, the library and its backup, playlist sharing, imports from other music apps, your own music files, sound settings (quality, normalization, equalizer, volume limiter), battery settings, presets and built-in updates work, on Android and iOS. The music comes from YouTube, which regularly changes the way it serves it, so a track may sometimes fail to play. See [Current status](#current-status).
 
 ---
 
@@ -34,7 +34,10 @@ Osound is an open-source music app for Android and iOS. Search for any song, bui
 - **Mini-player** that stays at the bottom of every screen, with a **like** button (press and hold it to save the song to a playlist), a **repeat** button (off → repeat all → repeat one) and play/pause. Swipe it left or right to change song, tap or swipe it up to open the full player.
 - **Easy navigation**: Home, Search, Library and Settings in the bottom bar. Swipe left or right to move between them; each one keeps its place. Tap the current tab to go back to its first screen, then to the top.
 - **Queue**: see and change what plays next.
-- **Background playback**, with controls on the lock screen, in notifications and on Bluetooth devices (headphones, car). On Android, the notification also has a **like** button and a **repeat** button.
+- **Infinite play**: when the queue ends, Osound keeps going with similar songs (same genre, mood and artists) that you haven't heard yet in this session, instead of starting the same list again. It works from anything you play: one song, an album, a playlist, Recommendations or Recently played. "Repeat all" and "Repeat one" still do what they say, and Settings → Playback turns infinite play off.
+- **Smooth transitions**: the end of a song fades into the next one (crossfade, 6 seconds by default, adjustable), and play, pause and skip fade in and out gently instead of cutting. On by default, in Settings → Sound → Transitions. Songs of the same album that follow each other are never crossfaded, so live albums and DJ mixes stay seamless.
+- **Themes** (Settings → General → Theme): the classic dark theme, your own colors (any accent, dark or light background), a theme that follows the playing song's artwork, or a background picture with the app's colors taken from it: cherry blossoms, a starry night, northern lights, a sunset, the ocean, misty mountains, or your own photo (it stays on your phone). Colors are checked so text always reads well, and pictures are drawn once, so themes cost no extra battery.
+- **Background playback**, with controls on the lock screen, in notifications and on Bluetooth devices (headphones, car). On Android, the notification also has a **like** button and a **repeat** button, and shows the Osound logo (also for songs without artwork).
 - **Offline replay**: a song you listened to in full is kept on your phone (up to the size you choose) and plays again without the network. The start of the next song is downloaded ahead of time, so it starts instantly.
 - **Sound settings**:
   - **Audio quality**: Automatic (follows your connection speed), Max, High, Medium or Low;
