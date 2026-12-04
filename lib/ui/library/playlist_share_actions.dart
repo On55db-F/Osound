@@ -3,12 +3,18 @@
 // saved to a file. No server and no link: the playlist goes straight from
 // this phone to whoever the user sends it to (see
 // lib/data/sharing/playlist_share.dart for the formats).
+//
+// Windows and Linux have no share sheet an app can hand a file to: there,
+// "as text" copies the text (to paste in any app) and the file is saved
+// with "Save to a file". macOS keeps the system share sheet.
 // =============================================================================
 
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
@@ -24,6 +30,9 @@ import '../widgets/anchored_sheet.dart';
 /// Songs listed by name in a shared text (the code line holds them all).
 const _maxListedSongs = 100;
 
+/// Whether the system share sheet exists (not on Windows and Linux).
+bool get _hasShareSheet => kIsWeb || !(Platform.isWindows || Platform.isLinux);
+
 Future<void> showShareMenu(BuildContext context, WidgetRef ref, Playlist playlist,
     {BuildContext? anchor}) {
   final l = context.l10n;
@@ -34,15 +43,15 @@ Future<void> showShareMenu(BuildContext context, WidgetRef ref, Playlist playlis
     builder: (sheet) => SafeArea(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         ListTile(
-          leading: const Icon(Icons.short_text_rounded),
-          title: Text(l.shareAsText),
+          leading: Icon(_hasShareSheet ? Icons.short_text_rounded : Icons.copy_rounded),
+          title: Text(_hasShareSheet ? l.shareAsText : l.copyAsText),
           subtitle: Text(l.shareAsTextHint),
           onTap: () {
             Navigator.pop(sheet);
-            _shareText(context, playlist);
+            _hasShareSheet ? _shareText(context, playlist) : _copyText(context, playlist);
           },
         ),
-        ListTile(
+        if (_hasShareSheet) ListTile(
           leading: const Icon(Icons.insert_drive_file_outlined),
           title: Text(l.shareAsFile),
           subtitle: Text(l.shareAsFileHint),
@@ -102,6 +111,12 @@ Future<void> _shareText(BuildContext context, Playlist playlist) async {
     diag.error('Partage de la playlist impossible : $e');
     if (context.mounted) showSettingsSnack(context, l.shareFailed);
   }
+}
+
+Future<void> _copyText(BuildContext context, Playlist playlist) async {
+  final l = context.l10n;
+  await Clipboard.setData(ClipboardData(text: sharedPlaylistText(playlist, l)));
+  if (context.mounted) showSettingsSnack(context, l.shareTextCopied);
 }
 
 Future<void> _shareFile(BuildContext context, Playlist playlist) async {

@@ -12,7 +12,7 @@
 //  3. on-disk audio cache;
 //  4. music source (behind the MusicSource interface);
 //  5. AudioService.init: creates THE single handler, wired to the Android
-//     MediaSession / iOS Control Center;
+//     MediaSession / iOS Control Center / computer media controls;
 //  6. ProviderScope with the injected singletons.
 // =============================================================================
 
@@ -33,6 +33,7 @@ import 'ui/splash/osound_logo.dart';
 import 'ui/splash/splash_screen.dart';
 import 'audio/audio_quality.dart';
 import 'audio/osound_audio_handler.dart';
+import 'core/desktop.dart';
 import 'core/diagnostics.dart';
 import 'core/security.dart';
 import 'data/cache/audio_cache.dart';
@@ -74,7 +75,11 @@ Future<void> main() async {
 
   // Portrait only (the player layout is designed for portrait). Not
   // awaited: nothing below depends on it.
-  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]).ignore();
+  if (!isDesktop) {
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]).ignore();
+  }
+  // Computers: libmpv player (Windows, Linux) and the window's size.
+  await initDesktop();
 
   // First frame = the launch screen, before any setup work.
   runApp(OsoundBoot(start: () => _start(diagnosticsReady)));
@@ -84,7 +89,12 @@ Future<void> main() async {
 /// is shown; returns the app's root widget.
 Future<Widget> _start(Future<void> diagnosticsReady) async {
   // 1 to 3 run in parallel: storage, audio session, disk cache.
-  await Hive.initFlutter('osound');
+  // Computers: in the app's own data folder, not in the user's Documents.
+  if (isDesktop) {
+    Hive.init('${(await getApplicationSupportDirectory()).path}${Platform.pathSeparator}osound');
+  } else {
+    await Hive.initFlutter('osound');
+  }
   final (library, settings, urlStore, cache, loudness, local, _) = await (
     LibraryRepository.open(),
     AppSettings.open(),
@@ -110,8 +120,9 @@ Future<Widget> _start(Future<void> diagnosticsReady) async {
 
   // 4. Music source. ← Replace here to switch provider.
   // Audio quality is read at each resolution: a change in Settings applies
-  // to the next track. WebM/Opus only where the player can play it.
-  final allowWebm = Platform.isAndroid;
+  // to the next track. WebM/Opus only where the player can play it
+  // (ExoPlayer on Android, libmpv on Windows and Linux; not AVPlayer).
+  final allowWebm = Platform.isAndroid || Platform.isWindows || Platform.isLinux;
   final MusicSource source = InnerTubeMusicSource(
     settings: settings,
     urlStore: urlStore,
@@ -122,7 +133,8 @@ Future<Widget> _start(Future<void> diagnosticsReady) async {
     ),
   );
 
-  // 5. Audio handler (Android foreground service / iOS audio).
+  // 5. Audio handler (Android foreground service / iOS audio / computer
+  //    media controls).
   final handler = await AudioService.init<OsoundAudioHandler>(
     builder: () => OsoundAudioHandler(
       source: source,
@@ -136,8 +148,12 @@ Future<Widget> _start(Future<void> diagnosticsReady) async {
       attachEffects: settings.normalization || settings.equalizerEnabled,
     ),
     config: AudioServiceConfig(
-      androidNotificationChannelId: 'org.osound.osound.channel.audio',
-      androidNotificationChannelName: texts.notificationChannelName,
+      // Computers reuse these two: the Windows media overlay's id, and the
+      // Linux MPRIS player name shown by the desktop's media widget.
+      androidNotificationChannelId:
+          isDesktop ? kDesktopPlayerName : 'org.osound.osound.channel.audio',
+      androidNotificationChannelName:
+          isDesktop ? kDesktopPlayerName : texts.notificationChannelName,
       androidNotificationChannelDescription: texts.notificationChannelDescription,
       // Referenced by name only: kept in release builds by
       // android/app/src/main/res/raw/keep.xml (otherwise stripped => crash).

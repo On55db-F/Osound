@@ -1,0 +1,9 @@
+#!/bin/sh
+# AppImage entry point. The bundled libraries (libmpv and its codecs, in
+# usr/lib) find each other through their own RPATH ($ORIGIN), and Osound
+# opens libmpv by its full path (APPDIR, lib/core/desktop.dart): nothing is
+# added to LD_LIBRARY_PATH, so the system's own libraries (GTK, graphics,
+# sound) never get the bundled ones by mistake.
+HERE="$(dirname "$(readlink -f "$0")")"
+export APPDIR="${APPDIR:-$HERE}"
+exec "$HERE/usr/lib/osound/osound" "$@"

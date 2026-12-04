@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Osound
+GenericName=Music player
+Comment=Open source music streaming, free, ad-free and tracking-free
+Exec=osound
+Icon=org.osound.osound
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=music;player;streaming;
+StartupWMClass=org.osound.osound

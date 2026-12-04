@@ -6,7 +6,22 @@ Format: `MAJOR.MINOR.PATCH`
 - **Patch** (`0.0.1`): fixes and small tweaks.
 
 To bump the version: `./tool/version.sh major|minor|patch`.
-Each version merged into `main` produces a `vX.Y.Z` release with the Android APKs and the iOS `.ipa`.
+Each version merged into `main` produces a `vX.Y.Z` release with the Android APKs, the iOS `.ipa` and the computer versions (Windows, Linux, macOS).
+
+## [2.0.0] - 2026-12-04
+
+Osound on computers: Windows, Linux and macOS, built and published in the same release as Android and iOS.
+
+- **Same app, same features**: search, library, playlists, queue, infinite play, crossfade and fades, themes, volume normalization, volume limiter, local songs, playlist import and sharing, presets and every setting. The equalizer stays Android-only for now (the computer players don't apply audio effects yet); its screen says so.
+- **Move your library** between a phone and a computer with the backup file (Settings → Library): same file format on every platform. Preset files work everywhere too.
+- **System media controls and media keys**: Windows media overlay and keyboard media keys, Linux MPRIS (the desktop's media widget, media keys, `playerctl`), macOS Now Playing (Control Center, menu bar, media keys).
+- **Close behavior** (Settings → Battery → In the background) applies to the window: by default, closing the window while music plays minimizes it (hides it on macOS; the Dock icon brings it back) and the music goes on, and closing it with nothing playing quits Osound; "Stop when its window is closed" quits on close, music included; "Stop as soon as it leaves the screen" also stops when the window is minimized.
+- **Player**: libmpv on Windows and Linux (bundled with the app), so Opus/WebM streams are accepted there too; macOS uses the system player, like iOS.
+- **Downloads** in every release: Windows installer (for your user only, no administrator rights) and portable `.zip`; Linux AppImage; macOS `.dmg` (Apple Silicon and Intel), not signed by Apple. The README explains how to install each one, including how to open the unsigned macOS app the first time.
+- **Updates on computers**: Osound checks for a new version at launch like on phones; "Download" opens the release page, where you take the file for your system and install it over the current version (your library and settings are kept). The app never replaces itself on a computer.
+- **Sharing on Windows and Linux**: "Copy as text" copies the playlist and its code (no share sheet there); "Save to a file" saves the playlist file. macOS keeps the system share sheet.
+- Texts that said "phone" now say "device" where they apply to computers too, in all four languages.
+- Window: opens at a phone-like size that fits the screen, and can be resized or maximized.
 
 ## [1.9.1] - 2026-12-04
 

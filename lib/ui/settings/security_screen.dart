@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/desktop.dart';
 import '../../core/security.dart';
 import '../../data/settings/app_settings.dart';
 import '../../data/sources/innertube/innertube_music_source.dart';
@@ -72,12 +73,20 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           _Protection(
             icon: Icons.verified_outlined,
             title: l.protUpdatesTitle,
-            text: Platform.isIOS ? l.protUpdatesIos : l.protUpdatesAndroid,
+            text: isDesktop
+                ? l.protUpdatesDesktop
+                : Platform.isIOS
+                    ? l.protUpdatesIos
+                    : l.protUpdatesAndroid,
           ),
           _Protection(
             icon: Icons.cloud_off_outlined,
             title: l.protBackupTitle,
-            text: Platform.isIOS ? l.protBackupIos : l.protBackupAndroid,
+            text: isDesktop
+                ? l.protBackupDesktop
+                : Platform.isIOS
+                    ? l.protBackupIos
+                    : l.protBackupAndroid,
           ),
           _Protection(
             icon: Icons.block,

@@ -4,6 +4,7 @@
 
 import '../../audio/audio_quality.dart';
 import '../../audio/sound_settings.dart';
+import '../../core/desktop.dart';
 import '../../data/settings/app_settings.dart';
 import '../../l10n/l10n.dart';
 
@@ -42,11 +43,17 @@ String closeBehaviorLabel(CloseBehavior b, AppLocalizations l) => switch (b) {
       CloseBehavior.leaveScreen => l.closeLeave,
     };
 
-String closeBehaviorDesc(CloseBehavior b, AppLocalizations l) => switch (b) {
-      CloseBehavior.idle => l.closeIdleDesc,
-      CloseBehavior.windowClosed => l.closeWindowDesc,
-      CloseBehavior.leaveScreen => l.closeLeaveDesc,
-    };
+String closeBehaviorDesc(CloseBehavior b, AppLocalizations l) => isDesktop
+    ? switch (b) {
+        CloseBehavior.idle => l.closeIdleDescDesktop,
+        CloseBehavior.windowClosed => l.closeWindowDescDesktop,
+        CloseBehavior.leaveScreen => l.closeLeaveDescDesktop,
+      }
+    : switch (b) {
+        CloseBehavior.idle => l.closeIdleDesc,
+        CloseBehavior.windowClosed => l.closeWindowDesc,
+        CloseBehavior.leaveScreen => l.closeLeaveDesc,
+      };
 
 /// "−6" (with a real minus sign), "0".
 String formatDb(num db) => db < 0 ? '−${-db}' : '$db';

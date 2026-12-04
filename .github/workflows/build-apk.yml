@@ -1,12 +1,16 @@
-# Builds Osound for Android and iOS from the same commit and publishes both
-# in the same vX.Y.Z release, so the two platforms always ship together.
+# Builds Osound for every platform from the same commit and publishes them
+# all in the same vX.Y.Z release, so phones and computers always ship
+# together.
 #
 #  - prepare: reads the version and decides whether a release is published.
 #  - android: signed APKs (one per architecture + universal).
 #  - ios:     unsigned .ipa (installed with SideStore; no paid
 #             Apple developer account needed) and the SideStore source
 #             osound-sidestore.json that points to it.
-#  - release: only from main, only for a new version, only if BOTH builds
+#  - windows: installer (Inno Setup) + portable .zip.
+#  - linux:   AppImage (libmpv bundled).
+#  - macos:   .dmg, not signed by Apple (no paid developer account).
+#  - release: only from main, only for a new version, only if ALL builds
 #             succeeded.
 name: Build apps
 
@@ -45,7 +49,7 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           if [ "${GITHUB_REF_NAME}" != "main" ] && [ "${GITHUB_REF_NAME}" != "master" ]; then
             echo "publish=false" >> "$GITHUB_OUTPUT"
-            echo "Built from ${GITHUB_REF_NAME}: APKs and IPA kept as artifacts, releases are only published from main." >> "$GITHUB_STEP_SUMMARY"
+            echo "Built from ${GITHUB_REF_NAME}: apps kept as artifacts, releases are only published from main." >> "$GITHUB_STEP_SUMMARY"
           elif gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "publish=false" >> "$GITHUB_OUTPUT"
             echo "Release v$VERSION already exists: apps built, no new release. Run ./tool/version.sh to bump the version." >> "$GITHUB_STEP_SUMMARY"
@@ -71,6 +75,14 @@ jobs:
           ### iOS
 
           \`osound-v$VERSION-ios.ipa\`: for iPhone and iPad (iOS 15 or later), same features as Android. It is not signed by Apple: install it with SideStore (see the README), which also installs updates and renews the app every 7 days. SideStore source: https://github.com/On55db-F/Osound/releases/latest/download/osound-sidestore.json
+
+          ### Computers
+
+          - Windows 10 or 11 (64-bit): \`osound-v$VERSION-windows-setup.exe\` (installer) or \`osound-v$VERSION-windows-portable.zip\` (no installation).
+          - Linux (64-bit): \`osound-v$VERSION-linux-x86_64.AppImage\`.
+          - macOS 12 or later (Apple Silicon and Intel): \`osound-v$VERSION-macos.dmg\`, not signed by Apple: the README explains how to open it the first time.
+
+          Same features, settings and presets as on phones, except the equalizer (Android only for now). Move your library with the backup file (Settings).
           EOF
 
       - name: Keep the release notes
@@ -216,8 +228,179 @@ jobs:
             dist/*.ipa
             dist/osound-sidestore.json
 
+  windows:
+    needs: prepare
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Clone the repository (SHA-256 compatible)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -rf repo_tmp
+          git clone --depth=1 --branch "${GITHUB_REF#refs/heads/}" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo_tmp
+          shopt -s dotglob nullglob
+          mv repo_tmp/* .
+          rmdir repo_tmp
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # libmpv (the player on Windows) is downloaded and bundled by
+      # media_kit_libs_windows_audio during the build.
+      - name: Build the Windows app
+        run: |
+          flutter build windows --release \
+            --build-name=${{ needs.prepare.outputs.version }} --build-number=${{ github.run_number }}
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --no-progress -y
+          }
+
+      - name: Make the installer and the portable version
+        shell: pwsh
+        run: |
+          $V = "${{ needs.prepare.outputs.version }}"
+          $Release = "$PWD\build\windows\x64\runner\Release"
+          New-Item -ItemType Directory -Force dist | Out-Null
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp `
+            "/DAppVersion=$V" "/DBuildDir=$Release" "/DOutDir=$PWD\dist" `
+            windows\packaging\osound.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Portable: the same files in a folder, no installation.
+          $Portable = "$PWD\build\Osound"
+          Remove-Item -Recurse -Force $Portable -ErrorAction SilentlyContinue
+          Copy-Item -Recurse $Release $Portable
+          Compress-Archive -Path $Portable -DestinationPath "dist\osound-v$V-windows-portable.zip"
+          Get-ChildItem dist
+
+      - name: Keep the Windows builds as an artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: osound-v${{ needs.prepare.outputs.version }}-windows-build${{ github.run_number }}
+          path: |
+            dist/*.exe
+            dist/*.zip
+
+  linux:
+    needs: prepare
+    # Oldest supported Ubuntu image: the AppImage runs on systems at least as
+    # recent as the one it was built on (glibc).
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - name: Clone the repository (SHA-256 compatible)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -rf repo_tmp
+          git clone --depth=1 --branch "${GITHUB_REF#refs/heads/}" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo_tmp
+          shopt -s dotglob nullglob
+          mv repo_tmp/* .
+          rmdir repo_tmp
+
+      - name: Install the Linux build tools and libmpv
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config \
+            libgtk-3-dev liblzma-dev libstdc++-12-dev libmpv-dev desktop-file-utils
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build the Linux app
+        run: |
+          flutter build linux --release \
+            --build-name=${{ needs.prepare.outputs.version }} --build-number=${{ github.run_number }}
+
+      - name: Get linuxdeploy
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          cd "$RUNNER_TEMP/bin"
+          curl -fsSL -o linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          curl -fsSL -o linuxdeploy-plugin-appimage https://github.com/linuxdeploy/linuxdeploy-plugin-appimage/releases/download/continuous/linuxdeploy-plugin-appimage-x86_64.AppImage
+          chmod +x linuxdeploy linuxdeploy-plugin-appimage
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Make the AppImage
+        run: ./tool/make_appimage.sh ${{ needs.prepare.outputs.version }} dist
+
+      - name: Keep the AppImage as an artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: osound-v${{ needs.prepare.outputs.version }}-linux-build${{ github.run_number }}
+          path: dist/*.AppImage
+
+  macos:
+    needs: prepare
+    # Same pinned Intel image as iOS. The app is built for Apple Silicon and
+    # Intel (universal).
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - name: Clone the repository (SHA-256 compatible)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -rf repo_tmp
+          git clone --depth=1 --branch "${GITHUB_REF#refs/heads/}" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo_tmp
+          shopt -s dotglob nullglob
+          mv repo_tmp/* .
+          rmdir repo_tmp
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Signed "to run locally" (ad hoc), not by Apple: no paid developer
+      # account. The README explains how to open it the first time.
+      - name: Build the macOS app
+        run: |
+          flutter build macos --release \
+            --build-name=${{ needs.prepare.outputs.version }} --build-number=${{ github.run_number }}
+
+      - name: Make the .dmg
+        run: |
+          V=${{ needs.prepare.outputs.version }}
+          mkdir -p dist dmg
+          cp -R build/macos/Build/Products/Release/Osound.app dmg/
+          # Drag Osound onto Applications to install it.
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname "Osound" -srcfolder dmg -ov -format UDZO \
+            "dist/osound-v$V-macos.dmg"
+          ls -l dist
+
+      - name: Keep the .dmg as an artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: osound-v${{ needs.prepare.outputs.version }}-macos-build${{ github.run_number }}
+          path: dist/*.dmg
+
   release:
-    needs: [prepare, android, ios]
+    needs: [prepare, android, ios, windows, linux, macos]
     if: needs.prepare.outputs.publish == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -237,6 +420,10 @@ jobs:
             dist/*.apk
             dist/*.ipa
             dist/osound-sidestore.json
+            dist/*.exe
+            dist/*.zip
+            dist/*.AppImage
+            dist/*.dmg
 
       - name: Notify Discord on release
         env:

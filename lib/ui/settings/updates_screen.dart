@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_version.dart';
+import '../../core/desktop.dart';
 import '../../data/update/update_models.dart';
 import '../../data/settings/app_settings.dart';
 import '../../l10n/l10n.dart';
@@ -100,7 +101,11 @@ class _UpdatesScreenState extends ConsumerState<UpdatesScreen> {
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 8),
         children: [
-          SettingsNote(Platform.isIOS ? l.updatesNoteIos : l.updatesNoteAndroid),
+          SettingsNote(isDesktop
+              ? l.updatesNoteDesktop
+              : Platform.isIOS
+                  ? l.updatesNoteIos
+                  : l.updatesNoteAndroid),
           SettingsNote(l.installedVersion(kAppVersion), small: true),
           for (final channel in UpdateChannel.values)
             ChoiceTile(

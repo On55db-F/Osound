@@ -532,7 +532,7 @@ abstract class AppLocalizations {
   /// No description provided for @diagnosticsNote.
   ///
   /// In en, this message translates to:
-  /// **'Stays on your phone: nothing is saved or sent. Copy it to report a problem. The log lines are in French, the developer\'s language.'**
+  /// **'Stays on your device: nothing is saved or sent. Copy it to report a problem. The log lines are in French, the developer\'s language.'**
   String get diagnosticsNote;
 
   /// No description provided for @diagnosticsEmpty.
@@ -1246,7 +1246,7 @@ abstract class AppLocalizations {
   /// No description provided for @listeningHistoryDesc.
   ///
   /// In en, this message translates to:
-  /// **'Keeps played songs for “Recently played” and recommendations. It stays on your phone.'**
+  /// **'Keeps played songs for “Recently played” and recommendations. It stays on your device.'**
   String get listeningHistoryDesc;
 
   /// No description provided for @clearHistory.
@@ -1480,7 +1480,7 @@ abstract class AppLocalizations {
   /// No description provided for @protLog.
   ///
   /// In en, this message translates to:
-  /// **'It stays on the phone and only keeps server names, never full addresses or tokens.'**
+  /// **'It stays on the device and only keeps server names, never full addresses or tokens.'**
   String get protLog;
 
   /// No description provided for @yourDataIntro.
@@ -1492,7 +1492,7 @@ abstract class AppLocalizations {
   /// No description provided for @storedOnPhone.
   ///
   /// In en, this message translates to:
-  /// **'What is stored on your phone'**
+  /// **'What is stored on your device'**
   String get storedOnPhone;
 
   /// No description provided for @storedOnPhoneNote.
@@ -1690,7 +1690,7 @@ abstract class AppLocalizations {
   /// No description provided for @dataLogText.
   ///
   /// In en, this message translates to:
-  /// **'{lines}. Song loading steps, to understand a problem (🐞 button). Server names only, no full address. It only leaves the phone if you copy it yourself.'**
+  /// **'{lines}. Song loading steps, to understand a problem (🐞 button). Server names only, no full address. It only leaves the device if you copy it yourself.'**
   String dataLogText(String lines);
 
   /// No description provided for @clearLogTitle.
@@ -1732,7 +1732,7 @@ abstract class AppLocalizations {
   /// No description provided for @leavesPhone.
   ///
   /// In en, this message translates to:
-  /// **'What leaves the phone'**
+  /// **'What leaves the device'**
   String get leavesPhone;
 
   /// No description provided for @leavesPhoneNote.
@@ -1816,7 +1816,7 @@ abstract class AppLocalizations {
   /// No description provided for @neverLeavesNote.
   ///
   /// In en, this message translates to:
-  /// **'Your library, history, settings and diagnostics log stay on the phone. No cloud backup, no transfer to a new phone, no usage statistics, no crash report sent.'**
+  /// **'Your library, history, settings and diagnostics log stay on the device. No cloud backup, no transfer to a new device, no usage statistics, no crash report sent.'**
   String get neverLeavesNote;
 
   /// No description provided for @clearEverything.
@@ -1924,7 +1924,7 @@ abstract class AppLocalizations {
   /// No description provided for @qualityNote.
   ///
   /// In en, this message translates to:
-  /// **'Songs already saved on the phone replay in the quality they were saved in.'**
+  /// **'Songs already saved on the device replay in the quality they were saved in.'**
   String get qualityNote;
 
   /// No description provided for @volumeNormalization.
@@ -2104,7 +2104,7 @@ abstract class AppLocalizations {
   /// No description provided for @limiterExplain.
   ///
   /// In en, this message translates to:
-  /// **'Osound keeps its own digital output at or below this level, the same on every phone, pair of headphones or speaker. 0 dBFS is the loudest a digital signal can be; each −6 dB halves it.'**
+  /// **'Osound keeps its own digital output at or below this level, the same on every device, pair of headphones or speaker. 0 dBFS is the loudest a digital signal can be; each −6 dB halves it.'**
   String get limiterExplain;
 
   /// No description provided for @limiterHonest.
@@ -2320,7 +2320,7 @@ abstract class AppLocalizations {
   /// No description provided for @presetsShareNote.
   ///
   /// In en, this message translates to:
-  /// **'Nothing is stored on a server: a file is how to move your presets to a new phone or share them with the community. Language, audio source, history and privacy settings are never part of a preset.'**
+  /// **'Nothing is stored on a server: a file is how to move your presets to a new device or share them with the community. Language, audio source, history and privacy settings are never part of a preset.'**
   String get presetsShareNote;
 
   /// No description provided for @presetsExported.
@@ -2410,7 +2410,7 @@ abstract class AppLocalizations {
   /// No description provided for @restoreLibraryDesc.
   ///
   /// In en, this message translates to:
-  /// **'On this phone or a new one'**
+  /// **'On this device or a new one'**
   String get restoreLibraryDesc;
 
   /// No description provided for @backupNote.
@@ -2608,7 +2608,7 @@ abstract class AppLocalizations {
   /// No description provided for @importPrivacyNote.
   ///
   /// In en, this message translates to:
-  /// **'Files and shared Osound playlists are read on this phone. A link is read once, from the service in the link, after you confirm. Songs are then found with the search, like in the Search tab. No account, nothing kept anywhere else.'**
+  /// **'Files and shared Osound playlists are read on this device. A link is read once, from the service in the link, after you confirm. Songs are then found with the search, like in the Search tab. No account, nothing kept anywhere else.'**
   String get importPrivacyNote;
 
   /// No description provided for @importLinkTitle.
@@ -2710,7 +2710,7 @@ abstract class AppLocalizations {
   /// No description provided for @onThisPhone.
   ///
   /// In en, this message translates to:
-  /// **'On this phone'**
+  /// **'On this device'**
   String get onThisPhone;
 
   /// No description provided for @onThisPhoneEmpty.
@@ -2722,7 +2722,7 @@ abstract class AppLocalizations {
   /// No description provided for @localSongsEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Music files from this phone play here, offline, alongside everything else: favorites, playlists, queue. Pick them in the file picker; Osound keeps its own copy, so no storage permission is needed.'**
+  /// **'Music files from this device play here, offline, alongside everything else: favorites, playlists, queue. Pick them in the file picker; Osound keeps its own copy, so no storage permission is needed.'**
   String get localSongsEmpty;
 
   /// No description provided for @addLocalSongs.
@@ -2734,7 +2734,7 @@ abstract class AppLocalizations {
   /// No description provided for @addLocalSongsHint.
   ///
   /// In en, this message translates to:
-  /// **'Songs stored on this phone, played offline'**
+  /// **'Songs stored on this device, played offline'**
   String get addLocalSongsHint;
 
   /// No description provided for @addingLocalSongs.
@@ -2782,13 +2782,13 @@ abstract class AppLocalizations {
   /// No description provided for @removeLocalSongMessage.
   ///
   /// In en, this message translates to:
-  /// **'\"{title}\" will be removed from Osound, its playlists and favorites. The original file on your phone stays where it is.'**
+  /// **'\"{title}\" will be removed from Osound, its playlists and favorites. The original file on your device stays where it is.'**
   String removeLocalSongMessage(String title);
 
   /// No description provided for @errorLocalFileMissing.
   ///
   /// In en, this message translates to:
-  /// **'This song\'s file is no longer in Osound. Add it again from Library → On this phone.'**
+  /// **'This song\'s file is no longer in Osound. Add it again from Library → On this device.'**
   String get errorLocalFileMissing;
 
   /// No description provided for @dataLocalSongsText.
@@ -2800,7 +2800,7 @@ abstract class AppLocalizations {
   /// No description provided for @clearLocalSongsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Delete songs from this phone?'**
+  /// **'Delete songs from this device?'**
   String get clearLocalSongsTitle;
 
   /// No description provided for @clearLocalSongsMessage.
@@ -2812,7 +2812,7 @@ abstract class AppLocalizations {
   /// No description provided for @localSongsCleared.
   ///
   /// In en, this message translates to:
-  /// **'Songs from this phone deleted'**
+  /// **'Songs from this device deleted'**
   String get localSongsCleared;
 
   /// No description provided for @infinitePlay.
@@ -2902,7 +2902,7 @@ abstract class AppLocalizations {
   /// No description provided for @transitionsNote.
   ///
   /// In en, this message translates to:
-  /// **'The crossfade plays the end of the song from its copy on the phone, which Osound downloads in full at the start of each song: no extra network or battery. Unplugging headphones still pauses at once.'**
+  /// **'The crossfade plays the end of the song from its copy on the device, which Osound downloads in full at the start of each song: no extra network or battery. Unplugging headphones still pauses at once.'**
   String get transitionsNote;
 
   /// No description provided for @theme.
@@ -3010,7 +3010,7 @@ abstract class AppLocalizations {
   /// No description provided for @themePictureNote.
   ///
   /// In en, this message translates to:
-  /// **'The picture is veiled so text always reads well, and drawn only once: themes cost no extra battery. Your photo is copied into Osound\'s storage on this phone and never leaves it.'**
+  /// **'The picture is veiled so text always reads well, and drawn only once: themes cost no extra battery. Your photo is copied into Osound\'s storage on this device and never leaves it.'**
   String get themePictureNote;
 
   /// No description provided for @themePhotoError.
@@ -3066,6 +3066,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too many quick skips: please let this song play at least {seconds} s'**
   String tooManySkips(int seconds);
+
+  /// No description provided for @closeIdleDescDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Default. Closing the window while music plays keeps it playing (the window is minimized); with nothing playing, Osound quits'**
+  String get closeIdleDescDesktop;
+
+  /// No description provided for @closeWindowDescDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing the window quits Osound, music too'**
+  String get closeWindowDescDesktop;
+
+  /// No description provided for @closeLeaveDescDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimizing or closing the window: music stops too'**
+  String get closeLeaveDescDesktop;
+
+  /// No description provided for @updatesNoteDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked when the app starts (once, not continuously), only from the official On55db-F/Osound repository. On a computer, “Download” opens the release page: take the file for your system and install it over the current version. Your favorites, playlists and settings are kept.'**
+  String get updatesNoteDesktop;
+
+  /// No description provided for @updateDesktopKeepsData.
+  ///
+  /// In en, this message translates to:
+  /// **'Install the new version over this one: your favorites, playlists and settings are kept.'**
+  String get updateDesktopKeepsData;
+
+  /// No description provided for @downloadUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get downloadUpdate;
+
+  /// No description provided for @protUpdatesDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Only looked for in the official repository, over HTTPS. On a computer, Osound never installs anything by itself: you download the new version from its release page.'**
+  String get protUpdatesDesktop;
+
+  /// No description provided for @protBackupDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Osound\'s data stays in its own folder on this computer and is never sent to a cloud. To move your library, use the backup file in Settings.'**
+  String get protBackupDesktop;
+
+  /// No description provided for @equalizerDesktopNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The equalizer works on Android only for now: on computers, Osound\'s player doesn\'t apply audio effects yet.'**
+  String get equalizerDesktopNote;
+
+  /// No description provided for @soundDoseDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'On a computer, use the limiter above and keep the system volume reasonable: most systems don\'t measure how loud your headphones are.'**
+  String get soundDoseDesktop;
+
+  /// No description provided for @copyAsText.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy as text'**
+  String get copyAsText;
+
+  /// No description provided for @shareTextCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied: paste it in any app or message'**
+  String get shareTextCopied;
 }
 
 class _AppLocalizationsDelegate
