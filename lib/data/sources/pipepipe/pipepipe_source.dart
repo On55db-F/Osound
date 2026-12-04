@@ -28,7 +28,7 @@ class PipePipeSource implements MusicSource {
   bool get _isAndroidSupported => !kIsWeb && Platform.isAndroid;
 
   @override
-  String get name => 'PipePipe (PoToken)';
+  String get name => 'PipePipe';
 
   @override
   int get workingServers => _workingServers;
@@ -45,10 +45,7 @@ class PipePipeSource implements MusicSource {
     );
 
     if (raw == null) return const [];
-    return raw
-        .whereType>()
-        .map((item) => _mapToTrack(Map<String, dynamic>.from(item)))
-        .toList();
+    return _parseTrackList(raw);
   }
 
   @override
@@ -107,23 +104,23 @@ class PipePipeSource implements MusicSource {
       throw StateError('Aucune URL audio retournée pour $trackId');
     }
 
-    final expiresAtMs = map['expiresAtMs'] as int?;
+    final expiresAtMs = _toInt(map['expiresAtMs']);
     final resolved = ResolvedStream(
       url: Uri.parse(urlString),
       headers: _mapHeaders(map['headers']),
       mimeType: map['mimeType'] as String?,
-      bitrate: map['bitrate'] as int?,
+      bitrate: _toInt(map['bitrate']),
       expiresAt: expiresAtMs != null
           ? DateTime.fromMillisecondsSinceEpoch(expiresAtMs)
           : DateTime.now().add(cacheTtl),
-      contentLength: map['contentLength'] as int?,
+      contentLength: _toInt(map['contentLength']),
       strategy: (map['strategy'] as String?) ?? 'pipepipe_potoken',
       loudnessDb: (map['loudnessDb'] as num?)?.toDouble(),
       origin: map['origin'] as String?,
     );
 
     _streamCache[trackId] = resolved;
-    _workingServers = (map['workingServers'] as int?) ?? 1;
+    _workingServers = _toInt(map['workingServers']) ?? 1;
     return resolved;
   }
 
@@ -144,10 +141,7 @@ class PipePipeSource implements MusicSource {
 
     final playlistName = (raw['name'] as String?) ?? playlistId;
     final rawTracks = (raw['tracks'] as List<dynamic>?) ?? const [];
-    final tracks = rawTracks
-        .whereType>()
-        .map((item) => _mapToTrack(Map<String, dynamic>.from(item)))
-        .toList();
+    final tracks = _parseTrackList(rawTracks);
 
     return (name: playlistName, tracks: tracks);
   }
@@ -164,10 +158,7 @@ class PipePipeSource implements MusicSource {
     );
 
     if (raw == null) return const [];
-    return raw
-        .whereType>()
-        .map((item) => _mapToTrack(Map<String, dynamic>.from(item)))
-        .toList();
+    return _parseTrackList(raw);
   }
 
   @override
@@ -208,6 +199,18 @@ class PipePipeSource implements MusicSource {
     await _channel.invokeMethod<void>('refreshPoToken', {'force': force});
   }
 
+  Future<void> setManualPoToken({
+    required String visitorData,
+    required String poToken,
+  }) async {
+    if (!_isAndroidSupported) return;
+    await _channel.invokeMethod<bool>('setManualPoToken', {
+      'visitorData': visitorData,
+      'poToken': poToken,
+    });
+    await forgetResolvedStreams();
+  }
+
   bool _looksLikeTokenError(PlatformException e) {
     final msg = '${e.code} ${e.message ?? ''}'.toLowerCase();
     return msg.contains('403') ||
@@ -227,9 +230,32 @@ class PipePipeSource implements MusicSource {
     return result;
   }
 
+  List<Track> _parseTrackList(List<dynamic> rawList) {
+    return rawList
+        .whereType>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .where((map) => (map['id'] as String?)?.trim().isNotEmpty == true)
+        .map(_mapToTrack)
+        .toList();
+  }
+
   Track _mapToTrack(Map<String, dynamic> json) {
-    // Adaptez ce mapping selon le constructeur exact de votre modèle `Track`
-    // dans `lib/models/track.dart`.
-    return Track.fromJson(json);
+    final durationMs = _toInt(json['durationMs']) ?? _toInt(json['duration']);
+    final normalized = <String, dynamic>{
+      'id': (json['id'] as String).trim(),
+      'title': (json['title'] as String?) ?? '',
+      'artist': (json['artist'] as String?) ?? '',
+      'album': json['album'] as String?,
+      'thumbnailUrl': json['thumbnailUrl'] as String?,
+      'durationMs': durationMs,
+    };
+    return Track.fromMap(normalized);
+  }
+
+  int? _toInt(dynamic value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value);
+    return null;
   }
 }
